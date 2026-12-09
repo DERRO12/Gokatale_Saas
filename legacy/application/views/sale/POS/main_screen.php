@@ -2259,7 +2259,9 @@ foreach ($notifications as $single_notification){
                                 $i++;
                                 $design_html = isset($value->table_design_content) ? $value->table_design_content : '';
                                 $has_table_nodes = (strpos((string)$design_html, 'get_table_details') !== false);
-                                if((trim((string)$design_html) === '' || !$has_table_nodes) && isset($tables_grouped_by_area[$value->id])){
+                                // Gokatale: always show every table of the area as a card; no floor plan to arrange.
+                                if(true){
+                                    if(!isset($tables_grouped_by_area[$value->id])){ $tables_grouped_by_area[$value->id] = array(); }
                                     $fallback_html = '';
                                     usort($tables_grouped_by_area[$value->id], function ($x, $y) { return strnatcasecmp($x->name, $y->name); });
                                     foreach ($tables_grouped_by_area[$value->id] as $table_item){
@@ -2269,6 +2271,7 @@ foreach ($notifications as $single_notification){
                                         $fallback_html .= '</div>';
                                         $fallback_html .= '</div>';
                                     }
+                                    if($fallback_html === ''){ $fallback_html = '<div class="gk-auto-table gk-no-tables">No tables in this area yet. Add them under Quick edit, Tables and areas.</div>'; }
                                     $design_html = $fallback_html;
                                 }
                                 echo '<li><div class="set_design ir_display_none">'.$design_html.'</div><a class="get_area_table" data-floor_bg_color="'.(!empty($value->floor_bg_color) ? $value->floor_bg_color : '').'"  data-ordered_border_color="'.$value->ordered_border_color.'"  data-ordered_bg_color="'.$value->ordered_bg_color.'"  data-ordered_text_color="'.$value->ordered_text_color.'" data-id="'.$value->id.'" href="javascript:void(0)">'.$value->area_name.'</a></li>';

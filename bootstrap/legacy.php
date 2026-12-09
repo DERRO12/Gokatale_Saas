@@ -79,7 +79,7 @@ return new class
     /** Runs the CodeIgniter app for this request. */
     /** Old list and add/edit pages that now live on one page (see App\Support\QuickLists). */
     public array $moved = [
-        'table/tables' => 'manage/tables', 'table/addedittable' => 'manage/tables', 'area/areas' => 'manage/tables', 'area/addeditarea' => 'manage/tables',
+        'table/tables' => 'manage/tables', 'table/tablelayoutsetting' => 'manage/tables', 'table/addedittable' => 'manage/tables', 'area/areas' => 'manage/tables', 'area/addeditarea' => 'manage/tables',
         'counter/counters' => 'manage/tills', 'counter/addeditcounter' => 'manage/tills',
         'paymentmethod/paymentmethods' => 'manage/payment-methods', 'paymentmethod/addeditpaymentmethod' => 'manage/payment-methods',
         'foodmenucategory/foodmenucategories' => 'manage/menu-categories', 'foodmenucategory/addeditfoodmenucategory' => 'manage/menu-categories',
