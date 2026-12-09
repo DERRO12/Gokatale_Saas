@@ -2258,7 +2258,44 @@ class Sale extends Cl_Controller {
         }
 
     }
+    /**
+     * Gokatale: saves a paid sale from any till (web POS, desktop exe, mobile app).
+     * Busy days: a lock per sale number stops two copies of the same sale being saved at the same
+     * moment (a till retrying while the first try is still running), and a database deadlock
+     * between tills is retried instead of failing the sale.
+     */
     public function push_online(){
+        $o = json_decode((string) $this->input->post('orders'));
+        $key = 'gk_sale:' . (int) $this->session->userdata('outlet_id') . ':' . md5(isset($o->sale_no) ? (string) $o->sale_no : '');
+        $this->db->query('SELECT GET_LOCK(?, 20) AS l', array($key));
+        try {
+            for ($try = 1; ; $try++) {
+                $this->gk_deadlocked = false;
+                ob_start();
+                $this->push_online_run();
+                $out = ob_get_clean();
+                if ($this->gk_deadlocked && $try < 4) {
+                    log_message('error', 'push_online: deadlock, retry ' . $try);
+                    $this->output->set_status_header(200);
+                    usleep(mt_rand(50000, 200000) * $try);
+                    continue;
+                }
+                echo $out;
+                break;
+            }
+        } finally {
+            $this->db->query('SELECT RELEASE_LOCK(?) AS l', array($key));
+        }
+    }
+
+    public $gk_deadlocked = false;
+
+    private function gk_is_lock_error($msg = '') {
+        $e = $this->db->error();
+        return in_array((int) $e['code'], array(1213, 1205), true) || stripos((string) $msg, 'Deadlock') !== false || stripos((string) $msg, 'Lock wait timeout') !== false;
+    }
+
+    private function push_online_run(){
         $sale_id_offline = $this->input->post('sales_id');
         $trans_started = false;
         try {
@@ -2604,6 +2641,7 @@ class Sale extends Cl_Controller {
         $this->db->trans_complete();
         if ($this->db->trans_status() === FALSE) {
             $this->db->trans_rollback();
+            $this->gk_deadlocked = $this->gk_is_lock_error();
             log_message('error', 'push_online: transaction failed for offline sale '.$sale_id_offline.' / sale_no '.$sale_no);
             $this->output->set_status_header(500);
             echo json_encode(array('status' => false, 'message' => 'Sync failed, will retry.'));
@@ -2734,6 +2772,7 @@ We hope to see you again!";
             if ($trans_started) {
                 $this->db->trans_rollback();
             }
+            $this->gk_deadlocked = $this->gk_is_lock_error($e->getMessage());
             log_message('error', 'push_online: exception for offline sale '.$sale_id_offline.': '.$e->getMessage());
             $this->output->set_status_header(500);
             echo json_encode(array('status' => false, 'message' => 'Sync failed, will retry.'));

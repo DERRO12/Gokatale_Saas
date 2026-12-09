@@ -350,4 +350,30 @@ class Gk_migrator {
         $this->addColumn('gk_app_releases', 'rollout_percent', 'TINYINT UNSIGNED NOT NULL DEFAULT 100 AFTER is_mandatory');
         $this->addColumn('gk_app_releases', 'source', "VARCHAR(20) NOT NULL DEFAULT 'link' AFTER download_url");
     }
+    /** Busy days: index the tables every till hits on each order, and give sessions their primary key. */
+    public function m20261209_7_busy_day_indexes() {
+        // CodeIgniter looks sessions up by id on every request; without a key that is a full scan.
+        $pk = $this->db->query("SELECT 1 FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'tbl_sessions' AND index_name = 'PRIMARY'")->row();
+        if (!$pk) {
+            $this->db->query("DELETE FROM tbl_sessions WHERE `timestamp` < UNIX_TIMESTAMP() - 86400");
+            $this->db->query("ALTER IGNORE TABLE tbl_sessions ADD PRIMARY KEY (id)");
+        }
+        $this->addIndex('tbl_kitchen_sales_details', 'idx_ksd_sale', array('sales_id'));
+        $this->addIndex('tbl_kitchen_sales_details', 'idx_ksd_outlet_status', array('outlet_id', 'cooking_status'));
+        $this->addIndex('tbl_kitchen_sales_details_modifiers', 'idx_ksdm_detail', array('sales_details_id'));
+        $this->addIndex('tbl_kitchen_sales_details_modifiers', 'idx_ksdm_sale', array('sales_id'));
+        $this->addIndex('tbl_sales_details_modifiers', 'idx_sdm_detail', array('sales_details_id'));
+        $this->addIndex('tbl_purchase_ingredients', 'idx_pi_purchase', array('purchase_id'));
+        $this->addIndex('tbl_purchase_ingredients', 'idx_pi_outlet_ing', array('outlet_id', 'ingredient_id'));
+        $this->addIndex('tbl_running_order_tables', 'idx_rot_outlet_sale', array('outlet_id', 'sale_no'));
+        $this->addIndex('tbl_running_order_tables', 'idx_rot_table', array('table_id'));
+        $this->addIndex('tbl_notifications', 'idx_notif_outlet', array('outlet_id', 'push_status'));
+        $this->addIndex('tbl_supplier_payments', 'idx_sp_outlet_date', array('outlet_id', 'date'));
+        $this->addIndex('tbl_supplier_payments', 'idx_sp_supplier', array('supplier_id'));
+        $this->addIndex('tbl_wastes', 'idx_waste_outlet_date', array('outlet_id', 'date'));
+        $this->addIndex('tbl_waste_ingredients', 'idx_wi_waste', array('waste_id'));
+        $this->addIndex('tbl_purchase', 'idx_pur_supplier', array('supplier_id'));
+        $this->addIndex('tbl_user_sessions', 'idx_us_user_status', array('user_id', 'status'));
+        $this->addIndex('tbl_user_sessions', 'idx_us_company_login', array('company_id', 'login_at'));
+    }
 }

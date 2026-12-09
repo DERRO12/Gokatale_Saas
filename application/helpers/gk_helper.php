@@ -490,3 +490,51 @@ if (!function_exists('gk_user_limit_reached')) {
         return $n >= (int) $c->number_of_maximum_users;
     }
 }
+
+/* ------------------------------------------------------------- busy-day list pages */
+
+if (!defined('GK_LIST_CAP')) define('GK_LIST_CAP', 1500);   // most rows one list page shows
+
+if (!function_exists('gk_list_range')) {
+    /**
+     * Date range for long back-office lists (expenses, purchases, wastes, payments). Lists used to load
+     * every row ever recorded; now they show the last 30 days unless another range is picked,
+     * and at most GK_LIST_CAP rows. Reports cover any period.
+     */
+    function gk_list_range() {
+        $CI =& get_instance();
+        $ok = function ($d) { return is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && strtotime($d) !== false; };
+        $from = $CI->input->get('from');
+        $to = $CI->input->get('to');
+        if (!$ok($to)) $to = date('Y-m-d');
+        if (!$ok($from)) $from = date('Y-m-d', strtotime($to . ' -30 days'));
+        if ($from > $to) list($from, $to) = array($to, $from);
+        return array($from, $to);
+    }
+}
+
+if (!function_exists('gk_outlet_rows_in_range')) {
+    function gk_outlet_rows_in_range($table, $outlet_id) {
+        $CI =& get_instance();
+        list($from, $to) = gk_list_range();
+        $rows = $CI->db->where('outlet_id', (int) $outlet_id)->where('del_status', 'Live')
+            ->where('date >=', $from)->where('date <=', $to . ' 23:59:59')
+            ->order_by('date', 'DESC')->order_by('id', 'DESC')->limit(GK_LIST_CAP + 1)->get($table)->result();
+        $GLOBALS['gk_list_capped'] = count($rows) > GK_LIST_CAP;
+        return array_slice($rows, 0, GK_LIST_CAP);
+    }
+}
+
+if (!function_exists('gk_range_filter')) {
+    /** Small "from / to" form shown above those lists. */
+    function gk_range_filter() {
+        list($from, $to) = gk_list_range();
+        $q = function ($d) { return htmlspecialchars($d, ENT_QUOTES); };
+        return '<form method="get" class="d-flex gap-2 align-items-center justify-content-end flex-wrap" style="margin:6px 0">'
+            . '<label class="mb-0">From</label><input type="date" name="from" class="form-control" style="max-width:170px" value="' . $q($from) . '">'
+            . '<label class="mb-0">To</label><input type="date" name="to" class="form-control" style="max-width:170px" value="' . $q($to) . '">'
+            . '<button class="btn bg-blue-btn" type="submit">Show</button></form>'
+            . (!empty($GLOBALS['gk_list_capped']) ? '<p class="text-end text-danger mb-1">Showing the newest ' . GK_LIST_CAP
+                . ' records in these dates. Pick shorter dates to see older ones.</p>' : '');
+    }
+}

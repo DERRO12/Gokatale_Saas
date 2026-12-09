@@ -15,6 +15,7 @@
                 <div class="col-md-6">
                     <h2 class="top-left-header"><?php echo lang('expenses'); ?> </h2>
                     <input type="hidden" class="datatable_name" data-title="<?php echo lang('expenses'); ?>" data-id_name="datatable">
+<?php echo gk_range_filter(); ?>
                 </div>
                 <div class="col-md-6">
 

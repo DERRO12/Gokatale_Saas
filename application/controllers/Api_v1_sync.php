@@ -94,6 +94,9 @@ class Api_v1_sync extends Sale {
         list($order, $oid, $uid) = $this->payload();
         $cid = (int) $this->ctx['company']->id;
         if ($uid !== '') {
+            // One request per sale at a time: a retry that arrives while the first try is still
+            // saving waits here, then sees the receipt and answers "duplicate".
+            $this->db->query('SELECT GET_LOCK(?, 20) AS l', array('gk_uid:' . $cid . ':' . $oid . ':' . md5($uid)));
             $seen = $this->db->where('company_id', $cid)->where('outlet_id', $oid)->where('client_uid', $uid)->get('gk_sync_receipts')->row();
             if ($seen && $seen->sale_id) {
                 return $this->respond(array('ok' => true, 'duplicate' => true, 'sale_id' => (int) $seen->sale_id, 'sale_no' => $seen->sale_no));

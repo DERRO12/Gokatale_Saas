@@ -20,6 +20,7 @@ class Customer_due_receive extends Cl_Controller {
 
     public function __construct() {
         parent::__construct();
+        $this->load->helper('gk');
         $this->load->model('Authentication_model');
         $this->load->model('Common_model'); 
         $this->load->model('Customer_due_receive_model');
@@ -84,7 +85,7 @@ class Customer_due_receive extends Cl_Controller {
     public function customerDueReceives() {
         $outlet_id = $this->session->userdata('outlet_id');
         $data = array();
-        $data['customerDueReceives'] = $this->Common_model->getAllByOutletId($outlet_id, "tbl_customer_due_receives");
+        $data['customerDueReceives'] = gk_outlet_rows_in_range("tbl_customer_due_receives", $outlet_id);
 
         $data['main_content'] = $this->load->view('customerDueReceive/customerDueReceives', $data, TRUE);
         $this->load->view('userHome', $data);

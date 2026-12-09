@@ -21,6 +21,7 @@ class Waste extends Cl_Controller {
 
     public function __construct() {
         parent::__construct();
+        $this->load->helper('gk');
         $this->load->model('Authentication_model');
         $this->load->model('Common_model');
         $this->load->model('Inventory_model');
@@ -76,7 +77,7 @@ class Waste extends Cl_Controller {
     public function wastes() {
         $outlet_id = $this->session->userdata('outlet_id');
         $data = array();
-        $data['wastes'] = $this->Common_model->getAllByOutletId($outlet_id, "tbl_wastes");
+        $data['wastes'] = gk_outlet_rows_in_range("tbl_wastes", $outlet_id);
         $data['main_content'] = $this->load->view('waste/wastes', $data, TRUE);
         $this->load->view('userHome', $data);
     }

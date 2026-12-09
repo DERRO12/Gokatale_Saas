@@ -74,6 +74,21 @@ Apache with the included `.htaccess`, or Nginx with `try_files $uri $uri/ /index
 Point the web root at this folder, set the `GK_DB_*` variables, import `database/schema.sql`
 and `database/seed.sql`, then run the two `gk_cli` commands above and add the daily cron job.
 
+## Busy days and many devices
+
+- One login works on the web, the desktop till and the phone app at the same time. Each device
+  gets its own token; signing in on one never signs another out.
+- Saving a sale takes a lock on its sale number, so a till that retries while the first try is
+  still saving cannot create a second copy, and a database deadlock between tills is retried.
+  The API also locks on `client_uid`. Load test on a laptop: 500 sale pushes from three devices,
+  40 at a time, with 100 deliberate retries: 400 sales, no duplicates, no failures.
+- Expense, purchase, waste and payment lists show the last 30 days (pick any dates) and at most
+  1,500 rows. With 60,000 expenses the page went from 51 s to 1.4 s. Sales lists page on the server.
+- Indexes cover the tables every order touches; sessions have a primary key.
+- Production: PHP-FPM with enough workers (about 2 per CPU core to start), OPcache on, MariaDB
+  `innodb_buffer_pool_size` at about half the RAM, and `max_connections` above the PHP worker
+  count. The built-in `php -S` server handles one request at a time: use it only for development.
+
 ## Roadmap
 
 * Phase 1 (done): SaaS core, signup and trials, super-admin panel, API v1, branding, tenant fixes.

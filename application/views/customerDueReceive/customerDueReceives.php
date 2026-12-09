@@ -17,6 +17,7 @@ if ($value =$this->session->flashdata('exception')) {
         <div class="col-md-6">
             <h2 class="top-left-header"><?php echo lang('customer_due_receives'); ?> </h2>
             <input type="hidden" class="datatable_name" data-title="<?php echo lang('customer_due_receives'); ?>" data-id_name="datatable">
+<?php echo gk_range_filter(); ?>
         </div>
         <div class="col-md-6">
 

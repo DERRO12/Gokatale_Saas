@@ -15,6 +15,7 @@
                     <div class="col-sm-12 col-md-8">
                         <h2 class="top-left-header"><?php echo lang('wastes'); ?> </h2>
                         <input type="hidden" class="datatable_name" data-title="<?php echo lang('wastes'); ?>" data-id_name="datatable">
+<?php echo gk_range_filter(); ?>
                     </div>
                     <div class="col-sm-12 col-md-4">
 

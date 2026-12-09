@@ -21,6 +21,7 @@ class Purchase extends Cl_Controller {
 
     public function __construct() {
         parent::__construct();
+        $this->load->helper('gk');
          
 
         $this->load->model('Authentication_model');
@@ -81,7 +82,7 @@ class Purchase extends Cl_Controller {
     public function purchases() {
         $outlet_id = $this->session->userdata('outlet_id');
         $data = array();
-        $data['purchases'] = $this->Common_model->getAllByOutletId($outlet_id, "tbl_purchase");
+        $data['purchases'] = gk_outlet_rows_in_range("tbl_purchase", $outlet_id);
         $data['main_content'] = $this->load->view('purchase/purchases', $data, TRUE);
         $this->load->view('userHome', $data);
     }
