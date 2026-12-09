@@ -15,7 +15,7 @@
       @php $off += $len; @endphp
     @endforeach
     <text x="70" y="66" text-anchor="middle" class="dn-v">{{ $total >= 1e6 ? round($total / 1e6, 1).'M' : ($total >= 1e3 ? round($total / 1e3, 1).'k' : number_format($total)) }}</text>
-    <text x="70" y="84" text-anchor="middle" class="dn-l">received</text>
+    <text x="70" y="84" text-anchor="middle" class="dn-l">{{ $centerLabel ?? 'received' }}</text>
   </svg>
   <ul>
     @foreach ($rows as $i => $row)

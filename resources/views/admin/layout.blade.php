@@ -7,6 +7,7 @@
 <title>{{ $title ?? 'Admin' }} | {{ $platform['name'] }} Admin</title>
 <link rel="icon" href="{{ url('images/gokatale-icon.svg') }}">
 <link rel="stylesheet" href="{{ asset('assets/gokatale/gk.css') }}">
+@stack('head')
 </head>
 <body class="gk">
 <div class="gk-admin">
