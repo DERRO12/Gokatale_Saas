@@ -16,11 +16,11 @@
         $notification_list_show .= '</div>';
     }
 
-    $base_color = '#8d5df3'; //old
-    $base_color2 = '#8b5cf61a';
+    $base_color = '#0b7a4b'; //old
+    $base_color2 = '#0b7a4b1a';
     // $base_color = '#FF1010'; //new
     // $base_color2 = '#FF10101A';
-    $dashboard_chart_color = '#7367f045';
+    $dashboard_chart_color = '#0b7a4b45';
 ?>
 <?php
     $wl = getWhiteLabel();

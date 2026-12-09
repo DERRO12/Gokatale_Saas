@@ -1,0 +1,124 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * Ready-to-sell defaults for a new restaurant: guesses the kind of business from its name when
+ * the owner does not say, then adds a starter menu, a kitchen (and bar) for order tickets, a
+ * dining area with tables for sit-down places, and a till counter.
+ */
+class RestaurantSetup
+{
+    public static function types(): array
+    {
+        return collect(config('gokatale.business_types'))->map(fn ($t) => $t['label'])->all();
+    }
+
+    /** Picks a business type from words in the name; a restaurant when nothing matches. */
+    public static function detectType(string $businessName): string
+    {
+        $name = ' '.Str::lower($businessName).' ';
+        foreach (config('gokatale.business_types') as $key => $t) {
+            foreach ($t['keywords'] as $word) {
+                if (preg_match('/\b'.preg_quote($word, '/').'/u', $name)) {
+                    return $key;
+                }
+            }
+        }
+
+        return 'restaurant';
+    }
+
+    public static function country(string $country): array
+    {
+        $all = config('gokatale.countries');
+
+        return $all[$country] ?? $all['Other'];
+    }
+
+    /** @return array{items: int, tables: int} */
+    public function apply(int $companyId, int $outletId, int $userId, string $type, string $country, bool $withMenu = true): array
+    {
+        $kit = config("gokatale.business_types.$type") ?? config('gokatale.business_types.restaurant');
+        $money = self::country($country);
+        $items = 0;
+        $foodCats = [];
+        $drinkCats = [];
+
+        if ($withMenu) {
+            $menu = new MenuWriter($companyId, $userId);
+            foreach ($kit['menu'] as $category => $rows) {
+                $catId = $menu->category($category);
+                $isDrinks = collect($rows)->every(fn ($r) => in_array($r[2] ?? 'food', ['beverage', 'bar'], true));
+                $isDrinks ? $drinkCats[] = $catId : $foodCats[] = $catId;
+                foreach ($rows as $r) {
+                    $items += $menu->item($catId, $r[0], $this->price($r[1], $money), $r[2] ?? 'food') ? 1 : 0;
+                }
+            }
+            $menu->flush();
+        }
+
+        // Order tickets: food categories go to the kitchen, drinks to the bar when there is one.
+        $hasBar = $type === 'bar' || ($drinkCats && $kit['dine_in']);
+        $kitchen = $this->kitchen($companyId, $outletId, 'Kitchen', $hasBar ? $foodCats : array_merge($foodCats, $drinkCats));
+        if ($hasBar) {
+            $this->kitchen($companyId, $outletId, 'Bar', $drinkCats);
+        }
+
+        $tables = 0;
+        if ($kit['dine_in'] && ! DB::table('tbl_areas')->where('company_id', $companyId)->where('outlet_id', $outletId)->where('del_status', 'Live')->exists()) {
+            $area = DB::table('tbl_areas')->insertGetId(['outlet_id' => $outletId, 'area_name' => 'Main area', 'description' => '',
+                'company_id' => $companyId, 'del_status' => 'Live']);
+            for ($i = 1; $i <= $kit['tables']; $i++) {
+                DB::table('tbl_tables')->insert(['area' => $area, 'table_type' => 1, 'name' => "Table $i", 'sit_capacity' => '4',
+                    'position' => '', 'description' => '', 'user_id' => $userId, 'outlet_id' => $outletId, 'company_id' => $companyId,
+                    'del_status' => 'Live', 'is_setting' => 1]);
+                $tables++;
+            }
+        }
+
+        if (! DB::table('tbl_counters')->where('company_id', $companyId)->where('del_status', 'Live')->exists()) {
+            DB::table('tbl_counters')->insert(['name' => 'Main till', 'outlet_id' => (string) $outletId, 'bill_printer_id' => 0,
+                'description' => '', 'added_date' => now()->toDateString(), 'user_id' => $userId, 'company_id' => $companyId, 'del_status' => 'Live']);
+        }
+
+        return ['items' => $items, 'tables' => $tables, 'kitchen' => $kitchen];
+    }
+
+    /** Sends new categories' order tickets to the kitchen, or drinks to the bar when there is one. */
+    public function routeCategories(int $companyId, int $outletId, array $foodCats, array $drinkCats): void
+    {
+        $hasBar = DB::table('tbl_kitchens')->where('company_id', $companyId)->where('outlet_id', $outletId)
+            ->where('name', 'Bar')->where('del_status', 'Live')->exists();
+        $this->kitchen($companyId, $outletId, 'Kitchen', $hasBar ? $foodCats : array_merge($foodCats, $drinkCats));
+        if ($hasBar && $drinkCats) {
+            $this->kitchen($companyId, $outletId, 'Bar', $drinkCats);
+        }
+    }
+
+    private function kitchen(int $companyId, int $outletId, string $name, array $categoryIds): int
+    {
+        $id = DB::table('tbl_kitchens')->where('company_id', $companyId)->where('outlet_id', $outletId)->where('name', $name)->where('del_status', 'Live')->value('id')
+            ?: DB::table('tbl_kitchens')->insertGetId(['name' => $name, 'printer_id' => null, 'print_server_url' => '',
+                'company_id' => $companyId, 'del_status' => 'Live', 'outlet_id' => $outletId]);
+        foreach ($categoryIds as $cat) {
+            if (! DB::table('tbl_kitchen_categories')->where('kitchen_id', $id)->where('cat_id', $cat)->where('del_status', 'Live')->exists()) {
+                DB::table('tbl_kitchen_categories')->insert(['kitchen_id' => $id, 'cat_id' => $cat, 'via_printer' => 0,
+                    'del_status' => 'Live', 'outlet_id' => $outletId]);
+            }
+        }
+
+        return (int) $id;
+    }
+
+    private function price(float $ugx, array $money): float
+    {
+        $p = $ugx * $money['price_factor'];
+        $step = $money['round_to'];
+
+        return max($step, round($p / $step) * $step);
+    }
+}

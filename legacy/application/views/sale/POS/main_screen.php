@@ -650,12 +650,12 @@ foreach ($notifications as $single_notification){
             background-color: #d6d6ef;
         }
         aside#pos__sidebar .pos__menu__list .sub__menu__list li:hover {
-            color: #8b5cf6;
+            color: #0b7a4b;
             background-color: rgba(209, 196, 196, 0.168627451);
             border-radius: 8px;
         }
         aside#pos__sidebar .pos__menu__list .sub__menu__list li:hover a {
-            color: #8b5cf6;
+            color: #0b7a4b;
         }
         aside#pos__sidebar .pos__menu__list .have_sub_menu.active .sub__menu__list li {
             padding-left: 32px;
@@ -4837,6 +4837,7 @@ endif;
     <script src="<?php echo base_url(); ?>frequent_changing/js/register_details.js"></script>   
     <script src="<?php echo base_url(); ?>assets/plugins/slick-slider/slick.min.js"></script>
     <script src="<?php echo base_url(); ?>frequent_changing/js/new_ui_design.js"></script>   
+<script src="<?php echo base_url('assets/gokatale/tour.js'); ?>" defer></script>
 </body>
 
 </html>

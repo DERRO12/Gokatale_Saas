@@ -1,5 +1,5 @@
 .bg-blue-color {
-  background-color: #7367f0;
+  background-color: #0b7a4b;
   color: white;
 }
 
@@ -48,7 +48,7 @@
 }
 
 .txt-color-primary {
-  color: #7367f0 !important;
+  color: #0b7a4b !important;
 }
 
 .modal-body .select2-container {
@@ -89,18 +89,18 @@ input:focus {
 }
 
 .sa-button-container .sa-confirm-button-container .confirm {
-  background-color: #7367f0 !important;
+  background-color: #0b7a4b !important;
   padding: 0.786rem 1.5rem;
   font-size: 1rem;
   border-radius: 0.358rem;
   transition: all 0.3s;
 }
 .sa-button-container .sa-confirm-button-container .confirm:hover {
-  box-shadow: 0 8px 25px -8px #7367f0 !important;
+  box-shadow: 0 8px 25px -8px #0b7a4b !important;
 }
 
 .swal2-confirm {
-  background-color: #7367f0 !important;
+  background-color: #0b7a4b !important;
   padding: 0.786rem 1.5rem;
   font-size: 1rem;
   border-radius: 0.358rem;
@@ -108,7 +108,7 @@ input:focus {
   transition: all 0.3s;
 }
 .swal2-confirm:hover {
-  box-shadow: 0 8px 25px -8px #7367f0 !important;
+  box-shadow: 0 8px 25px -8px #0b7a4b !important;
 }
 
 /*
@@ -128,8 +128,8 @@ input:focus {
 }
 .nav-tabs .nav-item.show .nav-link.active,
 .nav-tabs .nav-link.active {
-  color: #7367f0;
-  border-color: transparent transparent #7367f0 transparent;
+  color: #0b7a4b;
+  border-color: transparent transparent #0b7a4b transparent;
   border-width: 2px;
 }
 

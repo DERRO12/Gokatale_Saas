@@ -10,9 +10,11 @@
       <dl class="gk-dl" style="text-align:left;max-width:380px;margin:24px auto">
         <dt>Login email</dt><dd>{{ $welcome['email'] }}</dd>
         <dt>Restaurant code</dt><dd><b>{{ $welcome['slug'] }}</b></dd>
+        <dt>Set up as</dt><dd>{{ $welcome['type'] ?? 'Restaurant' }}</dd>
+        @if (! empty($welcome['items']))<dt>Ready to sell</dt><dd>{{ $welcome['items'] }} starter items{{ ! empty($welcome['tables']) ? ', '.$welcome['tables'].' tables' : '' }}, a kitchen and a till</dd>@endif
       </dl>
       <p class="gk-help">Keep the restaurant code. Staff use it with their PIN, and the Windows and mobile apps ask for it when you connect them.</p>
-      <a class="gk-btn gk-btn-primary" style="margin-top:12px" href="{{ $platform['login_url'] }}">Log in and set up my menu</a>
+      <a class="gk-btn gk-btn-primary" style="margin-top:12px" href="{{ $platform['login_url'] }}">Log in and start selling</a>
     </div>
   </div>
 </section>

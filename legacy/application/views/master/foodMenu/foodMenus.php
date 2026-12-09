@@ -51,7 +51,7 @@
                         <?php foreach ($foodMenuCategories as $value) { ?>
                         <div class="class_category" data-name="<?php echo $value->category_name?>" data-id="<?php echo $value->id?>">
                             <div class="d-flex justify-content-center align-items-center flex-column">
-                                <img class="cate_img" src="<?= base_url() . "uploads/category/" . $value->category_image ?>" alt=""> 
+                                <img class="cate_img" src="<?= $value->category_image ? base_url() . "uploads/category/" . $value->category_image : base_url() . "assets/media/all.png" ?>" alt=""> 
                                 <p>
                                     <?php echo $value->category_name?> 
                                 </p>

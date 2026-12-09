@@ -684,7 +684,7 @@
   margin-bottom: 19px !important;
 }
 .radio_button_problem a svg {
-  stroke: #7367F0 !important;
+  stroke: #0b7a4b !important;
   width: 22px !important;
   position: relative !important;
   top: 7px !important;
@@ -694,13 +694,13 @@
 .user_detail_container {
   background-color: #fff;
   border-radius: 5px;
-  color: #7367F0;
+  color: #0b7a4b;
   padding: 5px 5px 5px 15px;
   min-height: 362px;
 }
 
 .user_info_header {
-  background-color: #7367F0;
+  background-color: #0b7a4b;
   border-radius: 5px;
   color: white;
   padding: 5px 5px 5px 15px;
@@ -933,8 +933,8 @@
   transition: all 0.3s;
 }
 .badge-light-primary {
-  background-color: rgba(139, 92, 246, 0.1);
-  color: #8b5cf6;
+  background-color: rgba(11, 122, 75, 0.1);
+  color: #0b7a4b;
 }
 .iconbg {
   padding: 6px;

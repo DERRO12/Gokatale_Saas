@@ -22,6 +22,7 @@ return new class
         'pricing',
         'signup',
         'superadmin',
+        'setup',
         'welcome',
         'up',
         'build',

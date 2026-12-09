@@ -35,6 +35,8 @@ class SignupRequest extends FormRequest
             'phone' => ['required', 'string', 'max:20', 'regex:/^\+?[\d\s\-()]{9,}$/'],
             'password' => ['required', 'string', 'min:8', 'max:25'],
             'country' => ['nullable', Rule::in(self::COUNTRIES)],
+            'business_type' => ['nullable', Rule::in(array_keys(config('gokatale.business_types')))],
+            'starter_menu' => ['nullable', 'boolean'],
             'website' => ['prohibited'],   // honeypot: people never fill it, bots do
         ];
     }

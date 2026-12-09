@@ -17,7 +17,7 @@
       #29c0e6 20%,
       #46aef7 100%);
   --skyblue-color: #66c8e0;
-  --primary-color: #7367f0;
+  --primary-color: #0b7a4b;
 }
 
 html,
@@ -1258,7 +1258,7 @@ select.input-sm {
   margin: 0 0 10px 0;
   white-space: nowrap;
   padding: 0;
-  text-shadow: 0 1px 5px #7367f066;
+  text-shadow: 0 1px 5px #0b7a4b66;
 }
 
 .small-box p {
@@ -1288,11 +1288,11 @@ select.input-sm {
   color: var(--primary-color);
   width: 80px;
   height: 80px;
-  background: #7367f04f;
+  background: #0b7a4b4f;
   border-radius: 50%;
   text-align: center;
   line-height: 80px;
-  box-shadow: 0 1px 10px #7367f045;
+  box-shadow: 0 1px 10px #0b7a4b45;
   transition: all 0.3s linear;
 }
 

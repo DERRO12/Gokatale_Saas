@@ -393,4 +393,13 @@ class Gk_migrator {
             KEY idx_imp_company (company_id, created_at)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     }
+    /** Getting-started checklist: steps an owner ticked off by hand (the rest are detected). */
+    public function m20261209_9_onboarding() {
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_onboarding_steps (
+            company_id INT NOT NULL,
+            step VARCHAR(40) NOT NULL,
+            done_at DATETIME NOT NULL,
+            PRIMARY KEY (company_id, step)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
 }

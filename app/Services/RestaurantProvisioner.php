@@ -21,7 +21,7 @@ use Illuminate\Support\Str;
  */
 class RestaurantProvisioner
 {
-    public function __construct(private SubscriptionService $subscriptions) {}
+    public function __construct(private SubscriptionService $subscriptions, private RestaurantSetup $setup) {}
 
     /**
      * @param  array{business_name:string, owner_name:string, email:string, phone:string, password:string, plan_id:int, country?:string, address?:string}  $d
@@ -35,7 +35,12 @@ class RestaurantProvisioner
         }
         $trialDays = (int) ($plan->trail_days ?: PlatformSetting::read('default_trial_days'));
 
-        $result = DB::transaction(function () use ($d, $plan, $trialDays) {
+        $country = $d['country'] ?? 'Uganda';
+        $money = RestaurantSetup::country($country);
+        $type = isset($d['business_type']) && config("gokatale.business_types.{$d['business_type']}")
+            ? $d['business_type'] : RestaurantSetup::detectType($d['business_name']);
+
+        $result = DB::transaction(function () use ($d, $plan, $trialDays, $country, $money, $type) {
             $template = Company::findOrFail(Company::PLATFORM_ID)->getAttributes();
             unset($template['id']);
             foreach (['default_customer', 'default_payment', 'default_waiter', 'last_activity_at'] as $k) {
@@ -65,7 +70,10 @@ class RestaurantProvisioner
                 'owner_name' => $d['owner_name'],
                 'owner_email' => $d['email'],
                 'owner_phone' => $d['phone'],
-                'country' => $d['country'] ?? 'Uganda',
+                'country' => $country,
+                'currency' => $money['currency'],
+                'zone_name' => $money['zone'],
+                'precision' => $money['round_to'] < 1 ? 2 : 0,
                 'subscription_status' => 'trial',
                 'subscription_ends_at' => $now->copy()->addDays($trialDays)->toDateString(),
                 'billing_interval' => 'monthly',
@@ -117,12 +125,15 @@ class RestaurantProvisioner
                     'company_id' => $company->id, 'order_by' => $i + 1, 'del_status' => 'Live']);
                 $cashId ??= $m->id;
             }
-            foreach ([1000, 2000, 5000, 10000, 20000, 50000] as $amount) {
+            foreach ($money['notes'] as $amount) {
                 Denomination::forceCreate(['amount' => $amount, 'description' => '', 'company_id' => $company->id, 'del_status' => 'Live']);
             }
             $company->forceFill(['default_customer' => $customer->id, 'default_payment' => $cashId])->save();
 
-            return compact('company', 'user', 'outlet');
+            // Ready to sell on day one: starter menu, kitchen, tables and a till for this kind of business.
+            $setup = $this->setup->apply($company->id, $outlet->id, $user->id, $type, $country, (bool) ($d['starter_menu'] ?? true));
+
+            return compact('company', 'user', 'outlet', 'type', 'setup');
         });
 
         $this->subscriptions->syncLegacyAccess($result['company']);

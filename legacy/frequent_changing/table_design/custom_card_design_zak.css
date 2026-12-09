@@ -284,11 +284,11 @@
     width: 102%;
     margin-left: -2px;
     color: white;
-    background-color: #7367f0;
+    background-color: #0b7a4b;
 }
 .set_quick_action:hover, .set_quick_action:focus {
-    box-shadow: 0 8px 25px -8px #7367f0 !important;
-    background-color: #7367f0 !important;
+    box-shadow: 0 8px 25px -8px #0b7a4b !important;
+    background-color: #0b7a4b !important;
 }
 .dineIn-table-list-of-item{
     height:auto !important;

@@ -3,7 +3,7 @@
 <?php
 $currency = "$";
 //default base color
-$base_color = "#8d5df3";
+$base_color = "#0b7a4b";
 $wl = getWhiteLabel();
 $system_logo = '';
 if($wl){

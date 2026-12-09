@@ -538,3 +538,23 @@ if (!function_exists('gk_range_filter')) {
                 . ' records in these dates. Pick shorter dates to see older ones.</p>' : '');
     }
 }
+
+if (!function_exists('gk_onboarding_progress')) {
+    /** Getting-started progress for the back office pill; same rules as App\Services\Onboarding (keep in step). */
+    function gk_onboarding_progress($company_id) {
+        $CI =& get_instance();
+        $q = function ($sql) use ($CI, $company_id) { return (int) $CI->db->query($sql, array($company_id))->row()->n; };
+        $ticked = array();
+        foreach ($CI->db->query('SELECT step FROM gk_onboarding_steps WHERE company_id=?', array($company_id))->result() as $r) $ticked[$r->step] = 1;
+        $done = array(
+            'menu' => $q("SELECT COUNT(*) n FROM tbl_food_menus WHERE company_id=? AND del_status='Live'") > 0,
+            'prices' => isset($ticked['prices']),
+            'receipt' => isset($ticked['receipt']),
+            'staff' => $q("SELECT COUNT(*) n FROM tbl_users WHERE company_id=? AND del_status='Live'") > 1,
+            'sale' => $q('SELECT COUNT(*) n FROM (SELECT 1 FROM tbl_sales WHERE company_id=? LIMIT 1) x') > 0,
+            'apps' => $q('SELECT COUNT(*) n FROM gk_api_tokens WHERE company_id=?') > 0 || isset($ticked['apps']),
+        );
+        foreach (array('menu', 'staff', 'sale') as $k) { if (isset($ticked[$k])) $done[$k] = true; }
+        return array('done' => count(array_filter($done)), 'total' => count($done));
+    }
+}

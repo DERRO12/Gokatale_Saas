@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Middleware\EnsureRestaurantUser;
 use App\Http\Middleware\EnsureSuperAdmin;
+use App\Http\Middleware\RestaurantCan;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,7 +21,13 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->alias(['super-admin' => EnsureSuperAdmin::class]);
+        $middleware->alias([
+            'super-admin' => EnsureSuperAdmin::class,
+            'restaurant' => EnsureRestaurantUser::class,
+            'restaurant.can' => RestaurantCan::class,
+        ]);
+        // The back office's own session cookie is read as-is (App\Support\LegacySession).
+        $middleware->encryptCookies(except: ['sess']);
         $middleware->redirectGuestsTo(fn () => route('admin.login'));
     })
     ->withExceptions(function (Exceptions $exceptions) {

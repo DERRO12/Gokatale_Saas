@@ -33,9 +33,9 @@
     $is_collapse = $this->session->userdata('is_collapse');
     $language = $this->session->userdata('language');
 
-    $base_color = '#8d5df3'; 
-    $base_color2 = '#8b5cf61a';
-    $dashboard_chart_color = '#7367f045';
+    $base_color = '#0b7a4b'; 
+    $base_color2 = '#0b7a4b1a';
+    $dashboard_chart_color = '#0b7a4b45';
 
 
 ?>
@@ -204,6 +204,7 @@
         }
     </style>
     
+<link rel="stylesheet" href="<?php echo base_url('assets/gokatale/gk-backoffice.css'); ?>">
 <div class="loader"></div>
 <!-- ADD THE CLASS sidebar-collapse TO HIDE THE SIDEBAR PRIOR TO LOADING THE SITE -->
 
@@ -1108,6 +1109,12 @@ endif;
     <script src="<?php echo base_url(); ?>frequent_changing/js/new_ui_design.js"></script>
     <script>window.APPLICATION_MODE = '<?php echo (defined("APPLICATION_MODE") ? APPLICATION_MODE : "live"); ?>';</script>
     <script src="<?php echo base_url(); ?>frequent_changing/js/demo-cta.js"></script>
+<?php if ($this->session->userdata('role') === 'Admin' && (int) $this->session->userdata('company_id') !== 1):
+    $gk_p = gk_onboarding_progress((int) $this->session->userdata('company_id'));
+    if ($gk_p['done'] < $gk_p['total']): ?>
+<a class="gk-start-pill" href="<?php echo base_url('setup'); ?>"><span><?php echo $gk_p['done'] . '/' . $gk_p['total']; ?></span> Getting started</a>
+<?php endif; endif; ?>
+<script src="<?php echo base_url('assets/gokatale/tour.js'); ?>" defer></script>
 </body>
 
 </html>

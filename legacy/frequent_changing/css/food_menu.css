@@ -5,7 +5,7 @@
     padding: 0px 0;
     padding-top: 43px;
     scrollbar-width: thin;
-    scrollbar-color: #7367f0 #f8f9fa;
+    scrollbar-color: #0b7a4b #f8f9fa;
     margin-top: 40px;
 }
 
@@ -14,7 +14,7 @@
 }
 
 .header_custom::-webkit-scrollbar-thumb {
-    background-color: #7367f0;
+    background-color: #0b7a4b;
     border-radius: 4px;
 }
 
@@ -180,7 +180,7 @@
 }
 
 .view-details {
-    background-color: #7367f0; /* Blue */
+    background-color: #0b7a4b; /* Blue */
     color: #ffffff;
 }
 

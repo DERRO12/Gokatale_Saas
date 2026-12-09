@@ -53,23 +53,23 @@
 .show_preview{
     padding: 9.5px 8px !important;
     background-color: #e1edfe;
-    color:#7367f0;
+    color:#0b7a4b;
   }
 .show_preview:hover{
     box-shadow: unset !important;
-    color:#7367f0;
+    color:#0b7a4b;
 }
 
 .custom_botton_{
     margin-top:5px;
     background-color: #e1edfe;
-    color: #7367f0;
+    color: #0b7a4b;
     margin: 0px auto;
     min-width: 200px;
 }
 .custom_botton_:hover{
     box-shadow: unset !important;
-    color:#7367f0;
+    color:#0b7a4b;
 }
 .margin_top5{
     margin-top: 6px;

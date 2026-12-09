@@ -47,6 +47,19 @@
             </select>
           </div>
         </div>
+        <div class="gk-field"><label for="business_type">What do you run?</label>
+          <select id="business_type" name="business_type">
+            <option value="">Let us guess from the name</option>
+            @foreach ($businessTypes as $k => $label)
+            <option value="{{ $k }}" @selected(old('business_type') === $k)>{{ $label }}</option>
+            @endforeach
+          </select>
+        </div>
+        <input type="hidden" name="starter_menu" value="0">
+        <label style="display:flex;gap:10px;align-items:flex-start;font-weight:500;margin:-4px 0 18px">
+          <input type="checkbox" name="starter_menu" value="1" @checked(old('starter_menu', '1') === '1') style="margin-top:3px">
+          <span>Set me up with a starter menu, kitchen and tables I can edit, so I can sell straight away</span>
+        </label>
         <input type="text" name="website" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
         <button class="gk-btn gk-btn-primary gk-btn-block" type="submit">Start my free trial</button>
         <p class="gk-help" style="text-align:center;margin-top:14px">By signing up you agree to our terms of service.</p>

@@ -8,6 +8,7 @@ use App\Http\Requests\SignupRequest;
 use App\Models\Plan;
 use App\Models\PlatformSetting;
 use App\Services\RestaurantProvisioner;
+use App\Services\RestaurantSetup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -37,6 +38,7 @@ class SiteController extends Controller
             'plans' => $plans,
             'selectedPlan' => (int) $request->query('plan', $default),
             'countries' => SignupRequest::COUNTRIES,
+            'businessTypes' => RestaurantSetup::types(),
         ]);
     }
 
@@ -44,7 +46,8 @@ class SiteController extends Controller
     {
         abort_unless($this->signupOpen(), 403);
         try {
-            $r = $provisioner->create(array_merge(['country' => 'Uganda'], array_filter($request->validated())));
+            $r = $provisioner->create(array_merge(['country' => 'Uganda'], array_filter($request->validated()),
+                ['starter_menu' => $request->boolean('starter_menu', true)]));
         } catch (SignupException $e) {
             return back()->withInput($request->except('password'))->withErrors(['signup' => $e->getMessage()]);
         }
@@ -53,6 +56,9 @@ class SiteController extends Controller
             'slug' => $r['company']->slug,
             'email' => $r['user']->email_address,
             'business' => $r['company']->business_name,
+            'type' => config("gokatale.business_types.{$r['type']}.label"),
+            'items' => $r['setup']['items'],
+            'tables' => $r['setup']['tables'],
         ]);
     }
 
