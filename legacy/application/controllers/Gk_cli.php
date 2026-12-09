@@ -24,6 +24,9 @@ class Gk_cli extends CI_Controller {
     }
 
     public function superadmin($email = '', $password = '', $name = 'Platform Admin') {
+        // Pass "-" to read them from GK_SA_EMAIL / GK_SA_PASSWORD (keeps the password out of the command line).
+        if ($email === '-') { $email = (string) getenv('GK_SA_EMAIL'); }
+        if ($password === '-') { $password = (string) getenv('GK_SA_PASSWORD'); }
         if (!$email || strlen($password) < 8) {
             echo "Usage: php index.php gk_cli superadmin <email> <password(min 8)> [name]" . PHP_EOL;
             return;
