@@ -376,4 +376,21 @@ class Gk_migrator {
         $this->addIndex('tbl_user_sessions', 'idx_us_user_status', array('user_id', 'status'));
         $this->addIndex('tbl_user_sessions', 'idx_us_company_login', array('company_id', 'login_at'));
     }
+    /** Super admin "log in as owner": one-time hand-off tokens, kept as an audit trail. */
+    public function m20261209_8_impersonation() {
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_impersonations (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            token_hash CHAR(64) NOT NULL,
+            admin_user_id INT NOT NULL,
+            company_id INT NOT NULL,
+            target_user_id INT NOT NULL,
+            reason VARCHAR(255) NULL,
+            ip VARCHAR(45) NULL,
+            created_at DATETIME NOT NULL,
+            expires_at DATETIME NOT NULL,
+            used_at DATETIME NULL,
+            UNIQUE KEY uq_imp_token (token_hash),
+            KEY idx_imp_company (company_id, created_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
 }

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>{{ $title ?? 'Admin' }} | {{ $platform['name'] }} Admin</title>
+<link rel="icon" href="{{ url('images/gokatale-icon.svg') }}">
+<link rel="stylesheet" href="{{ asset('assets/gokatale/gk.css') }}">
+</head>
+<body class="gk">
+<div class="gk-admin">
+  <aside class="gk-side">
+    <a class="gk-logo" href="{{ route('admin.dashboard') }}"><span class="gk-logo-mark">G</span> Admin</a>
+    <div class="sep">Platform</div>
+    @foreach ([
+        'Overview' => ['admin.dashboard', 'admin.dashboard'],
+        'Restaurants' => ['admin.restaurants.index', 'admin.restaurants.*'],
+        'Payments' => ['admin.payments', 'admin.payments'],
+        'Plans' => ['admin.plans.index', 'admin.plans.*'],
+        'Support tickets' => ['admin.tickets.index', 'admin.tickets.*'],
+        'News and updates' => ['admin.announcements.index', 'admin.announcements.*'],
+        'App releases' => ['admin.releases.index', 'admin.releases.*'],
+        'Platform settings' => ['admin.settings.edit', 'admin.settings.*'],
+    ] as $label => [$route, $pattern])
+      <a class="{{ request()->routeIs($pattern) ? 'on' : '' }}" href="{{ route($route) }}">{{ $label }}</a>
+    @endforeach
+    <div class="sep">Shortcuts</div>
+    <a href="{{ route('home') }}" target="_blank">Marketing site</a>
+    <form method="post" action="{{ route('admin.logout') }}">@csrf<button class="gk-side-link" type="submit">Log out</button></form>
+  </aside>
+  <main class="gk-main">
+    <div class="gk-topbar">
+      <h1>{{ $title ?? '' }}</h1>
+      <div>@yield('actions')</div>
+    </div>
+    @if (session('ok'))<div class="gk-alert gk-alert-ok">{{ session('ok') }}</div>@endif
+    @if ($errors->any())<div class="gk-alert gk-alert-error">{{ $errors->first() }}</div>@endif
+    @yield('content')
+  </main>
+</div>
+</body>
+</html>

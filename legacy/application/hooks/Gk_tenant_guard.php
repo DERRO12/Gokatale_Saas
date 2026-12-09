@@ -25,7 +25,8 @@ class Gk_tenant_guard {
             $reason = 'Your account was changed by your administrator. Please log in again.';
         } elseif ((int) $user->company_id !== (int) $CI->session->userdata('company_id')) {
             $reason = 'Please log in again.';
-        } elseif ($company && (int) $company->id !== 1) {
+        } elseif ($company && (int) $company->id !== 1 && !$CI->session->userdata('gk_impersonated_by')) {
+            // Support sessions from the super admin can open an expired or suspended restaurant.
             $state = gk_subscription_state($company);
             if (!$state['can_use']) {
                 $reason = $state['status'] === 'suspended'

@@ -33,6 +33,7 @@ Route::middleware(['auth', 'super-admin'])->group(function () {
         Route::post('{company}/suspend', 'suspend')->name('suspend');
         Route::post('{company}/reactivate', 'reactivate')->name('reactivate');
         Route::post('{company}/owner-password', 'ownerPassword')->name('owner-password');
+        Route::post('{company}/impersonate', 'impersonate')->middleware('throttle:20,1')->name('impersonate');
         Route::delete('{company}/devices/{token}', 'disconnectDevice')->name('devices.destroy');
     });
 

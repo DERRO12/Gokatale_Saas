@@ -121,6 +121,35 @@ class RestaurantController extends Controller
         return back()->with('ok', 'Owner password changed.');
     }
 
+    /**
+     * Support login: signs the super admin into the restaurant's back office as its owner, in a new
+     * tab, through a one-time token that the legacy app redeems (Authentication/impersonate).
+     * Every hand-off is kept in gk_impersonations.
+     */
+    public function impersonate(Request $request, Company $company): RedirectResponse
+    {
+        $this->tenantOnly($company);
+        $owner = User::where('company_id', $company->id)->where('del_status', 'Live')
+            ->orderByRaw('email_address = ? DESC', [$company->owner_email])->orderByRaw("role = 'Admin' DESC")->orderBy('id')
+            ->first();
+        if (! $owner) {
+            return back()->withErrors(['impersonate' => 'This restaurant has no user account to sign in as.']);
+        }
+        $token = bin2hex(random_bytes(32));
+        DB::table('gk_impersonations')->insert([
+            'token_hash' => hash('sha256', $token),
+            'admin_user_id' => $request->user()->id,
+            'company_id' => $company->id,
+            'target_user_id' => $owner->id,
+            'ip' => $request->ip(),
+            // Database clock on both sides, so the PHP time zones of the two apps never matter.
+            'created_at' => DB::raw('NOW()'),
+            'expires_at' => DB::raw('NOW() + INTERVAL 2 MINUTE'),
+        ]);
+
+        return redirect()->to(url('Authentication/impersonate/'.$token));
+    }
+
     public function disconnectDevice(Company $company, ApiToken $token): RedirectResponse
     {
         abort_unless((int) $token->company_id === (int) $company->id, 404);

@@ -229,3 +229,8 @@ body.gk { font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif
 .gk-kpi:nth-child(4) { border-top-color: #ef4444; }
 .gk-bars div { background: linear-gradient(180deg, #10b981, #047857); }
 @media (max-width: 900px) { .gk-steps { grid-template-columns: 1fr; } .gk-hero .gk-mock { transform: none; } }
+
+/* Admin sidebar log-out button looks like the other links */
+.gk-side form { margin: 0; }
+.gk-side .gk-side-link { display: block; width: 100%; text-align: left; background: none; border: 0; font: inherit; color: inherit; padding: 9px 12px; border-radius: 8px; cursor: pointer; opacity: .85; }
+.gk-side .gk-side-link:hover { background: rgba(255,255,255,.08); opacity: 1; }

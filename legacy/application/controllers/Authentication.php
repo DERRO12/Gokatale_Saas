@@ -1098,6 +1098,43 @@ class Authentication extends Cl_Controller {
      * @return void
      * @param no
      */
+    /**
+     * Super admin support login: the Laravel admin panel issues a one-time token (valid 2 minutes)
+     * for a restaurant's owner; this signs that owner in and marks the session as impersonated,
+     * so a banner shows on every page and the hand-off is recorded in gk_impersonations.
+     */
+    public function impersonate($token = '') {
+        $token = preg_replace('/[^a-f0-9]/', '', (string) $token);
+        $row = strlen($token) === 64 ? $this->db->query("SELECT * FROM gk_impersonations WHERE token_hash=? AND used_at IS NULL AND expires_at>NOW()", array(hash('sha256', $token)))->row() : null;
+        if (!$row) {
+            show_error('This support login link has expired or was already used. Open the restaurant in the admin panel and try again.', 403, 'Link expired');
+        }
+        $this->db->query("UPDATE gk_impersonations SET used_at=NOW() WHERE id=? AND used_at IS NULL", array($row->id));
+        if ($this->db->affected_rows() !== 1) {
+            show_error('This support login link was already used.', 403, 'Link used');
+        }
+        $user = $this->db->query("SELECT * FROM tbl_users WHERE id=? AND company_id=? AND del_status='Live'", array($row->target_user_id, $row->company_id))->row();
+        $company = $this->Authentication_model->getCompanyInformation($row->company_id);
+        if (!$user || !$company) {
+            show_error('The restaurant owner account no longer exists.', 404, 'Not found');
+        }
+        $this->session->sess_regenerate(true);
+        $this->session->set_userdata(array(
+            'user_id' => $user->id, 'language' => $user->language, 'designation' => $user->designation,
+            'full_name' => $user->full_name, 'short_name' => strtolower(substr($user->full_name, 0, 1)),
+            'phone' => $user->phone, 'email_address' => $user->email_address, 'role' => $user->role,
+            'company_id' => $user->company_id, 'session_outlets' => $user->outlets,
+            'apply_on_delivery_charge' => $company->apply_on_delivery_charge, 'state_code' => $company->state_code,
+            'active_login_button' => $company->active_login_button, 'login_type' => $company->login_type,
+            'sms_send_auto' => $company->sms_send_auto, 'email_send_auto' => $company->email_send_auto,
+            'whatsapp_send_auto' => $company->whatsapp_send_auto,
+            'function_access' => array(),   // filled in by Gk_tenant_guard on the next request
+            'gk_impersonated_by' => (int) $row->admin_user_id,
+            'gk_impersonation_id' => (int) $row->id,
+        ));
+        redirect('Outlet/outlets');
+    }
+
     public function logOut() {
         $this->trackUserSessionLogout();
         //update attendance
