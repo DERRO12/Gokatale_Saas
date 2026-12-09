@@ -1,0 +1,83 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+/**
+ * Runs after every controller is built. For a logged-in back-office user it:
+ *  - reloads the user's permissions from the database, so a change the restaurant admin makes
+ *    to a role or a user applies on the user's next click, not at their next login;
+ *  - logs the user out straight away if they were deactivated or deleted, or if their
+ *    restaurant was suspended or its subscription ended.
+ */
+class Gk_tenant_guard {
+
+    public function refresh() {
+        $CI =& get_instance();
+        if (is_cli() || !isset($CI->session) || !isset($CI->db)) return;
+        $uid = (int) $CI->session->userdata('user_id');
+        if (!$uid || $CI->session->userdata('gk_api')) return;
+        $CI->load->helper('gk');
+
+        $user = $CI->db->select('id, company_id, role, role_id, designation, active_status, del_status, outlets, is_super_admin')
+            ->where('id', $uid)->get('tbl_users')->row();
+        $company = $user ? $CI->db->where('id', $user->company_id)->get('tbl_companies')->row() : null;
+        $reason = '';
+        if (!$user || $user->del_status !== 'Live' || $user->active_status !== 'Active') {
+            $reason = 'Your account was changed by your administrator. Please log in again.';
+        } elseif ((int) $user->company_id !== (int) $CI->session->userdata('company_id')) {
+            $reason = 'Please log in again.';
+        } elseif ($company && (int) $company->id !== 1) {
+            $state = gk_subscription_state($company);
+            if (!$state['can_use']) {
+                $reason = $state['status'] === 'suspended'
+                    ? 'This restaurant is suspended. Please contact support.'
+                    : 'Your subscription has ended. Please renew to continue.';
+            }
+        }
+        if ($reason !== '') {
+            $this->logout($CI, $reason);
+            return;
+        }
+
+        // Same rules as Restora's login: admins get every function, others get their role's list.
+        if ($user->role === 'Admin') {
+            $rows = $CI->db->select('function_name, parent_id')->get('tbl_access')->result();
+        } else {
+            $rows = $CI->db->select('a.function_name, a.parent_id')->from('tbl_role_access ra')
+                ->join('tbl_access a', 'a.id = ra.access_child_id')
+                ->join('tbl_roles r', 'r.id = ra.role_id')
+                ->where('ra.role_id', (int) $user->role_id)
+                ->where('r.company_id', (int) $user->company_id)
+                ->where("(ra.del_status='Live' OR ra.del_status IS NULL)", null, false)
+                ->get()->result();
+        }
+        $access = array();
+        foreach ($rows as $r) {
+            $access[] = $r->function_name . '-' . $r->parent_id;
+        }
+        $CI->session->set_userdata(array(
+            'function_access' => $access,
+            'role' => $user->role,
+            'designation' => $user->designation,
+            'session_outlets' => $user->outlets,
+        ));
+    }
+
+    private function logout($CI, $message) {
+        // Clear the login but keep the session alive long enough to carry the message.
+        $keys = array_diff(array_keys((array) $CI->session->userdata()), array('__ci_last_regenerate', '__ci_vars'));
+        $CI->session->unset_userdata($keys);
+        $CI->session->sess_regenerate(true);
+        $is_ajax = $CI->input->is_ajax_request();
+        if ($is_ajax) {
+            http_response_code(401);
+            header('Content-Type: application/json');
+            echo json_encode(array('status' => false, 'logged_out' => true, 'message' => $message));
+            exit;
+        }
+        $CI->session->set_flashdata('exception_1', $message);
+        $seg = strtolower((string) $CI->uri->segment(1));
+        if (!in_array($seg, array('authentication', 'site', 'signup', 'welcome', ''), true)) {
+            redirect('Authentication/index');
+        }
+    }
+}

@@ -156,6 +156,10 @@ class Api_v1 extends Cl_Controller {
                 'precision' => (int) $c->precision, 'timezone' => $c->zone_name, 'phone' => $c->phone, 'address' => $c->address),
             'outlets' => $outlets,
             'subscription' => $this->ctx['subscription'],
+            // "function-parentId" strings, the same list the back office checks, so apps can hide what a role may not do.
+            'permissions' => $u->role === 'Admin' ? array('*') : array_map(function ($r) { return $r->function_name . '-' . $r->parent_id; },
+                $this->db->select('a.function_name, a.parent_id')->from('tbl_role_access ra')->join('tbl_access a', 'a.id = ra.access_child_id')
+                    ->join('tbl_roles r', 'r.id = ra.role_id')->where('ra.role_id', (int) $u->role_id)->where('r.company_id', (int) $u->company_id)->get()->result()),
         );
     }
 
@@ -288,6 +292,7 @@ class Api_v1 extends Cl_Controller {
 
     private function sales() {
         if (!$this->auth()) return;
+        if (!$this->can_see_reports()) return $this->fail('Your role does not include reports.', 403);
         $oid = $this->outlet_id();
         $from = $this->in('from', date('Y-m-d'));
         $to = $this->in('to', $from);
@@ -299,9 +304,19 @@ class Api_v1 extends Cl_Controller {
         $this->json(array('ok' => true, 'outlet_id' => $oid, 'from' => $from, 'to' => $to, 'page' => $page, 'sales' => $rows));
     }
 
+    /** Reports follow the restaurant's roles: admins, or roles given any report (main module 8). */
+    private function can_see_reports() {
+        $u = $this->ctx['user'];
+        if ($u->role === 'Admin') return true;
+        return $this->db->query("SELECT 1 FROM tbl_role_access ra JOIN tbl_access a ON a.id=ra.access_parent_id
+            JOIN tbl_roles r ON r.id=ra.role_id WHERE ra.role_id=? AND r.company_id=? AND a.main_module_id=8 LIMIT 1",
+            array((int) $u->role_id, (int) $u->company_id))->row() ? true : false;
+    }
+
     /** Owner's day at a glance (for the mobile app). */
     private function report_summary() {
         if (!$this->auth()) return;
+        if (!$this->can_see_reports()) return $this->fail('Your role does not include reports.', 403);
         $cid = (int) $this->ctx['company']->id;
         $date = $this->in('date', date('Y-m-d'));
         $outlet = (int) $this->in('outlet_id', 0);

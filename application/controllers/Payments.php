@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Payments extends CI_Controller {
+class Payments extends Cl_Controller {
 
     private $callback_cache_dir;
     private $debug_log_dir;

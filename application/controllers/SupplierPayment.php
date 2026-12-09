@@ -17,7 +17,7 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class SupplierPayment extends CI_Controller {
+class SupplierPayment extends Cl_Controller {
 
     public function __construct() {
         parent::__construct();

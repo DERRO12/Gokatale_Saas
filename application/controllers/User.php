@@ -88,8 +88,23 @@ class User extends Cl_Controller {
      * @return void
      * @param int
      */
+    /** Gokatale: a restaurant can only manage its own staff, and never the owner or itself. */
+    private function gk_guard_user($id, $protect_owner = true) {
+        $this->load->helper('gk');
+        if (!gk_owned('tbl_users', $id)) gk_deny('User/users');
+        if ($protect_owner) {
+            if ((int) $id === (int) $this->session->userdata('user_id')) gk_deny('User/users', 'You cannot do that to your own account.');
+            $owner = $this->db->select('owner_email')->where('id', (int) $this->session->userdata('company_id'))->get('tbl_companies')->row();
+            $u = $this->db->select('email_address')->where('id', (int) $id)->get('tbl_users')->row();
+            if ($owner && $u && $owner->owner_email && strcasecmp($owner->owner_email, $u->email_address) === 0) {
+                gk_deny('User/users', 'The restaurant owner account cannot be removed or deactivated.');
+            }
+        }
+    }
+
     public function deleteUser($id) {
         $id = $this->custom->encrypt_decrypt($id, 'decrypt');
+        $this->gk_guard_user($id);
 
         $this->Common_model->deleteStatusChange($id, "tbl_users");
 
@@ -116,10 +131,38 @@ class User extends Cl_Controller {
         $id = $this->custom->encrypt_decrypt($encrypted_id, 'decrypt');
         $company_id = $this->session->userdata('company_id');
         $outlet_id = $this->session->userdata('outlet_id');
+        $this->load->helper('gk');
         if ($id != '') {
+            if (!gk_owned('tbl_users', $id)) gk_deny('User/users');
             $user_details = $this->Common_model->getDataById($id, "tbl_users");
+        } elseif (gk_user_limit_reached($company_id)) {
+            gk_deny('User/users', 'Your plan\'s staff limit is reached. Upgrade your plan to add more staff.');
         }
         if (htmlspecialcharscustom($this->input->post('submit'))) {
+            // Gokatale: logins are by email across the whole platform, so an email can belong to one user only.
+            $gk_email = strtolower(trim((string) $this->input->post('email_address')));
+            if ($gk_email !== '') {
+                $gk_dup = $this->db->where('LOWER(email_address)', $gk_email)->where('del_status', 'Live');
+                if ($id != '') $gk_dup->where('id !=', (int) $id);
+                if ($gk_dup->count_all_results('tbl_users') > 0) {
+                    gk_deny($id != '' ? 'User/addEditUser/' . $encrypted_id : 'User/addEditUser', 'That email address is already used by another account. Please use a different one.');
+                }
+            }
+            // The role and outlets chosen must be this restaurant's own.
+            $gk_role = (int) $this->input->post('role_id');
+            if ($gk_role && !gk_owned('tbl_roles', $gk_role)) gk_deny('User/users');
+            foreach ((array) $this->input->post('outlets') as $gk_o) {
+                if ($gk_o !== '' && !gk_owned('tbl_outlets', $gk_o)) gk_deny('User/users');
+            }
+            // A PIN must be unique inside the restaurant, or PIN login could open the wrong account.
+            $gk_pin = trim((string) $this->input->post('login_pin'));
+            if ($gk_pin !== '') {
+                $gk_p = $this->db->where('company_id', (int) $company_id)->where('login_pin', $gk_pin)->where('del_status', 'Live');
+                if ($id != '') $gk_p->where('id !=', (int) $id);
+                if ($gk_p->count_all_results('tbl_users') > 0) {
+                    gk_deny($id != '' ? 'User/addEditUser/' . $encrypted_id : 'User/addEditUser', 'Another staff member already uses that PIN. Please choose a different one.');
+                }
+            }
             $this->form_validation->set_rules('full_name',  lang('name'), 'required|max_length[50]');
             if ($id != '') {
                 $post_phone =htmlspecialcharscustom($this->input->post($this->security->xss_clean('phone')));
@@ -332,6 +375,7 @@ class User extends Cl_Controller {
      */
     public function deactivateUser($encrypted_id) {
         $id = $this->custom->encrypt_decrypt($encrypted_id, 'decrypt');
+        $this->gk_guard_user($id);
         $user_info = array();
         $user_info['active_status'] = 'Inactive';
         $this->Common_model->updateInformation($user_info, $id, "tbl_users");
@@ -346,6 +390,11 @@ class User extends Cl_Controller {
      */
     public function activateUser($encrypted_id) {
         $id = $this->custom->encrypt_decrypt($encrypted_id, 'decrypt');
+        $this->gk_guard_user($id, false);
+        $this->load->helper('gk');
+        if (gk_user_limit_reached($this->session->userdata('company_id'))) {
+            gk_deny('User/users', 'Your plan\'s staff limit is reached. Upgrade your plan to add more staff.');
+        }
         $user_info = array();
         $user_info['active_status'] = 'Active';
         $this->Common_model->updateInformation($user_info, $id, "tbl_users");

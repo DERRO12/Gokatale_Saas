@@ -81,6 +81,11 @@ class Role extends Cl_Controller {
      */
     public function deleteRole($id) {
         $id = $this->custom->encrypt_decrypt($id, 'decrypt');
+        $this->load->helper('gk');
+        if (!gk_owned('tbl_roles', $id)) gk_deny('Role/roles');
+        if ($this->db->where('role_id', (int) $id)->where('del_status', 'Live')->count_all_results('tbl_users') > 0) {
+            gk_deny('Role/roles', 'Staff still use this role. Give them another role first.');
+        }
         $this->db->delete("tbl_roles", array("id" => $id));
         $this->db->delete("tbl_role_access", array("role_id" => $id));
         $this->session->set_flashdata('exception',  lang('delete_success'));
@@ -94,6 +99,8 @@ class Role extends Cl_Controller {
      */
     public function addEditRole($encrypted_id = "",$copy='') {
         $id = $this->custom->encrypt_decrypt($encrypted_id, 'decrypt');
+        $this->load->helper('gk');
+        if ($id != '' && !gk_owned('tbl_roles', $id)) gk_deny('Role/roles');
         if (htmlspecialcharscustom($this->input->post('submit'))) {
             $this->form_validation->set_rules('role_name',  lang('role_name'), 'required|max_length[50]');
             $this->form_validation->set_rules('access_id',  lang('menu_access'), "callback_check_menu_access");

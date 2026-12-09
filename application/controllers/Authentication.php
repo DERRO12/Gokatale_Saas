@@ -1350,6 +1350,14 @@ class Authentication extends Cl_Controller {
         if (!$this->session->has_userdata('user_id')) {
             redirect('Authentication/index');
         }
+        // Gokatale: the back-office white label is the platform's own branding (company 1),
+        // so only the platform admin may change it.
+        $this->load->helper('gk');
+        if (!gk_is_super_admin()) {
+            $this->session->set_flashdata('exception_er', lang('menu_not_permit_access'));
+            redirect('Authentication/userProfile');
+        }
+        $id = 1;
         $company_id = $this->session->userdata('company_id');
         if (htmlspecialcharscustom($this->input->post('submit'))) {
             /*form validation check*/
@@ -1366,7 +1374,8 @@ class Authentication extends Cl_Controller {
                 if ($_FILES['system_logo']['name'] != "") {
                     $data['system_logo'] = $this->session->userdata('system_logo');;
                     $this->session->unset_userdata('system_logo');
-                    @unlink("./images/".$this->input->post($this->security->xss_clean('old_system_logo')));
+                    $old_logo = basename((string) $this->input->post('old_system_logo'));
+                    if ($old_logo !== '' && strpos($old_logo, 'gokatale-') !== 0) @unlink("./images/" . $old_logo);
                 }else{
                     $data['system_logo'] =htmlspecialcharscustom($this->input->post($this->security->xss_clean('old_system_logo')));
                 }

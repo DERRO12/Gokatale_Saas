@@ -111,7 +111,7 @@ class DeliveryPartner extends Cl_Controller {
                 if ($_FILES['logo']['name'] != "") {
                     $fmc_info['logo'] = $this->session->userdata('logo');;
                     $this->session->unset_userdata('logo');
-                    @unlink("./images/".htmlspecialcharscustom($this->input->post('old_logo')));
+                    @unlink("./images/" . basename((string) $this->input->post('old_logo')));
                 }else{
                     $fmc_info['logo'] = htmlspecialcharscustom($this->input->post('old_logo'));
                 }

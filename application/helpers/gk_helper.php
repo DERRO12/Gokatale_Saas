@@ -458,3 +458,35 @@ if (!function_exists('gk_api_session')) {
         $CI->session->set_userdata($data);
     }
 }
+
+/* ------------------------------------------------------------- tenant guards */
+
+if (!function_exists('gk_owned')) {
+    /** True when row $id of $table belongs to the logged-in restaurant. */
+    function gk_owned($table, $id) {
+        $CI =& get_instance();
+        $cid = (int) $CI->session->userdata('company_id');
+        if (!$cid || !(int) $id) return false;
+        return $CI->db->where('id', (int) $id)->where('company_id', $cid)->count_all_results($table) > 0;
+    }
+}
+
+if (!function_exists('gk_deny')) {
+    function gk_deny($back, $message = null) {
+        $CI =& get_instance();
+        $CI->session->set_flashdata('exception_1', $message ?: 'That record does not belong to your restaurant.');
+        redirect($back);
+        exit;
+    }
+}
+
+if (!function_exists('gk_user_limit_reached')) {
+    /** Plan limit on staff accounts (0 or empty = unlimited). */
+    function gk_user_limit_reached($company_id) {
+        $CI =& get_instance();
+        $c = $CI->db->select('id, number_of_maximum_users')->where('id', (int) $company_id)->get('tbl_companies')->row();
+        if (!$c || (int) $c->id === 1 || !(int) $c->number_of_maximum_users) return false;
+        $n = $CI->db->where('company_id', (int) $company_id)->where('del_status', 'Live')->count_all_results('tbl_users');
+        return $n >= (int) $c->number_of_maximum_users;
+    }
+}

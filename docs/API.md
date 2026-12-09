@@ -42,6 +42,8 @@ Revokes the token used for the call.
 ### GET /me
 The same profile as the login response, without a new token.
 
+Both responses include `permissions`: `["*"]` for an admin, otherwise the role's `function-parentId` strings (for example `view-291`), the same list the back office checks. Apps should hide what the role does not allow. Changes the restaurant admin makes to a role apply on the next request.
+
 ### GET /subscription
 Plan, limits, status and the mobile money payment instructions set by the platform admin.
 
@@ -81,6 +83,8 @@ Search customers by name or phone, 50 per page.
 already exists, the existing customer id comes back with `"existing": true`.
 
 ## Reports
+
+Report endpoints need an admin, or a role that includes at least one report. Others get 403.
 
 ### GET /sales?from=YYYY-MM-DD&to=YYYY-MM-DD&page=
 Sales headers for the outlet, 100 per page.

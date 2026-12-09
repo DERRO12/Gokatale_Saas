@@ -48,12 +48,8 @@ class Authentication_model extends CI_Model {
      * @param string
      */
     public function getUserInformation($email_address, $password,$login_pin='',$login_type='') {
-        $this->db->select("*");
-        $this->db->from("tbl_users");
-        if($login_type==1){
-            $this->db->where("email_address", $email_address);
-            $this->db->where("password", $password);
-        }else{
+        $company = null;
+        if ($login_type != 1) {
             // Gokatale (multi-tenant): a 4-digit PIN is only unique inside one restaurant,
             // so PIN login must name the restaurant by its code.
             $code = strtolower(trim((string) $this->input->post('restaurant_code', true)));
@@ -61,6 +57,13 @@ class Authentication_model extends CI_Model {
             if (!$company || (string) $login_pin === '') {
                 return null;
             }
+        }
+        $this->db->select("*");
+        $this->db->from("tbl_users");
+        if($login_type==1){
+            $this->db->where("email_address", $email_address);
+            $this->db->where("password", $password);
+        }else{
             $this->db->where("login_pin", $login_pin);
             $this->db->where("company_id", $company->id);
         }

@@ -17,7 +17,7 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class WhiteLabel extends CI_Controller {
+class WhiteLabel extends Cl_Controller {
 
     public function __construct() {
         parent::__construct();
