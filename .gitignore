@@ -35,3 +35,4 @@ yarn-error.log
 /legacy/uploads/*/*
 !/legacy/uploads/*/index.html
 !/legacy/uploads/*/.htaccess
+legacy/assets/cart_data_*.json
