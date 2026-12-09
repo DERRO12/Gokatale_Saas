@@ -1,0 +1,346 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+/**
+ * Tiny, idempotent schema migrator for Gokatale POS.
+ *
+ * Each migration is a method named m<YYYYMMDD>_<n>_<name>. They run once, in name order,
+ * and are recorded in gk_migrations. Helpers check information_schema first, so a
+ * migration can be re-run safely against a database that already has part of it
+ * (for example a live Restora database being upgraded in place).
+ */
+class Gk_migrator {
+
+    /** @var CI_Controller */
+    protected $CI;
+    protected $db;
+    protected $schema;
+
+    public function __construct() {
+        $this->CI =& get_instance();
+        $this->db = $this->CI->db;
+        $this->schema = $this->db->database;
+    }
+
+    public function run(callable $log = null) {
+        $log = $log ?: function () {};
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_migrations (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            migration VARCHAR(120) NOT NULL,
+            applied_at DATETIME NOT NULL,
+            UNIQUE KEY uq_migration (migration)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+        $done = array();
+        foreach ($this->db->get('gk_migrations')->result() as $r) {
+            $done[$r->migration] = true;
+        }
+        $methods = array_filter(get_class_methods($this), function ($m) { return preg_match('/^m\d{8}_\d+_/', $m); });
+        sort($methods);
+        $n = 0;
+        foreach ($methods as $m) {
+            if (isset($done[$m])) continue;
+            $log("Migrating: $m");
+            $this->$m();
+            $this->db->insert('gk_migrations', array('migration' => $m, 'applied_at' => date('Y-m-d H:i:s')));
+            $n++;
+        }
+        return $n;
+    }
+
+    /* ------------------------------------------------------------------ helpers */
+
+    public function tableExists($table) {
+        return (bool) $this->db->query("SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name=?", array($this->schema, $table))->row();
+    }
+
+    public function columnExists($table, $column) {
+        return (bool) $this->db->query("SELECT 1 FROM information_schema.columns WHERE table_schema=? AND table_name=? AND column_name=?", array($this->schema, $table, $column))->row();
+    }
+
+    public function indexExists($table, $index) {
+        return (bool) $this->db->query("SELECT 1 FROM information_schema.statistics WHERE table_schema=? AND table_name=? AND index_name=?", array($this->schema, $table, $index))->row();
+    }
+
+    protected function addColumn($table, $column, $definition) {
+        if ($this->tableExists($table) && !$this->columnExists($table, $column)) {
+            $this->db->query("ALTER TABLE `$table` ADD COLUMN `$column` $definition");
+        }
+    }
+
+    /** Adds an index when the table and every column exist and the index name is free. */
+    protected function addIndex($table, $name, array $columns, $unique = false) {
+        if (!$this->tableExists($table) || $this->indexExists($table, $name)) return;
+        foreach ($columns as $c) {
+            $col = preg_replace('/\(\d+\)$/', '', $c);
+            if (!$this->columnExists($table, $col)) return;
+        }
+        $cols = implode(',', array_map(function ($c) {
+            return preg_match('/^(\w+)\((\d+)\)$/', $c, $m) ? "`{$m[1]}`({$m[2]})" : "`$c`";
+        }, $columns));
+        $this->db->query("ALTER TABLE `$table` ADD " . ($unique ? 'UNIQUE ' : '') . "INDEX `$name` ($cols)");
+    }
+
+    /* --------------------------------------------------------------- migrations */
+
+    /** SaaS core: platform admins, tenant identity, subscriptions, API tokens. */
+    public function m20261209_1_saas_core() {
+        $this->addColumn('tbl_users', 'is_super_admin', "TINYINT(1) NOT NULL DEFAULT 0");
+        $this->db->query("UPDATE tbl_users SET is_super_admin=1 WHERE id=1 AND company_id=1");
+
+        // Restaurant identity and subscription state on the tenant row.
+        $this->addColumn('tbl_companies', 'slug', "VARCHAR(60) NULL");
+        $this->addColumn('tbl_companies', 'owner_name', "VARCHAR(100) NULL");
+        $this->addColumn('tbl_companies', 'owner_email', "VARCHAR(100) NULL");
+        $this->addColumn('tbl_companies', 'owner_phone', "VARCHAR(40) NULL");
+        $this->addColumn('tbl_companies', 'country', "VARCHAR(60) NULL");
+        $this->addColumn('tbl_companies', 'subscription_status', "VARCHAR(20) NOT NULL DEFAULT 'trial'");
+        $this->addColumn('tbl_companies', 'subscription_ends_at', "DATE NULL");
+        $this->addColumn('tbl_companies', 'billing_interval', "VARCHAR(10) NOT NULL DEFAULT 'monthly'");
+        $this->addColumn('tbl_companies', 'last_activity_at', "DATETIME NULL");
+        $this->db->query("UPDATE tbl_companies SET slug='gokatale-hq', subscription_status='platform' WHERE id=1 AND (slug IS NULL OR slug='')");
+        $this->db->query("UPDATE tbl_companies SET slug=CONCAT('r', id) WHERE slug IS NULL OR slug=''");
+        $this->addIndex('tbl_companies', 'uq_companies_slug', array('slug'), true);
+        $this->addIndex('tbl_companies', 'idx_companies_sub', array('subscription_status', 'subscription_ends_at'));
+
+        // Subscription payments reuse Restora's payment history table, with billing period details.
+        $this->addColumn('tbl_payment_histories', 'plan_id', "INT NULL");
+        $this->addColumn('tbl_payment_histories', 'period_start', "DATE NULL");
+        $this->addColumn('tbl_payment_histories', 'period_end', "DATE NULL");
+        $this->addColumn('tbl_payment_histories', 'method', "VARCHAR(30) NULL");
+        $this->addColumn('tbl_payment_histories', 'status', "VARCHAR(20) NOT NULL DEFAULT 'paid'");
+        $this->addColumn('tbl_payment_histories', 'currency', "VARCHAR(10) NULL");
+        $this->addColumn('tbl_payment_histories', 'recorded_by', "INT NULL");
+        $this->addColumn('tbl_payment_histories', 'created_at', "DATETIME NULL");
+        $this->addIndex('tbl_payment_histories', 'idx_payhist_company', array('company_id', 'del_status', 'id'));
+        $this->addIndex('tbl_payment_histories', 'idx_payhist_trans', array('trans_id'));
+
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_api_tokens (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            company_id INT NOT NULL,
+            user_id INT NOT NULL,
+            outlet_id INT NULL,
+            token_hash CHAR(64) NOT NULL,
+            device_name VARCHAR(100) NULL,
+            device_type VARCHAR(20) NULL COMMENT 'desktop, android, ios, web',
+            app_version VARCHAR(30) NULL,
+            ip_address VARCHAR(45) NULL,
+            last_used_at DATETIME NULL,
+            expires_at DATETIME NULL,
+            revoked_at DATETIME NULL,
+            created_at DATETIME NOT NULL,
+            UNIQUE KEY uq_token_hash (token_hash),
+            KEY idx_tokens_company_user (company_id, user_id),
+            KEY idx_tokens_revoked (revoked_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+        // Idempotency for offline devices: a sale pushed twice must be stored once.
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_sync_receipts (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            company_id INT NOT NULL,
+            outlet_id INT NOT NULL,
+            client_uid VARCHAR(64) NOT NULL,
+            sale_id BIGINT NULL,
+            sale_no VARCHAR(60) NULL,
+            created_at DATETIME NOT NULL,
+            UNIQUE KEY uq_sync_client (company_id, outlet_id, client_uid)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_platform_settings (
+            setting_key VARCHAR(80) NOT NULL PRIMARY KEY,
+            setting_value TEXT NULL,
+            updated_at DATETIME NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $defaults = array(
+            'platform_name' => 'Gokatale POS',
+            'support_whatsapp' => '',
+            'support_email' => '',
+            'support_phone' => '',
+            'currency' => 'UGX',
+            'default_trial_days' => '14',
+            'grace_days' => '3',
+            'signup_enabled' => '1',
+        );
+        foreach ($defaults as $k => $v) {
+            $this->db->query("INSERT IGNORE INTO gk_platform_settings (setting_key, setting_value, updated_at) VALUES (?, ?, NOW())", array($k, $v));
+        }
+    }
+
+    /** Support desk and app update delivery. */
+    public function m20261209_2_support_and_updates() {
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_support_tickets (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            company_id INT NOT NULL,
+            user_id INT NULL,
+            subject VARCHAR(190) NOT NULL,
+            category VARCHAR(40) NOT NULL DEFAULT 'general',
+            priority VARCHAR(10) NOT NULL DEFAULT 'normal',
+            status VARCHAR(20) NOT NULL DEFAULT 'open' COMMENT 'open, pending, answered, closed',
+            last_reply_at DATETIME NULL,
+            last_reply_by VARCHAR(10) NULL COMMENT 'client or staff',
+            created_at DATETIME NOT NULL,
+            updated_at DATETIME NULL,
+            KEY idx_tickets_company (company_id, status, id),
+            KEY idx_tickets_status (status, last_reply_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_support_messages (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            ticket_id BIGINT UNSIGNED NOT NULL,
+            company_id INT NOT NULL,
+            user_id INT NULL,
+            is_staff TINYINT(1) NOT NULL DEFAULT 0,
+            body TEXT NOT NULL,
+            attachment VARCHAR(255) NULL,
+            created_at DATETIME NOT NULL,
+            KEY idx_msgs_ticket (ticket_id, id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_app_releases (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            platform VARCHAR(20) NOT NULL COMMENT 'windows, android, ios',
+            channel VARCHAR(20) NOT NULL DEFAULT 'stable',
+            version VARCHAR(30) NOT NULL,
+            version_code INT NOT NULL DEFAULT 0,
+            download_url VARCHAR(500) NOT NULL,
+            sha256 CHAR(64) NULL,
+            notes TEXT NULL,
+            is_mandatory TINYINT(1) NOT NULL DEFAULT 0,
+            min_supported_version VARCHAR(30) NULL,
+            is_published TINYINT(1) NOT NULL DEFAULT 1,
+            created_at DATETIME NOT NULL,
+            UNIQUE KEY uq_release (platform, channel, version),
+            KEY idx_release_latest (platform, channel, is_published, version_code)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_announcements (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            title VARCHAR(190) NOT NULL,
+            body TEXT NULL,
+            level VARCHAR(10) NOT NULL DEFAULT 'info',
+            starts_at DATETIME NULL,
+            ends_at DATETIME NULL,
+            is_active TINYINT(1) NOT NULL DEFAULT 1,
+            created_at DATETIME NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
+
+    /** Gokatale branding inside the Restora back office (white label lives on company 1). */
+    public function m20261209_4_branding() {
+        $wl = array(
+            'site_name' => 'Gokatale POS',
+            'phone' => '',
+            'email' => '',
+            'footer_description' => 'Gokatale POS: point of sale, kitchen display, inventory and reports for restaurants.',
+            'support_time' => 'Mon to Sat, 8am to 8pm EAT',
+            'whatsapp_number' => '',
+            'footer_address' => 'Kampala, Uganda',
+            'footer_copy_right_text' => '© ' . date('Y') . ' Gokatale POS. All rights reserved.',
+            'google_map' => '',
+            'system_logo' => 'gokatale-logo.svg',
+            'footer' => 'Gokatale POS',
+            'favicon' => 'gokatale-icon.svg',
+        );
+        $web = array(
+            'site_name' => 'Order online',
+            'system_logo' => 'gokatale-logo.svg',
+            'favicon' => 'gokatale-icon.svg',
+            'footer' => 'Powered by Gokatale POS',
+            'website_theme_color' => '#059669',
+        );
+        $this->db->query("UPDATE tbl_companies SET white_label=?, website_white_label=? WHERE id=1 OR white_label LIKE '%iRestora%'",
+            array(json_encode($wl), json_encode($web)));
+    }
+
+    /**
+     * Removes the vendor's demo data from the platform company (which new restaurants are
+     * cloned from): demo payment gateway keys, SMS and SMTP credentials, fake testimonials and
+     * stats, Indian GST tax fields and the demo website content. Sets Uganda-friendly defaults.
+     */
+    public function m20261209_5_clean_platform_defaults() {
+        $clean = array(
+            'payment_settings' => '{}',
+            'sms_setting_check' => 'No',
+            'sms_enable_status' => 0,
+            'sms_details' => '{}',
+            'smtp_enable_status' => 0,
+            'smtp_details' => '{}',
+            'email_settings' => '{"enable_status":"0"}',
+            'whatsapp_share_number' => '',
+            'whatsapp_settings' => null,
+            'invoice_logo' => '',
+            'collect_tax' => 'No',
+            'tax_title' => 'VAT',
+            'tax_registration_no' => '',
+            'tax_is_gst' => 'No',
+            'state_code' => '',
+            'tax_setting' => '[{"id":"1","tax":"VAT","tax_rate":"18"}]',
+            'tax_string' => 'VAT:',
+            'customer_reviewers' => '[]',
+            'counter_details' => '{}',
+            'social_link_details' => '{}',
+            'social_media' => '{}',
+            'google_map' => '',
+            'contact_us_des' => '',
+            'about_us' => '{}',
+            'main_banner_section' => '{}',
+            'service_section' => '{}',
+            'facebook_app_id' => '',
+            'facebook_app_secret' => '',
+            'google_client_id' => '',
+            'google_client_secret_key' => '',
+            'administrator_email' => '',
+            'print_server_url_invoice' => '',
+            'print_server_url_bill' => '',
+            'print_server_url_kot' => '',
+            'receipt_printer_invoice' => null,
+            'receipt_printer_bill' => null,
+            'receipt_printer_kot' => null,
+            'invoice_footer' => 'Thank you for dining with us!',
+            'date_format' => 'd/m/Y',
+            'currency_position' => 'Before Amount',
+            'short_name' => 'Gokatale',
+        );
+        foreach ($clean as $col => $v) {
+            if (!$this->columnExists('tbl_companies', $col)) unset($clean[$col]);
+        }
+        $this->db->where('id', 1)->update('tbl_companies', $clean);
+        // Restaurants created before this cleanup inherited the same demo credentials.
+        $demo = array('payment_settings', 'sms_details', 'smtp_details', 'email_settings', 'facebook_app_secret', 'google_client_secret_key', 'customer_reviewers', 'counter_details');
+        $this->db->query("UPDATE tbl_companies SET " . implode(', ', array_map(function ($c) { return "`$c`=?"; }, $demo)) .
+            " WHERE id>1 AND email_settings LIKE '%doorsoft%'", array_map(function ($c) use ($clean) { return isset($clean[$c]) ? $clean[$c] : ''; }, $demo));
+    }
+
+    /**
+     * Indexes for large tenants. Every hot query filters by tenant (company_id / outlet_id)
+     * and a date, so composite indexes lead with the tenant column, then the date.
+     */
+    public function m20261209_3_scale_indexes() {
+        $this->addIndex('tbl_users', 'idx_users_email', array('email_address', 'del_status'));
+        $this->addIndex('tbl_users', 'idx_users_company', array('company_id', 'del_status'));
+        $this->addIndex('tbl_users', 'idx_users_company_pin', array('company_id', 'login_pin'));
+        $this->addIndex('tbl_outlets', 'idx_outlets_company', array('company_id', 'del_status'));
+
+        $this->addIndex('tbl_sales', 'idx_sales_company_outlet_date', array('company_id', 'outlet_id', 'sale_date'));
+        $this->addIndex('tbl_sales', 'idx_sales_outlet_date', array('outlet_id', 'sale_date', 'del_status'));
+        $this->addIndex('tbl_sales', 'idx_sales_random_code', array('outlet_id', 'random_code'));
+        $this->addIndex('tbl_sales_details', 'idx_sd_sales', array('sales_id'));
+        $this->addIndex('tbl_sales_details', 'idx_sd_outlet_menu', array('outlet_id', 'food_menu_id'));
+        $this->addIndex('tbl_sales_details_modifiers', 'idx_sdm_sales', array('sales_id'));
+        $this->addIndex('tbl_sale_payments', 'idx_sp_sale', array('sale_id'));
+        $this->addIndex('tbl_sale_payments', 'idx_sp_outlet_date', array('outlet_id', 'date'));
+        $this->addIndex('tbl_sale_consumptions', 'idx_sc_sale', array('sale_id'));
+        $this->addIndex('tbl_sale_consumptions_of_menus', 'idx_scm_cons', array('sale_consumption_id'));
+        $this->addIndex('tbl_sale_consumptions_of_menus', 'idx_scm_outlet', array('outlet_id', 'ingredient_id'));
+        $this->addIndex('tbl_orders_table', 'idx_ot_sale', array('sale_id'));
+        $this->addIndex('tbl_customers', 'idx_customers_company_phone', array('company_id', 'phone'));
+        $this->addIndex('tbl_food_menus', 'idx_menus_company', array('company_id', 'del_status'));
+        $this->addIndex('tbl_food_menu_categories', 'idx_cats_company', array('company_id', 'del_status'));
+        $this->addIndex('tbl_ingredients', 'idx_ingr_company', array('company_id', 'del_status'));
+        $this->addIndex('tbl_audit_logs', 'idx_audit_outlet_date', array('outlet_id', 'date'));
+        $this->addIndex('tbl_expenses', 'idx_exp_outlet_date', array('outlet_id', 'date'));
+        $this->addIndex('tbl_purchase', 'idx_pur_outlet_date', array('outlet_id', 'date'));
+        $this->addIndex('tbl_attendance', 'idx_att_company_date', array('company_id', 'date'));
+        $this->addIndex('tbl_register', 'idx_reg_outlet_user', array('outlet_id', 'user_id'));
+    }
+}

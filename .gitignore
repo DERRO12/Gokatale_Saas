@@ -1,0 +1,11 @@
+/application/logs/*
+!/application/logs/index.html
+/application/cache/*
+!/application/cache/index.html
+/uploads/*/*
+!/uploads/*/index.html
+/LOCAL_LOGIN.txt
+/.env
+*.sql.gz
+.DS_Store
+/.claude/

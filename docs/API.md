@@ -1,0 +1,120 @@
+# Gokatale POS API v1
+
+Base URL: `https://<your-domain>/api/v1`. Requests and responses are JSON. Every response has
+`"ok": true|false`, and errors carry `"error"` with a message you can show to the user.
+
+Authenticate with `Authorization: Bearer <token>`. Get a token from `POST /auth/login`.
+Tokens last 180 days, and the restaurant owner or the platform admin can revoke them.
+
+| HTTP code | Meaning |
+| --- | --- |
+| 401 | Missing, expired or revoked token, or wrong login details. Log in again. |
+| 402 | The restaurant's subscription has ended or it is suspended. `subscription` explains why. |
+| 403 | The user may not use this outlet or endpoint. |
+| 422 | Missing or invalid input. |
+
+## Auth
+
+### POST /auth/login
+
+Email and password (owner, manager, cashier):
+```json
+{ "email": "owner@example.com", "password": "secret", "device_name": "Front till", "device_type": "desktop", "app_version": "3.0.0" }
+```
+Or restaurant code and PIN (staff on a shared till):
+```json
+{ "restaurant_code": "mamas-kitchen", "pin": "1234", "device_type": "android" }
+```
+`device_type` is one of `desktop`, `android`, `ios`, `web`. Optional `outlet_id` picks the outlet.
+
+Response:
+```json
+{ "ok": true, "token": "gk_...", "token_type": "Bearer",
+  "user": { "id": 47, "name": "Jane", "role": "Admin", "designation": "Owner", "outlet_id": 5 },
+  "restaurant": { "id": 5, "name": "Mama's Kitchen", "code": "mamas-kitchen", "currency": "UGX", "precision": 0, "timezone": "Africa/Kampala" },
+  "outlets": [ { "id": 5, "outlet_name": "Mama's Kitchen" } ],
+  "subscription": { "status": "trial", "ends_at": "2026-12-23", "days_left": 14, "can_use": true } }
+```
+
+### POST /auth/logout
+Revokes the token used for the call.
+
+### GET /me
+The same profile as the login response, without a new token.
+
+### GET /subscription
+Plan, limits, status and the mobile money payment instructions set by the platform admin.
+
+## Point of sale
+
+All POS endpoints accept `outlet_id` (query or body). If it is missing or not allowed for the
+user, the token's outlet is used.
+
+### GET /pos/bootstrap
+Everything a till needs to sell offline for one outlet: `company` (tax, rounding, printing and
+service-charge settings), `outlet`, `categories`, `menus`, `modifiers`, `menu_modifiers`,
+`kitchens`, `kitchen_categories`, `printers`, `areas`, `tables`, `payment_methods`,
+`denominations`, `staff` and `customers`. Pass `customers_since=2026-12-01 00:00:00` to fetch
+only new customers.
+
+### POST /pos/sales
+Stores a paid sale. The body wraps the same order object Restora's web POS builds (see
+`rojey-desktop/src/order.js` for the field list):
+```json
+{ "client_uid": "till1-000123", "outlet_id": 5, "order": { "sale_no": "A-000123", "items": [ ... ], "total_payable": "25000", ... } }
+```
+* `client_uid` must be unique per sale on the device. Sending the same sale again returns
+  `"duplicate": true` with the original `sale_id`, so retries are safe.
+* The cashier is always the token's user, whatever `user_id` the order contains.
+* Stock deduction, payments, kitchen tickets and receipts run through Restora's own code.
+
+Response `201`: `{ "ok": true, "duplicate": false, "sale_id": 3, "sale_no": "A-000123" }`
+
+### POST /pos/orders
+Same body. Sends a running (unpaid) order to the kitchen.
+
+### GET /customers?q=&page=
+Search customers by name or phone, 50 per page.
+
+### POST /customers
+`{ "name": "John", "phone": "+2567...", "email": "", "address": "" }`. If the phone number
+already exists, the existing customer id comes back with `"existing": true`.
+
+## Reports
+
+### GET /sales?from=YYYY-MM-DD&to=YYYY-MM-DD&page=
+Sales headers for the outlet, 100 per page.
+
+### GET /reports/summary?date=YYYY-MM-DD&outlet_id=
+For the owner's phone: order count, sales, tax, discounts and money owed; payments by method;
+top 10 items; sales by hour. Without `outlet_id` it covers every outlet the user can see.
+
+## Support and updates
+
+### GET /support/tickets, POST /support/tickets
+Create with `{ "subject": "...", "message": "...", "category": "printing", "priority": "normal|high|urgent" }`.
+The list response also returns the support WhatsApp number.
+
+### GET /support/tickets/{id}, POST /support/tickets/{id}
+Read the conversation, or reply with `{ "message": "..." }`.
+
+### GET /announcements
+Active notices from the platform (maintenance, new features).
+
+### GET /app/update?platform=windows|android|ios&version=2.8.0  (no token needed)
+```json
+{ "ok": true, "update_available": true, "mandatory": false,
+  "latest": { "version": "2.9.0", "download_url": "https://...", "sha256": "...", "notes": "..." } }
+```
+`mandatory` is true when the release is marked as forced, or the app is older than the
+release's minimum supported version.
+
+### GET /app/config  (no token needed)
+Platform name, support WhatsApp, phone and email, currency and server time.
+
+## Legacy desktop endpoints
+
+`/IR_api/desktop_*` (used by the Rojey desktop app) now require the same bearer token, and
+the restaurant and outlet always come from the token. The old waiter-app endpoints in
+`IR_api` are switched off on the SaaS (HTTP 410) because they looked users up across every
+restaurant. A single-restaurant install can switch them back on with `GK_LEGACY_WAITER_API=1`.

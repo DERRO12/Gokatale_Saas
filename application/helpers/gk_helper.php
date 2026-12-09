@@ -1,0 +1,460 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+/*
+ * Gokatale POS platform helpers: settings, tenant provisioning and subscription state.
+ *
+ * Subscription model
+ *   tbl_companies.subscription_ends_at is the source of truth. We also keep Restora's own
+ *   fields in step (tbl_payment_histories.payment_date + tbl_companies.access_day), so the
+ *   unchanged Restora login check blocks a restaurant whose period has ended.
+ */
+
+if (!function_exists('gk_setting')) {
+    function gk_setting($key, $default = '') {
+        static $cache = null;
+        $CI =& get_instance();
+        if ($cache === null) {
+            $cache = array();
+            if ($CI->db->table_exists('gk_platform_settings')) {
+                foreach ($CI->db->get('gk_platform_settings')->result() as $r) {
+                    $cache[$r->setting_key] = $r->setting_value;
+                }
+            }
+        }
+        return isset($cache[$key]) && $cache[$key] !== '' ? $cache[$key] : $default;
+    }
+}
+
+if (!function_exists('gk_save_setting')) {
+    function gk_save_setting($key, $value) {
+        $CI =& get_instance();
+        $CI->db->query("INSERT INTO gk_platform_settings (setting_key, setting_value, updated_at) VALUES (?, ?, NOW())
+            ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value), updated_at=NOW()", array($key, $value));
+    }
+}
+
+if (!function_exists('gk_e')) {
+    function gk_e($s) {
+        return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+    }
+}
+
+if (!function_exists('gk_money')) {
+    function gk_money($amount, $currency = null) {
+        $currency = $currency ?: gk_setting('currency', 'UGX');
+        return $currency . ' ' . number_format((float) $amount, 0);
+    }
+}
+
+if (!function_exists('gk_is_super_admin')) {
+    function gk_is_super_admin() {
+        $CI =& get_instance();
+        $uid = (int) $CI->session->userdata('user_id');
+        if (!$uid || (int) $CI->session->userdata('company_id') !== 1) return false;
+        $u = $CI->db->select('is_super_admin')->where('id', $uid)->where('del_status', 'Live')->get('tbl_users')->row();
+        return $u && (int) $u->is_super_admin === 1;
+    }
+}
+
+if (!function_exists('gk_slugify')) {
+    /** A short unique restaurant code, used for PIN login and the API. */
+    function gk_slugify($name) {
+        $CI =& get_instance();
+        $base = strtolower(trim(preg_replace('/[^a-z0-9]+/i', '-', $name), '-'));
+        $base = substr($base ?: 'restaurant', 0, 40);
+        $slug = $base;
+        $i = 1;
+        while ($CI->db->where('slug', $slug)->count_all_results('tbl_companies') > 0) {
+            $i++;
+            $slug = $base . '-' . $i;
+        }
+        return $slug;
+    }
+}
+
+if (!function_exists('gk_plan_days')) {
+    function gk_plan_days($interval) {
+        return $interval === 'yearly' ? 365 : 30;
+    }
+}
+
+if (!function_exists('gk_plan_price')) {
+    /** monthly_cost is the monthly price; price_for_month2 is the per-month price when billed yearly. */
+    function gk_plan_price($plan, $interval) {
+        if ($interval === 'yearly') {
+            $per = (float) ($plan->price_for_month2 ?: $plan->monthly_cost);
+            return $per * 12;
+        }
+        return (float) $plan->monthly_cost;
+    }
+}
+
+if (!function_exists('gk_subscription_state')) {
+    /**
+     * Returns array(status, ends_at, days_left, can_use) for a company row.
+     * status: platform, trial, active, grace, expired, suspended
+     */
+    function gk_subscription_state($company) {
+        if ((int) $company->id === 1) {
+            return array('status' => 'platform', 'ends_at' => null, 'days_left' => null, 'can_use' => true);
+        }
+        if ((int) $company->is_active !== 1 || $company->is_block_all_user === 'Yes' || $company->subscription_status === 'suspended') {
+            return array('status' => 'suspended', 'ends_at' => $company->subscription_ends_at, 'days_left' => 0, 'can_use' => false);
+        }
+        $ends = $company->subscription_ends_at;
+        if (!$ends) {
+            return array('status' => $company->subscription_status ?: 'trial', 'ends_at' => null, 'days_left' => null, 'can_use' => true);
+        }
+        $today = new DateTime('today');
+        $end = new DateTime($ends);
+        $days = (int) $today->diff($end)->format('%r%a');
+        $grace = (int) gk_setting('grace_days', 3);
+        $was_trial = $company->subscription_status === 'trial';
+        if ($days >= 0) {
+            $status = $was_trial ? 'trial' : 'active';
+            return array('status' => $status, 'ends_at' => $ends, 'days_left' => $days, 'can_use' => true);
+        }
+        if (!$was_trial && -$days <= $grace) {
+            return array('status' => 'grace', 'ends_at' => $ends, 'days_left' => $days, 'can_use' => true);
+        }
+        return array('status' => 'expired', 'ends_at' => $ends, 'days_left' => $days, 'can_use' => false);
+    }
+}
+
+if (!function_exists('gk_sync_restora_access')) {
+    /** Mirrors subscription_ends_at into the fields Restora's own login check reads. */
+    function gk_sync_restora_access($company_id) {
+        $CI =& get_instance();
+        $c = $CI->db->where('id', $company_id)->get('tbl_companies')->row();
+        if (!$c || (int) $c->id === 1) return;
+        $state = gk_subscription_state($c);
+        $grace = $state['status'] === 'trial' ? 0 : (int) gk_setting('grace_days', 3);
+        $ends = $c->subscription_ends_at ?: date('Y-m-d', strtotime('+' . (int) gk_setting('default_trial_days', 14) . ' days'));
+        $start = date('Y-m-d', strtotime($c->created_date ?: 'today'));
+        $last = $CI->db->where('company_id', $company_id)->where('del_status', 'Live')->order_by('id', 'DESC')->get('tbl_payment_histories')->row();
+        if ($last && $last->payment_date) {
+            $start = date('Y-m-d', strtotime($last->payment_date));
+        }
+        // Restora allows access while today < start + access_day, so add one day to include the end date.
+        $access_day = max(0, (int) round((strtotime($ends) - strtotime($start)) / 86400) + 1 + $grace);
+        $CI->db->where('id', $company_id)->update('tbl_companies', array(
+            'access_day' => $access_day,
+            'payment_clear' => $state['can_use'] ? 'Yes' : 'No',
+            'subscription_status' => in_array($state['status'], array('grace'), true) ? 'active' : $state['status'],
+        ));
+    }
+}
+
+if (!function_exists('gk_refresh_all_subscription_states')) {
+    function gk_refresh_all_subscription_states() {
+        $CI =& get_instance();
+        $changed = 0;
+        $rows = $CI->db->select('id, subscription_status')->where('id >', 1)->where('del_status', 'Live')->get('tbl_companies')->result();
+        foreach ($rows as $r) {
+            $before = $r->subscription_status;
+            gk_sync_restora_access($r->id);
+            $after = $CI->db->select('subscription_status')->where('id', $r->id)->get('tbl_companies')->row()->subscription_status;
+            if ($before !== $after) $changed++;
+        }
+        return $changed;
+    }
+}
+
+if (!function_exists('gk_record_subscription_payment')) {
+    /**
+     * Records a paid period and extends the subscription from the later of today and the
+     * current end date. Returns the payment history id.
+     */
+    function gk_record_subscription_payment($company_id, $plan_id, $interval, $amount, $method, $reference = '', $recorded_by = null, $months = 1) {
+        $CI =& get_instance();
+        $c = $CI->db->where('id', $company_id)->get('tbl_companies')->row();
+        if (!$c) return false;
+        $plan = $CI->db->where('id', $plan_id)->get('tbl_pricing_plans')->row();
+        $from = date('Y-m-d');
+        if ($c->subscription_ends_at && $c->subscription_ends_at >= $from) { // unused trial or paid days carry over
+            $from = date('Y-m-d', strtotime($c->subscription_ends_at . ' +1 day'));
+        }
+        $days = $interval === 'yearly' ? 365 * max(1, (int) $months) : 30 * max(1, (int) $months);
+        $to = date('Y-m-d', strtotime("$from +" . ($days - 1) . " days"));
+        $CI->db->insert('tbl_payment_histories', array(
+            'payment_type' => 'subscription',
+            'company_id' => $company_id,
+            'payment_date' => $from,
+            'amount' => $amount,
+            'trans_id' => $reference,
+            'json_details' => json_encode(array('plan' => $plan ? $plan->plan_name : null, 'interval' => $interval, 'months' => $months)),
+            'plan_id' => $plan_id,
+            'period_start' => $from,
+            'period_end' => $to,
+            'method' => $method,
+            'status' => 'paid',
+            'currency' => gk_setting('currency', 'UGX'),
+            'recorded_by' => $recorded_by,
+            'created_at' => date('Y-m-d H:i:s'),
+            'del_status' => 'Live',
+        ));
+        $pid = $CI->db->insert_id();
+        $update = array(
+            'plan_id' => $plan_id,
+            'billing_interval' => $interval,
+            'subscription_status' => 'active',
+            'subscription_ends_at' => $to,
+            'is_active' => 1,
+            'is_block_all_user' => 'No',
+        );
+        if ($plan) {
+            $update['monthly_cost'] = $plan->monthly_cost;
+            $update['number_of_maximum_users'] = $plan->number_of_maximum_users;
+            $update['number_of_maximum_outlets'] = $plan->number_of_maximum_outlets;
+            $update['number_of_maximum_invoices'] = $plan->number_of_maximum_invoices;
+        }
+        $CI->db->where('id', $company_id)->update('tbl_companies', $update);
+        gk_sync_restora_access($company_id);
+        return $pid;
+    }
+}
+
+if (!function_exists('gk_provision_restaurant')) {
+    /**
+     * Creates a restaurant tenant: company (settings cloned from the platform defaults),
+     * first outlet, admin user, walk-in customer, payment methods and cash denominations.
+     *
+     * $d keys: business_name, owner_name, email, phone, password, plan_id, country, address
+     * Returns array('company_id'=>, 'user_id'=>, 'outlet_id'=>, 'slug'=>) or throws.
+     */
+    function gk_provision_restaurant(array $d) {
+        $CI =& get_instance();
+        $plan = $CI->db->where('id', (int) $d['plan_id'])->where('del_status', 'Live')->get('tbl_pricing_plans')->row();
+        if (!$plan) throw new Exception('Please pick a plan.');
+        if ($CI->db->where('email_address', $d['email'])->where('del_status', 'Live')->count_all_results('tbl_users') > 0) {
+            throw new Exception('An account with this email already exists. Try logging in instead.');
+        }
+
+        $template = (array) $CI->db->where('id', 1)->get('tbl_companies')->row();
+        $trial_days = (int) ($plan->trail_days ?: gk_setting('default_trial_days', 14));
+        $now = date('Y-m-d H:i:s');
+
+        $CI->db->trans_start();
+
+        // Company row: start from the platform company's settings so every Restora feature has sane defaults.
+        unset($template['id']);
+        $company = array_merge($template, array(
+            'business_name' => $d['business_name'],
+            'short_name' => substr($d['business_name'], 0, 30),
+            'website' => '',
+            'address' => isset($d['address']) ? $d['address'] : '',
+            'phone' => $d['phone'],
+            'invoice_logo' => '',
+            'created_date' => $now,
+            'plan_id' => $plan->id,
+            'monthly_cost' => $plan->monthly_cost,
+            'number_of_maximum_users' => $plan->number_of_maximum_users,
+            'number_of_maximum_outlets' => $plan->number_of_maximum_outlets,
+            'number_of_maximum_invoices' => $plan->number_of_maximum_invoices,
+            'outlet_qty' => $plan->number_of_maximum_outlets,
+            'access_day' => $trial_days + 1,
+            'payment_clear' => 'Yes',
+            'is_block_all_user' => 'No',
+            'is_active' => 1,
+            'del_status' => 'Live',
+            'slug' => gk_slugify($d['business_name']),
+            'owner_name' => $d['owner_name'],
+            'owner_email' => $d['email'],
+            'owner_phone' => $d['phone'],
+            'country' => isset($d['country']) ? $d['country'] : 'Uganda',
+            'subscription_status' => 'trial',
+            'subscription_ends_at' => date('Y-m-d', strtotime("+$trial_days days")),
+            'billing_interval' => 'monthly',
+            'saas_landing_page' => 0,
+            'administrator_email' => $d['email'],
+        ));
+        foreach (array('default_customer', 'default_payment', 'default_waiter', 'last_activity_at') as $k) {
+            $company[$k] = null;
+        }
+        $CI->db->insert('tbl_companies', $company);
+        $company_id = $CI->db->insert_id();
+
+        $CI->db->insert('tbl_outlets', array(
+            'outlet_name' => $d['business_name'],
+            'outlet_code' => str_pad((string) $company_id, 6, '0', STR_PAD_LEFT),
+            'address' => isset($d['address']) ? $d['address'] : '',
+            'phone' => $d['phone'],
+            'email' => $d['email'],
+            'company_id' => $company_id,
+            'has_kitchen' => 'Yes',
+            'active_status' => 'active',
+            'del_status' => 'Live',
+            'created_date' => date('Y-m-d'),
+            'online_order_module' => 2,
+        ));
+        $outlet_id = $CI->db->insert_id();
+
+        $CI->db->insert('tbl_users', array(
+            'full_name' => substr($d['owner_name'], 0, 25),
+            'phone' => $d['phone'],
+            'email_address' => $d['email'],
+            'password' => md5($d['password']),
+            'designation' => 'Owner',
+            'will_login' => 'Yes',
+            'role' => 'Admin',
+            'outlet_id' => $outlet_id,
+            'outlets' => (string) $outlet_id,
+            'company_id' => $company_id,
+            'account_creation_date' => $now,
+            'created_date' => date('Y-m-d'),
+            'language' => 'english',
+            'active_status' => 'Active',
+            'del_status' => 'Live',
+        ));
+        $user_id = $CI->db->insert_id();
+
+        $CI->db->insert('tbl_customers', array(
+            'name' => 'Walk-in Customer', 'phone' => '', 'email' => '', 'address' => '',
+            'pre_or_post_payment' => 'Post Payment', 'area_id' => 0,
+            'user_id' => $user_id, 'company_id' => $company_id, 'del_status' => 'Live', 'added_date' => $now,
+        ));
+        $customer_id = $CI->db->insert_id();
+
+        $cash_id = null;
+        $order = 1;
+        foreach (array('Cash', 'Mobile Money', 'Card') as $pm) {
+            $CI->db->insert('tbl_payment_methods', array(
+                'name' => $pm, 'description' => '', 'user_id' => $user_id, 'company_id' => $company_id,
+                'order_by' => $order++, 'del_status' => 'Live',
+            ));
+            if ($pm === 'Cash') $cash_id = $CI->db->insert_id();
+        }
+        foreach (array(1000, 2000, 5000, 10000, 20000, 50000) as $amount) {
+            $CI->db->insert('tbl_denominations', array('amount' => $amount, 'description' => '', 'company_id' => $company_id, 'del_status' => 'Live'));
+        }
+
+        $CI->db->where('id', $company_id)->update('tbl_companies', array(
+            'default_customer' => $customer_id,
+            'default_payment' => $cash_id,
+        ));
+
+        $CI->db->trans_complete();
+        if ($CI->db->trans_status() === false) {
+            throw new Exception('Could not create the restaurant, please try again.');
+        }
+        return array('company_id' => $company_id, 'user_id' => $user_id, 'outlet_id' => $outlet_id, 'slug' => $company['slug']);
+    }
+}
+
+/* ------------------------------------------------------------------ API tokens */
+
+if (!function_exists('gk_api_bearer')) {
+    function gk_api_bearer() {
+        $h = '';
+        if (!empty($_SERVER['HTTP_AUTHORIZATION'])) $h = $_SERVER['HTTP_AUTHORIZATION'];
+        elseif (!empty($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) $h = $_SERVER['REDIRECT_HTTP_AUTHORIZATION'];
+        elseif (function_exists('getallheaders')) {
+            foreach (getallheaders() as $k => $v) {
+                if (strtolower($k) === 'authorization') { $h = $v; break; }
+            }
+        }
+        if (preg_match('/^Bearer\s+(\S+)$/i', trim($h), $m)) return $m[1];
+        if (!empty($_SERVER['HTTP_X_GOKATALE_TOKEN'])) return trim($_SERVER['HTTP_X_GOKATALE_TOKEN']);
+        return '';
+    }
+}
+
+if (!function_exists('gk_api_issue_token')) {
+    /** Returns the plain token once; only its SHA-256 is stored. */
+    function gk_api_issue_token($user, $outlet_id, $device_name, $device_type, $app_version) {
+        $CI =& get_instance();
+        $plain = 'gk_' . bin2hex(random_bytes(32));
+        $CI->db->insert('gk_api_tokens', array(
+            'company_id' => (int) $user->company_id,
+            'user_id' => (int) $user->id,
+            'outlet_id' => $outlet_id ? (int) $outlet_id : null,
+            'token_hash' => hash('sha256', $plain),
+            'device_name' => substr((string) $device_name, 0, 100) ?: null,
+            'device_type' => in_array($device_type, array('desktop', 'android', 'ios', 'web'), true) ? $device_type : 'web',
+            'app_version' => substr((string) $app_version, 0, 30) ?: null,
+            'ip_address' => $CI->input->ip_address(),
+            'expires_at' => date('Y-m-d H:i:s', strtotime('+180 days')),
+            'created_at' => date('Y-m-d H:i:s'),
+        ));
+        return $plain;
+    }
+}
+
+if (!function_exists('gk_api_resolve')) {
+    /**
+     * Resolves a bearer token to its context, or returns array('error'=>..., 'code'=>...).
+     * Context: token, user, company, outlet_id, subscription.
+     */
+    function gk_api_resolve($plain = null) {
+        $CI =& get_instance();
+        $plain = $plain === null ? gk_api_bearer() : $plain;
+        if ($plain === '') return array('error' => 'Missing API token.', 'code' => 401);
+        $t = $CI->db->where('token_hash', hash('sha256', $plain))->get('gk_api_tokens')->row();
+        if (!$t || $t->revoked_at || ($t->expires_at && $t->expires_at < date('Y-m-d H:i:s'))) {
+            return array('error' => 'This device is signed out. Please log in again.', 'code' => 401);
+        }
+        $user = $CI->db->where('id', $t->user_id)->where('company_id', $t->company_id)->where('del_status', 'Live')->get('tbl_users')->row();
+        $company = $CI->db->where('id', $t->company_id)->where('del_status', 'Live')->get('tbl_companies')->row();
+        if (!$user || !$company || $user->active_status !== 'Active') {
+            return array('error' => 'This account is no longer active.', 'code' => 401);
+        }
+        $sub = gk_subscription_state($company);
+        if (!$sub['can_use']) {
+            return array('error' => $sub['status'] === 'suspended' ? 'This restaurant is suspended. Please contact support.' : 'Your subscription has ended. Please renew to continue.',
+                'code' => 402, 'subscription' => $sub);
+        }
+        // Throttle the "last used" write to once a minute per token.
+        if (!$t->last_used_at || strtotime($t->last_used_at) < time() - 60) {
+            $CI->db->where('id', $t->id)->update('gk_api_tokens', array('last_used_at' => date('Y-m-d H:i:s'), 'ip_address' => $CI->input->ip_address()));
+            $CI->db->where('id', $company->id)->update('tbl_companies', array('last_activity_at' => date('Y-m-d H:i:s')));
+        }
+        return array('token' => $t, 'user' => $user, 'company' => $company, 'outlet_id' => (int) $t->outlet_id, 'subscription' => $sub);
+    }
+}
+
+if (!function_exists('gk_user_outlet_ids')) {
+    function gk_user_outlet_ids($user) {
+        $CI =& get_instance();
+        $q = $CI->db->select('id')->where('company_id', $user->company_id)->where('del_status', 'Live');
+        if ($user->role !== 'Admin') {
+            $ids = array_filter(array_map('intval', explode(',', (string) $user->outlets)));
+            if (!$ids) return array();
+            $q->where_in('id', $ids);
+        }
+        return array_map('intval', array_column($q->get('tbl_outlets')->result_array(), 'id'));
+    }
+}
+
+if (!function_exists('gk_api_session')) {
+    /**
+     * Fills the CodeIgniter session (for this request only) the way Restora's login does,
+     * so Restora's own controllers can run on behalf of an API device.
+     */
+    function gk_api_session($ctx, $outlet_id) {
+        $CI =& get_instance();
+        $u = $ctx['user'];
+        $c = $ctx['company'];
+        $o = $CI->db->where('id', (int) $outlet_id)->where('company_id', $c->id)->get('tbl_outlets')->row();
+        $data = array(
+            'user_id' => $u->id, 'language' => $u->language ?: 'english', 'designation' => $u->designation,
+            'full_name' => $u->full_name, 'short_name' => strtolower(substr($u->full_name, 0, 1)), 'phone' => $u->phone,
+            'email_address' => $u->email_address, 'role' => $u->role, 'company_id' => $c->id, 'session_outlets' => $u->outlets,
+            'outlet_id' => $o ? $o->id : null, 'outlet_name' => $o ? $o->outlet_name : '', 'address' => $o ? $o->address : '',
+            'outlet_code' => $o ? $o->outlet_code : '', 'has_kitchen' => $o ? $o->has_kitchen : 'Yes',
+            'online_order_module' => $o ? $o->online_order_module : '', 'gk_api' => 1,
+        );
+        // Restora tags payments with the till's counter; default to the outlet's first counter.
+        $counter = $CI->db->select('id')->where('outlet_id', (int) $outlet_id)->where('del_status', 'Live')->order_by('id')->limit(1)->get('tbl_counters')->row();
+        $data['counter_id'] = $counter ? (int) $counter->id : 0;
+        foreach (array('currency', 'zone_name', 'date_format', 'business_name', 'website', 'currency_position', 'precision', 'default_customer',
+            'export_daily_sale', 'service_amount', 'take_away_service_charge', 'delivery_amount', 'tax_type', 'decimals_separator', 'thousands_separator',
+            'open_cash_drawer_when_printing_invoice', 'when_clicking_on_item_in_pos', 'is_rounding_enable', 'attendance_type', 'default_order_type',
+            'is_loyalty_enable', 'pre_or_post_payment', 'minimum_point_to_redeem', 'loyalty_rate', 'split_bill', 'default_waiter', 'default_payment',
+            'invoice_footer', 'invoice_logo', 'language_manifesto', 'collect_tax', 'tax_title', 'tax_registration_no', 'tax_is_gst', 'state_code',
+            'sms_send_auto', 'email_send_auto', 'whatsapp_send_auto', 'kot_print_online_self_order') as $k) {
+            if (property_exists($c, $k)) $data[$k] = $c->$k;
+        }
+        $CI->session->set_userdata($data);
+    }
+}
