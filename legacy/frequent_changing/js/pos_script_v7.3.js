@@ -1908,7 +1908,7 @@
                       <script src="${base_url}assets/dist/js/print/custom.js"><\/script>
                       <script>
                           $(function() {
-                          setTimeout(function(){ window.print(); }, 1000); 
+                          window.onafterprint = function(){ setTimeout(function(){ window.close(); }, 300); }; setTimeout(function(){ window.print(); }, 700); 
                           
                           });
                       <\/script>
@@ -1919,7 +1919,7 @@
           if(need_print_popup!=1){     
             if(no_print!=1){
                 reset_finalize_modal();
-                let popup = window.open("", "popup","width=100","height=600");
+                let popup = window.open("", "popup","width=380,height=640");
                 if(!popup){
                     console.error("[PRINT][KOT][POPUP] window.open blocked", { need_print_popup: need_print_popup, no_print: no_print });
                     toastr['error']("KOT popup was blocked by browser. Allow popups for this site.", '');
@@ -2952,6 +2952,26 @@
                     vertical-align: top;
                     border-top: 0px solid black;
                     }
+                    /* Gokatale: fit 80mm thermal paper (72mm printable), solid black, readable in a busy kitchen */
+                    @page { margin: 0; }
+                    html, body { width: 80mm; }
+                    body { color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                    body * { color: #000 !important; }
+                    #wrapper { width: 72mm !important; max-width: 72mm !important; padding: 2mm 4mm 6mm !important; box-sizing: content-box; }
+                    @media print { #wrapper { width: 72mm !important; max-width: 72mm !important; } }
+                    .kot-print-title { font-size: 20px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; border-bottom: 2px solid #000; padding-bottom: 3px; margin-bottom: 4px !important; }
+                    .kot-print-meta { font-size: 15px; font-weight: 700; }
+                    .kot-print-info { font-size: 12px; border-bottom: 2px dashed #000; padding-bottom: 4px; margin-bottom: 4px !important; }
+                    .kot-print-info br:last-child { display: none; }
+                    table.table td.kot-print-item-name { width: auto !important; font-size: 17px; font-weight: 700; word-break: break-word; padding: 5px 2px !important; }
+                    table.table td.kot-print-qty { width: 14mm !important; white-space: nowrap; font-size: 20px; font-weight: 800; text-align: right !important; padding: 5px 2px !important; }
+                    table.table td.kot-print-modifier { font-size: 14px; padding: 1px 2px 3px 16px !important; }
+                    table.table td.kot-print-modifier.text-right { padding-left: 2px !important; }
+                    table.table td.kot-print-modifier.text-right { width: 14mm !important; }
+                    .kot-print-item-extra { padding-left: 0 !important; font-size: 13px !important; font-weight: 600 !important; font-style: italic; }
+                    table.table tr:has(> td.kot-print-item-name) td { border-top: 1px dashed #000 !important; }
+                    #receipt-data > .text-center + .ir_clear + table, #receipt-data table:last-of-type { border-bottom: 2px dashed #000; }
+                    #receipt-data .text-center ~ .text-center { margin-top: 10mm; padding-top: 4mm; border-top: 2px dashed #000; }
                 </style>`;
       
       function check_old_kot(sale_no,item_id,kot_print,qty){
@@ -3195,7 +3215,7 @@
                       <script src="${base_url}assets/dist/js/print/custom.js"><\/script>
                       <script>
                           $(function() {
-                            setTimeout(function(){ window.print(); }, 1000); 
+                            window.onafterprint = function(){ setTimeout(function(){ window.close(); }, 300); }; setTimeout(function(){ window.print(); }, 700); 
                            
                           });
                       <\/script>
@@ -3204,7 +3224,7 @@
                   </html>`;
           update_kot_print(order_info,order.sale_no);     
           reset_finalize_modal();
-          var popup = window.open("", "popup","width=100","height=600");
+          var popup = window.open("", "popup","width=380,height=640");
           popup.document.write(invoice_print);
           popup.document.close();
           popup.focus();
@@ -3553,7 +3573,7 @@
                 
                 </html>`;
         reset_finalize_modal();
-        var popup = window.open("", "popup","width=100","height=600");
+        var popup = window.open("", "popup","width=380,height=640");
         popup.document.write(invoice_print);
         popup.document.close();
         popup.focus();
@@ -3808,7 +3828,7 @@
                 
                 </html>`;
         reset_finalize_modal();
-        var popup = window.open("", "popup","width=100","height=600");
+        var popup = window.open("", "popup","width=380,height=640");
         popup.document.write(invoice_print);
         popup.document.close();
         popup.focus();
