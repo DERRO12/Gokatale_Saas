@@ -467,4 +467,12 @@ class Gk_migrator {
                 'description' => '', 'added_date' => date('Y-m-d H:i:s'), 'user_id' => $o->user_id, 'company_id' => $o->company_id, 'del_status' => 'Live'));
         }
     }
+    /** Every restaurant gets the template roles: Admin, Manager, Cashier and Accountant. */
+    public function m20261209_14_role_templates() {
+        $CI =& get_instance();
+        $CI->load->helper('gk');
+        foreach ($this->db->query("SELECT id FROM tbl_companies WHERE id > 1 AND del_status='Live'")->result() as $c) {
+            gk_seed_role_templates($c->id);
+        }
+    }
 }

@@ -43,6 +43,7 @@ class RestaurantSetup
     public function apply(int $companyId, int $outletId, int $userId, string $type, string $country, bool $withMenu = true): array
     {
         $kit = config("gokatale.business_types.$type") ?? config('gokatale.business_types.restaurant');
+        $this->roles($companyId);
         $money = self::country($country);
         $items = 0;
         $foodCats = [];
@@ -90,6 +91,19 @@ class RestaurantSetup
     }
 
     /** The outlet's receipt printer: prints through the browser, 80mm, so any till printer works. */
+    /** The template roles every restaurant starts with: Admin, Manager, Cashier, Accountant. */
+    public function roles(int $companyId): void
+    {
+        require_once resource_path('gk/role_templates.php');
+        foreach (gk_role_template_rows(DB::table('tbl_access')->get(['id', 'parent_id', 'function_name'])) as $role => $rows) {
+            if (DB::table('tbl_roles')->where('company_id', $companyId)->where('role_name', $role)->where('del_status', 'Live')->exists()) {
+                continue;
+            }
+            $roleId = DB::table('tbl_roles')->insertGetId(['role_name' => $role, 'company_id' => $companyId, 'del_status' => 'Live']);
+            DB::table('tbl_role_access')->insert(array_map(fn ($r) => ['role_id' => $roleId, 'access_parent_id' => $r[0], 'access_child_id' => $r[1], 'del_status' => 'Live'], $rows));
+        }
+    }
+
     public function defaultPrinter(int $companyId, int $outletId): int
     {
         return (int) (DB::table('tbl_printers')->where('company_id', $companyId)->where('outlet_id', $outletId)->where('del_status', 'Live')->orderBy('id')->value('id')

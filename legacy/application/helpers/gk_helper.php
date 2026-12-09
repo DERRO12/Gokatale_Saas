@@ -653,3 +653,26 @@ if (!function_exists('gk_auto_open_register')) {
         return true;
     }
 }
+
+if (!function_exists('gk_seed_role_templates')) {
+    /** Gokatale: give a restaurant the template roles (Admin, Manager, Cashier, Accountant) it doesn't have yet. */
+    function gk_seed_role_templates($company_id) {
+        $company_id = (int) $company_id;
+        if ($company_id <= 1) return 0;
+        require_once FCPATH . '../resources/gk/role_templates.php';
+        $CI =& get_instance();
+        $access = $CI->db->query("SELECT id, parent_id, function_name FROM tbl_access")->result();
+        $made = 0;
+        foreach (gk_role_template_rows($access) as $role => $rows) {
+            $exists = $CI->db->query("SELECT id FROM tbl_roles WHERE company_id=? AND role_name=? AND del_status='Live' LIMIT 1", array($company_id, $role))->row();
+            if ($exists) continue;
+            $CI->db->insert('tbl_roles', array('role_name' => $role, 'company_id' => $company_id, 'del_status' => 'Live'));
+            $role_id = $CI->db->insert_id();
+            $batch = array();
+            foreach ($rows as $r) $batch[] = array('role_id' => $role_id, 'access_parent_id' => $r[0], 'access_child_id' => $r[1], 'del_status' => 'Live');
+            if ($batch) $CI->db->insert_batch('tbl_role_access', $batch);
+            $made++;
+        }
+        return $made;
+    }
+}
