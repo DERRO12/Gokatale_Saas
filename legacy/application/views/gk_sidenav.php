@@ -20,18 +20,16 @@ $gk_v = function ($f) { return @filemtime(FCPATH . '../public/assets/gokatale/' 
 <script src="<?php echo base_url('assets/gokatale/gk-sidenav.js'); ?>?v=<?php echo $gk_v('gk-sidenav.js'); ?>"></script>
 <script>
 (function () {
-  var b = document.body, more = document.getElementById('gk-more-toggle');
-  function setMore(on) { b.classList.toggle('gk-more', on); if (on) b.classList.remove('sidebar-collapse'); }
-  more.addEventListener('click', function (e) { e.preventDefault(); setMore(!b.classList.contains('gk-more')); });
-  document.getElementById('gk-more-scrim').addEventListener('click', function () { setMore(false); document.getElementById('gk-sidenav').classList.remove('open'); b.classList.remove('gk-nav-open'); });
-  if (location.hash === '#all') setMore(true);
-  // The header's menu button opens this sidebar on phones and the full menu on bigger screens.
+  var b = document.body, s = document.getElementById('gk-sidenav');
+  function closeNav() { s.classList.remove('open'); b.classList.remove('gk-nav-open'); }
+  document.getElementById('gk-more-scrim').addEventListener('click', closeNav);
+  // The header's menu button opens the sidebar on phones and shrinks it to icons on bigger screens.
   document.querySelectorAll('.menu-trigger-box .st').forEach(function (a) {
     a.removeAttribute('data-toggle');
     a.addEventListener('click', function (e) {
       e.preventDefault(); e.stopImmediatePropagation();
-      if (window.innerWidth <= 860) { var s = document.getElementById('gk-sidenav'); s.classList.toggle('open'); b.classList.toggle('gk-nav-open', s.classList.contains('open')); }
-      else setMore(!b.classList.contains('gk-more'));
+      if (window.innerWidth <= 860) { s.classList.toggle('open'); b.classList.toggle('gk-nav-open', s.classList.contains('open')); }
+      else s.querySelector('.gk-sn-collapse').click();
     }, true);
   });
 })();

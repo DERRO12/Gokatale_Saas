@@ -82,3 +82,10 @@
     else if (e.key === '/' && !typing && find.hidden) { e.preventDefault(); open(); }
   });
 })();
+
+// Keep the page you are on visible in a long menu.
+(function () {
+  var nav = document.getElementById('gk-sidenav');
+  var on = nav && (nav.querySelector('.gk-sn-kids a.on') || nav.querySelector('.gk-sn-link.on'));
+  if (on && on.getBoundingClientRect().bottom > window.innerHeight - 120) nav.scrollTop = on.offsetTop - 160;
+})();
