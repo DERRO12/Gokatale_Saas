@@ -1,14 +1,7 @@
 /* Back office shell (Laravel pages) and the live dashboard. */
 .gk-bo { background: #f2f5f3; margin: 0; }
 .gk-shell { display: flex; min-height: 100vh; }
-.gk-sidenav { width: 232px; flex: none; background: linear-gradient(180deg, #064e3b, #053d2e); color: #cfe9dc; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 30; }
-.gk-sidenav-brand { display: flex; align-items: center; gap: 10px; padding: 18px 18px 14px; color: #fff; font-weight: 700; text-decoration: none; font-size: 15px; line-height: 1.2; }
-.gk-sidenav nav, .gk-sidenav-foot { display: flex; flex-direction: column; padding: 6px 10px; gap: 2px; }
-.gk-sidenav-foot { margin-top: auto; border-top: 1px solid rgba(255,255,255,.1); padding-bottom: 14px; }
-.gk-sidenav a { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; color: #cfe9dc; text-decoration: none; font-size: 14px; transition: background .15s, color .15s; }
-.gk-sidenav a svg { width: 18px; height: 18px; flex: none; }
-.gk-sidenav a:hover { background: rgba(255,255,255,.08); color: #fff; }
-.gk-sidenav a.on { background: rgba(255,255,255,.14); color: #fff; box-shadow: inset 3px 0 0 #f2a516; }
+.gk-bo .gk-sidenav { position: sticky; top: 0; height: 100vh; flex: none; z-index: 30; }
 .gk-shell-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .gk-bar { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 24px; background: #fff; border-bottom: 1px solid #e3e8e5; position: sticky; top: 0; z-index: 20; }
 .gk-bar-title { font-weight: 700; font-size: 17px; color: #13201c; }
@@ -82,4 +75,4 @@
   .gk-kpi-grid { grid-template-columns: repeat(2, 1fr); } .gk-kpi2.hero { grid-column: span 2; } .gk-kpi2 b { font-size: 20px; }
   .gk-dash-filters, .gk-seg { width: 100%; } .gk-seg { flex-wrap: nowrap; overflow-x: auto; } .gk-seg button { white-space: nowrap; }
 }
-.gk-sidenav .gk-logo-mark { background: linear-gradient(135deg, #f2a516, #e07b12); font-weight: 800; flex: none; box-shadow: none; }
+@media (max-width: 860px) { .gk-bo .gk-sidenav { position: fixed; left: 0; top: 0; height: 100vh; z-index: 1000; width: 260px; } html.gk-sn-mini .gk-bo .gk-sidenav { width: 260px; } }

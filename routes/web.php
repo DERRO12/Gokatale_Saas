@@ -34,3 +34,19 @@ Route::middleware('restaurant')->prefix('setup')->name('setup.')->controller(Set
 
 Route::get('overview', \App\Http\Controllers\Restaurant\DashboardController::class)
     ->middleware(['restaurant', 'restaurant.can:view,1'])->name('dashboard');
+
+// Live figures for the sidebar: open orders and today's takings for the outlet in use.
+Route::get('overview/pulse', function () {
+    $t = app(\App\Support\Tenant::class);
+    $outlets = $t->outletId ? [$t->outletId] : ($t->outletIds() ?: [0]);
+    $q = fn () => \Illuminate\Support\Facades\DB::table('tbl_sales')->where('company_id', $t->company->id)
+        ->whereIn('outlet_id', $outlets)->where('del_status', 'Live');
+    $open = $q()->whereIn('order_status', [1, 2])->where('sale_date', '>=', now()->subDay()->toDateString())->count();
+    $today = (float) $q()->where('order_status', 3)->where('sale_date', now()->toDateString())->sum('total_payable');
+    $canSeeMoney = $t->can('view', 1);
+
+    return response()->json([
+        'open' => $open,
+        'today' => $canSeeMoney ? ($t->company->currency ?: 'UGX').' '.number_format($today) : null,
+    ])->header('Cache-Control', 'no-store');
+})->middleware('restaurant')->name('dashboard.pulse');

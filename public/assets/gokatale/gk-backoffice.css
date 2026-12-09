@@ -44,32 +44,22 @@ body.skin-blue { background: #f4f7f5; }
 .skin-blue .main-sidebar .logo-lg img { background: #fff; border-radius: 8px; padding: 4px 8px; max-height: 38px; }
 .sweet-alert button.confirm { background-color: #0b7a4b !important; box-shadow: none !important; }
 
-/* ---- Gokatale: one sidebar on every back-office page (same as the dashboard) ---- */
-.gk-sidenav { position: fixed; left: 0; top: 0; bottom: 0; width: 232px; background: linear-gradient(180deg, #064e3b, #053d2e); color: #cfe9dc; display: flex; flex-direction: column; overflow-y: auto; z-index: 1035; font-family: inherit; }
-.gk-sidenav-brand { display: flex; align-items: center; gap: 10px; padding: 18px 18px 14px; color: #fff !important; font-weight: 700; text-decoration: none !important; font-size: 15px; line-height: 1.2; }
-.gk-sidenav-brand span:last-child { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.gk-sidenav .gk-logo-mark { width: 34px; height: 34px; flex: none; border-radius: 9px; background: linear-gradient(135deg, #f2a516, #e07b12); color: #fff; display: grid; place-items: center; font-size: 17px; font-weight: 800; }
-.gk-sidenav nav, .gk-sidenav-foot { display: flex; flex-direction: column; padding: 6px 10px; gap: 2px; }
-.gk-sidenav-foot { margin-top: auto; border-top: 1px solid rgba(255,255,255,.1); padding-bottom: 14px; }
-.gk-sidenav a { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; color: #cfe9dc !important; text-decoration: none !important; font-size: 14px; transition: background .15s, color .15s; }
-.gk-sidenav a svg { width: 18px; height: 18px; flex: none; }
-.gk-sidenav a:hover { background: rgba(255,255,255,.08); color: #fff !important; }
-.gk-sidenav a.on { background: rgba(255,255,255,.14); color: #fff !important; box-shadow: inset 3px 0 0 #f2a516; }
-body.gk-more #gk-more-toggle { background: rgba(255,255,255,.14); color: #fff !important; }
-
-/* The old icon menu is tucked away; "All features" slides it out next to the sidebar. */
+/* ---- Gokatale: one sidebar on every back-office page (drawn by resources/gk/sidenav.php) ---- */
+body.gk-has-sidenav .gk-sidenav { position: fixed; left: 0; top: 0; bottom: 0; z-index: 1035; }
+body.gk-has-sidenav { --gk-sn-w: 248px; }
+html.gk-sn-mini body.gk-has-sidenav { --gk-sn-w: 68px; }
 body.gk-has-sidenav .main-sidebar { display: none; }
-body.gk-has-sidenav.gk-more .main-sidebar { display: block; position: fixed; left: 232px; top: 0; bottom: 0; width: 260px !important; z-index: 1034; overflow-y: auto; transform: none !important; box-shadow: 12px 0 30px rgba(0,0,0,.18); }
+body.gk-has-sidenav.gk-more .main-sidebar { display: block; position: fixed; left: var(--gk-sn-w); top: 0; bottom: 0; width: 260px !important; z-index: 1034; overflow-y: auto; transform: none !important; box-shadow: 12px 0 30px rgba(0,0,0,.18); }
 body.gk-has-sidenav.gk-more .main-sidebar .sidebar-toggle { display: none; }
 .gk-more-scrim { display: none; position: fixed; inset: 0; background: rgba(6,30,22,.35); z-index: 1033; }
 body.gk-more .gk-more-scrim, body.gk-nav-open .gk-more-scrim { display: block; }
-body.gk-has-sidenav .content-wrapper, body.gk-has-sidenav .main-footer { margin-left: 232px !important; }
+body.gk-has-sidenav .content-wrapper, body.gk-has-sidenav .main-footer { margin-left: var(--gk-sn-w) !important; transition: margin-left .18s ease; }
 body.gk-has-sidenav .main-header, body.gk-has-sidenav .main-header .navbar { margin-left: 0 !important; }
-body.gk-has-sidenav .main-header { padding-left: 232px; }
-body.gk-has-sidenav .gk-support-strip { margin-left: 232px; }
+body.gk-has-sidenav .main-header { padding-left: var(--gk-sn-w); transition: padding-left .18s ease; }
+body.gk-has-sidenav .gk-support-strip { margin-left: var(--gk-sn-w); }
 @media (max-width: 860px) {
-  .gk-sidenav { transform: translateX(-100%); transition: transform .2s; box-shadow: 8px 0 30px rgba(0,0,0,.2); }
-  .gk-sidenav.open { transform: none; }
+  body.gk-has-sidenav .gk-sidenav { transform: translateX(-100%); transition: transform .2s; box-shadow: 8px 0 30px rgba(0,0,0,.2); width: 260px; }
+  body.gk-has-sidenav .gk-sidenav.open { transform: none; }
   body.gk-has-sidenav .content-wrapper, body.gk-has-sidenav .main-footer { margin-left: 0 !important; }
   body.gk-has-sidenav .main-header, body.gk-has-sidenav .gk-support-strip { padding-left: 0; margin-left: 0; }
   body.gk-has-sidenav.gk-more .main-sidebar { left: 0; z-index: 1036; }
