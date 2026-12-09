@@ -82,3 +82,4 @@
   .gk-kpi-grid { grid-template-columns: repeat(2, 1fr); } .gk-kpi2.hero { grid-column: span 2; } .gk-kpi2 b { font-size: 20px; }
   .gk-dash-filters, .gk-seg { width: 100%; } .gk-seg { flex-wrap: nowrap; overflow-x: auto; } .gk-seg button { white-space: nowrap; }
 }
+.gk-sidenav .gk-logo-mark { background: linear-gradient(135deg, #f2a516, #e07b12); font-weight: 800; flex: none; box-shadow: none; }

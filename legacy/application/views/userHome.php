@@ -204,11 +204,11 @@
         }
     </style>
     
-<link rel="stylesheet" href="<?php echo base_url('assets/gokatale/gk-backoffice.css'); ?>">
+<link rel="stylesheet" href="<?php echo base_url('assets/gokatale/gk-backoffice.css'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-backoffice.css'); ?>">
 <div class="loader"></div>
 <!-- ADD THE CLASS sidebar-collapse TO HIDE THE SIDEBAR PRIOR TO LOADING THE SITE -->
 
-<body class="hold-transition skin-blue sidebar-mini <?php echo isset($is_collapse) && $is_collapse=="No"?'':'sidebar-collapse'?>">
+<body class="hold-transition skin-blue sidebar-mini <?php echo isset($is_collapse) && $is_collapse=="No"?'':'sidebar-collapse'?><?php echo (isset($language) && $language=="arabic") ? '' : ' gk-has-sidenav'; ?>">
 <input type="hidden" id="base_color" value="<?php echo $base_color?>">
 <input type="hidden" id="base_color2" value="<?php echo $base_color2?>">
 <input type="hidden" id="dashboard_chart_color" value="<?php echo $dashboard_chart_color?>">
@@ -949,11 +949,12 @@
             </section>
             <!-- /.sidebar -->
         </aside>
+        <?php if (!(isset($language) && $language=="arabic")) { $this->load->view('gk_sidenav'); } ?>
         <!-- =============================================== -->
  
         <!-- Content Wrapper. Contains page content -->
         <?php if ($this->session->userdata('gk_impersonated_by')): ?>
-        <div style="position:sticky;top:0;z-index:1040;background:#b45309;color:#fff;padding:8px 16px;font-weight:600;text-align:center">
+        <div class="gk-support-strip" style="position:sticky;top:0;z-index:1030;background:#b45309;color:#fff;padding:8px 16px;font-weight:600;text-align:center">
             Support mode: signed in as <?php echo htmlspecialchars((string) $this->session->userdata('full_name')); ?> of this restaurant. Changes you make are real.
             <a href="<?php echo base_url('Authentication/logOut'); ?>" style="color:#fde68a;margin-left:12px;text-decoration:underline">End support session</a>
         </div>

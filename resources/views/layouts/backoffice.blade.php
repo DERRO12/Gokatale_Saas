@@ -31,7 +31,7 @@
 @endif
 <div class="gk-shell">
   <aside class="gk-sidenav" id="gk-sidenav">
-    <a class="gk-sidenav-brand" href="{{ url('overview') }}"><span class="gk-logo-mark">G</span><span>{{ $tenant->company->business_name }}</span></a>
+    <a class="gk-sidenav-brand" href="{{ url('overview') }}"><span class="gk-logo-mark">{{ mb_strtoupper(mb_substr($tenant->company->business_name ?: "G", 0, 1)) }}</span><span>{{ $tenant->company->business_name }}</span></a>
     <nav>
       @foreach ($nav as [$label, $path, $fn, $module, $icon])
         @if ($tenant->can($fn, $module))
@@ -44,7 +44,7 @@
     </nav>
     <div class="gk-sidenav-foot">
       @if ($tenant->user->isAdmin())<a href="{{ route('setup.index') }}" @class(['on' => request()->is('setup*')])><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg><span>Getting started</span></a>@endif
-      <a href="{{ url('Dashboard/dashboard?classic=1') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Full back office menu</span></a>
+      <a href="{{ url('Dashboard/dashboard?classic=1#all') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>All features</span></a>
       <a href="{{ url('Authentication/logOut') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg><span>Log out</span></a>
     </div>
   </aside>
