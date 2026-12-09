@@ -25,19 +25,19 @@ if (!function_exists('gk_sidenav_items')) {
                 ['Sales', 'Sale/sales', 'view-123', 'M3 3v18h18M7 15l4-4 3 3 5-6', ['sale', 'customer_due_receive', 'promotion'], [
                     ['All sales', 'Sale/sales', 'view-123'], ['Customer payments', 'Customer_due_receive/customerDueReceives', 'view-151'], ['Take a customer payment', 'Customer_due_receive/addCustomerDueReceive', 'add-151'], ['Promotions and discounts', 'Promotion/promotions', 'view-118'],
                 ]],
-                ['Customers', 'customer/customers', 'view-249', 'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8z', ['customer'], [
-                    ['All customers', 'customer/customers', 'view-249'], ['Add customer', 'customer/addEditCustomer', 'add-249'], ['Import customers', 'customer/uploadCustomer', 'upload_customer-249'],
+                ['Customers', 'manage/customers', 'view-249', 'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8z', ['customer'], [
+                    ['All customers', 'manage/customers', 'view-249'], ['Birthdays and discounts', 'customer/customers', 'view-249'], ['Import customers', 'customer/uploadCustomer', 'upload_customer-249'],
                 ]],
             ],
             'Menu & stock' => [
-                ['Menu', 'foodMenu/foodMenus', 'view-234', 'M4 6h16M4 12h16M4 18h10', ['foodmenu', 'foodmenucategory', 'modifier', 'premadefood'], [
-                    ['Items', 'foodMenu/foodMenus', 'view-234'], ['Add item', 'foodMenu/addEditFoodMenu', 'add-234'], ['Categories', 'manage/menu-categories', 'view-229'], ['Modifiers (extras)', 'modifier/modifiers', 'view-223'], ['Pre-made food', 'PreMadeFood/preMadeFoods', 'view-325'],
+                ['Menu', 'manage/menu-items', 'view-234', 'M4 6h16M4 12h16M4 18h10', ['foodmenu', 'foodmenucategory', 'modifier', 'premadefood'], [
+                    ['Items and prices', 'manage/menu-items', 'view-234'], ['Categories', 'manage/menu-categories', 'view-229'], ['Item details (photos, recipes)', 'foodMenu/foodMenus', 'view-234'], ['Modifiers (extras)', 'modifier/modifiers', 'view-223'], ['Pre-made food', 'PreMadeFood/preMadeFoods', 'view-325'],
                 ]],
                 ['Stock', 'Inventory/index', 'view-129', 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8', ['inventory', 'inventory_adjustment', 'waste', 'ingredient', 'ingredientcategory', 'unit', 'transfer', 'production'], [
-                    ['Stock levels', 'Inventory/index', 'view-129'], ['Running low', 'Inventory/getInventoryAlertList', 'view-173'], ['Stock by menu item', 'Inventory/inventoryFoodMenu', 'view-346'], ['Ingredients', 'ingredient/ingredients', 'view-217'], ['Ingredient categories', 'manage/ingredient-categories', 'view-207'], ['Units', 'manage/units', 'view-212'], ['Stock corrections', 'Inventory_adjustment/inventoryAdjustments', 'view-131'], ['Waste', 'Waste/wastes', 'view-137'], ['Transfers between outlets', 'Transfer/transfers', 'view-112'], ['Production', 'Production/productions', 'view-340'],
+                    ['Stock levels', 'Inventory/index', 'view-129'], ['Running low', 'Inventory/getInventoryAlertList', 'view-173'], ['Stock by menu item', 'Inventory/inventoryFoodMenu', 'view-346'], ['Ingredients', 'manage/ingredients', 'view-217'], ['Ingredient categories', 'manage/ingredient-categories', 'view-207'], ['Units', 'manage/units', 'view-212'], ['Stock corrections', 'Inventory_adjustment/inventoryAdjustments', 'view-131'], ['Waste', 'Waste/wastes', 'view-137'], ['Transfers between outlets', 'Transfer/transfers', 'view-112'], ['Production', 'Production/productions', 'view-340'],
                 ]],
                 ['Purchases', 'Purchase/purchases', 'view-106', 'M6 6h15l-2 9H8zM6 6L5 3H2m6 18a1 1 0 100-2 1 1 0 000 2zm10 0a1 1 0 100-2 1 1 0 000 2z', ['purchase', 'supplier', 'supplierpayment'], [
-                    ['Purchases', 'Purchase/purchases', 'view-106'], ['New purchase', 'Purchase/addEditPurchase', 'add-106'], ['Suppliers', 'supplier/suppliers', 'view-244'], ['Pay a supplier', 'SupplierPayment/addSupplierPayment', 'add-147'], ['Supplier payments', 'SupplierPayment/supplierPayments', 'view-147'],
+                    ['Purchases', 'Purchase/purchases', 'view-106'], ['New purchase', 'Purchase/addEditPurchase', 'add-106'], ['Suppliers', 'manage/suppliers', 'view-244'], ['Pay a supplier', 'SupplierPayment/addSupplierPayment', 'add-147'], ['Supplier payments', 'SupplierPayment/supplierPayments', 'view-147'],
                 ]],
                 ['Expenses', 'Expense/expenses', 'view-142', 'M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6', ['expense', 'expenseitems'], [
                     ['Expenses', 'Expense/expenses', 'view-142'], ['Add expense', 'Expense/addEditExpense', 'add-142'], ['Expense types', 'manage/expense-types', 'view-255'],

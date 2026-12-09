@@ -39,3 +39,10 @@
 .gk-q-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #0b1f18; color: #fff; padding: 11px 18px; border-radius: 12px; font-weight: 600; font-size: 14px; z-index: 5000; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
 .gk-q-toast.bad { background: #c2412d; }
 @media (max-width: 900px) { .gk-q-wrap.two { grid-template-columns: 1fr; } .gk-q-row .c-act { min-width: 0; } }
+.gk-q-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.gk-q-tools { display: flex; gap: 8px; align-items: center; }
+.gk-q-search { height: 36px; border: 1px solid #d4dfd9; border-radius: 9px; padding: 0 12px; font-size: 14px; width: 220px; }
+.gk-q-full { font-size: 13px; font-weight: 600; color: #0b7a4b !important; padding: 8px 10px; border-radius: 8px; white-space: nowrap; }
+.gk-q-full:hover { background: #e3f4eb; }
+.gk-q-row[hidden] { display: none; }
+.gk-q-wrap:not(.two) { max-width: 1100px; }

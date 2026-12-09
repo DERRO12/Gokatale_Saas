@@ -15,6 +15,45 @@ class QuickLists
     public static function all(): array
     {
         return [
+            'menu-items' => [
+                'title' => 'Menu items', 'one' => 'item', 'table' => 'tbl_food_menus', 'module' => 234, 'scope' => 'company', 'where' => ['parent_id' => 0],
+                'fields' => [
+                    'name' => ['Item name', 'text', true, ''],
+                    'category_id' => ['Category', 'select', true, null, ['tbl_food_menu_categories', 'category_name']],
+                    'sale_price' => ['Price', 'money', true, ''],
+                ],
+                'insert' => [], 'order' => 'name', 'search' => true,
+                'full' => ['foodMenu/foodMenus', 'Photos, recipes, extras and tax'],
+                'help' => 'What you sell. Change a price here and the POS uses it at once.',
+            ],
+            'customers' => [
+                'title' => 'Customers', 'one' => 'customer', 'table' => 'tbl_customers', 'module' => 249, 'scope' => 'company',
+                'fields' => ['name' => ['Name', 'text', true, ''], 'phone' => ['Phone', 'text', false, ''], 'email' => ['Email', 'text', false, ''], 'address' => ['Address', 'text', false, '']],
+                'insert' => [], 'user' => true, 'order' => 'name', 'search' => true,
+                'guard' => ["SELECT 1 FROM tbl_customers WHERE id = ? AND company_id = ? AND name = 'Walk-in Customer' LIMIT 1", 'The walk-in customer is used for every sale without a name, so it stays.'],
+                'full' => ['customer/customers', 'Birthdays, discounts and import'],
+                'help' => 'People you sell to. Phone numbers let you send receipts and offers by SMS.',
+            ],
+            'suppliers' => [
+                'title' => 'Suppliers', 'one' => 'supplier', 'table' => 'tbl_suppliers', 'module' => 244, 'scope' => 'company',
+                'fields' => ['name' => ['Name', 'text', true, ''], 'contact_person' => ['Contact person', 'text', false, ''], 'phone' => ['Phone', 'text', false, ''], 'email' => ['Email', 'text', false, '']],
+                'insert' => ['address' => '', 'description' => ''], 'user' => true, 'order' => 'name', 'search' => true,
+                'guard' => ["SELECT 1 FROM tbl_purchase WHERE supplier_id = ? AND outlet_id IN (SELECT id FROM tbl_outlets WHERE company_id = ?) AND del_status = 'Live' AND due > 0 LIMIT 1", 'You still owe this supplier. Settle the balance first.'],
+                'help' => 'Who you buy stock from.',
+            ],
+            'ingredients' => [
+                'title' => 'Ingredients', 'one' => 'ingredient', 'table' => 'tbl_ingredients', 'module' => 217, 'scope' => 'company', 'where' => ['ing_type' => 'Plain Ingredient'],
+                'fields' => [
+                    'name' => ['Ingredient', 'text', true, ''],
+                    'category_id' => ['Category', 'select', false, null, ['tbl_ingredient_categories', 'category_name']],
+                    'unit_id' => ['Unit', 'select', false, null, ['tbl_units', 'unit_name']],
+                    'purchase_price' => ['Cost per unit', 'money', false, 0],
+                    'alert_quantity' => ['Warn below', 'number', false, 0],
+                ],
+                'insert' => ['ing_type' => 'Plain Ingredient', 'conversion_rate' => 1], 'user' => true, 'order' => 'name', 'search' => true,
+                'guard' => ["SELECT 1 FROM tbl_food_menus_ingredients WHERE ingredient_id = ? AND company_id = ? AND del_status = 'Live' LIMIT 1", 'A menu item recipe uses this ingredient. Take it out of the recipe first.'],
+                'help' => 'Stock you cook with. "Warn below" puts it on the Running low list.',
+            ],
             'tables' => [
                 'title' => 'Tables', 'one' => 'table', 'table' => 'tbl_tables', 'module' => 280, 'scope' => 'outlet',
                 'fields' => ['name' => ['Table name', 'text', true, ''], 'sit_capacity' => ['Seats', 'number', false, 4], 'area' => ['Area', 'area', false, null]],

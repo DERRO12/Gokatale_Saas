@@ -25,7 +25,7 @@ class QuickListController extends Controller
 
         return view('restaurant.quick-list', [
             'title' => $cfg['title'], 'key' => $list, 'cfg' => $cfg, 'rows' => $rows, 'with' => $with,
-            'areas' => $this->areas($t),
+            'options' => $this->options($cfg, $t) + ($with ? $this->options($with['cfg'], $t) : []),
             'can' => ['add' => $t->can('add', $cfg['module']), 'update' => $t->can('update', $cfg['module']), 'delete' => $t->can('delete', $cfg['module'])],
         ]);
     }
@@ -54,7 +54,10 @@ class QuickListController extends Controller
                 $p = app(RestaurantSetup::class)->defaultPrinter($t->company->id, $this->outlet($t));
                 $row += ['invoice_printer_id' => $p, 'bill_printer_id' => $p, 'added_date' => now()->toDateTimeString()];
             }
-            $id = DB::table($cfg['table'])->insertGetId($row);
+            $id = $this->insertRow($list, $cfg, $t, $row);
+            if (! $id) {
+                return response()->json(['ok' => false, 'message' => 'There is already an item with that name.'], 422);
+            }
             $made[] = DB::table($cfg['table'])->where('id', $id)->first();
         }
 
@@ -67,7 +70,10 @@ class QuickListController extends Controller
         $item = $this->query($cfg, $t)->where('id', $id)->first();
         abort_unless($item, 404);
         $data = $this->clean($r, $cfg, $t, false);
-        DB::table($cfg['table'])->where('id', $id)->update($data);
+        DB::table($cfg['table'])->where('id', $id)->update($data + $this->derived($list, $data));
+        if ($list === 'menu-items' && isset($data['sale_price'])) {
+            $this->syncPrice($t, $item, (float) $data['sale_price']);
+        }
 
         return response()->json(['ok' => true, 'row' => DB::table($cfg['table'])->where('id', $id)->first(), 'message' => 'Saved.']);
     }
@@ -87,6 +93,12 @@ class QuickListController extends Controller
             return response()->json(['ok' => false, 'message' => 'Keep at least one '.$cfg['one'].'.'], 422);
         }
         DB::table($cfg['table'])->where('id', $id)->update(['del_status' => 'Deleted']);
+        if ($list === 'menu-items') {
+            foreach (['tbl_food_menus_ingredients', 'tbl_food_menus_modifiers'] as $child) {
+                DB::table($child)->where('food_menu_id', $id)->update(['del_status' => 'Deleted']);
+            }
+            DB::table('tbl_food_menus')->where('parent_id', $id)->where('company_id', $t->company->id)->update(['del_status' => 'Deleted']);
+        }
 
         return response()->json(['ok' => true, 'message' => ucfirst($cfg['one']).' deleted.']);
     }
@@ -105,9 +117,79 @@ class QuickListController extends Controller
     {
         $q = DB::table($cfg['table'])->where('company_id', $t->company->id)->where('del_status', 'Live');
 
+        foreach ($cfg['where'] ?? [] as $col => $val) {
+            $q->where($col, $val);
+        }
+
         return $cfg['scope'] === 'outlet' ? $q->where('outlet_id', $this->outlet($t)) : $q;
     }
 
+    private function options(array $cfg, Tenant $t): array
+    {
+        $out = [];
+        foreach ($cfg['fields'] as $col => $f) {
+            if ($f[1] === 'area') {
+                $out[$col] = $this->areas($t)->all();
+            } elseif ($f[1] === 'select') {
+                [$src, $label] = $f[4];
+                $out[$col] = DB::table($src)->where('company_id', $t->company->id)->where('del_status', 'Live')->orderBy($label)->pluck($label, 'id')->all();
+            }
+        }
+
+        return $out;
+    }
+
+    /** Menu items go through the same writer as signup, so every outlet's menu and prices get them. */
+    private function insertRow(string $list, array $cfg, Tenant $t, array $row): ?int
+    {
+        if ($list === 'menu-items') {
+            $w = new \App\Services\MenuWriter($t->company->id, $t->user->id);
+            $id = $w->item((int) $row['category_id'], (string) $row['name'], (float) $row['sale_price']);
+            $w->flush();
+
+            return $id;
+        }
+        if ($list === 'ingredients') {
+            $n = DB::table('tbl_ingredients')->where('company_id', $t->company->id)->count() + 1;
+            $row += ['code' => 'ING-'.str_pad((string) $n, 3, '0', STR_PAD_LEFT)] + $this->derived($list, $row);
+        }
+
+        return DB::table($cfg['table'])->insertGetId($row);
+    }
+
+    /** Columns the old screens keep in step with the ones shown here. */
+    private function derived(string $list, array $data): array
+    {
+        $out = [];
+        if ($list === 'ingredients') {
+            if (array_key_exists('unit_id', $data)) {
+                $out['purchase_unit_id'] = $data['unit_id'];
+            }
+            if (array_key_exists('purchase_price', $data)) {
+                $out['consumption_unit_cost'] = $data['purchase_price'];
+                $out['average_consumption_per_unit'] = $data['purchase_price'];
+            }
+        }
+
+        return $out;
+    }
+
+    /** A new price applies to dine-in, and to take-away and delivery where they matched the old price. */
+    private function syncPrice(Tenant $t, object $item, float $price): void
+    {
+        $old = (float) $item->sale_price;
+        $ta = (float) $item->sale_price_take_away == $old || $item->sale_price_take_away === null ? $price : (float) $item->sale_price_take_away;
+        $dl = (float) $item->sale_price_delivery == $old || $item->sale_price_delivery === null ? $price : (float) $item->sale_price_delivery;
+        DB::table('tbl_food_menus')->where('id', $item->id)->update(['sale_price_take_away' => $ta, 'sale_price_delivery' => $dl]);
+        foreach (DB::table('tbl_outlets')->where('company_id', $t->company->id)->where('del_status', 'Live')->get(['id', 'food_menu_prices']) as $o) {
+            $prices = json_decode((string) $o->food_menu_prices, true) ?: [];
+            if (isset($prices['tmp'.$item->id])) {
+                [$p, $pt, $pd] = array_pad(explode('||', (string) $prices['tmp'.$item->id]), 3, $old);
+                $prices['tmp'.$item->id] = $price.'||'.((float) $pt == $old ? $price : $pt).'||'.((float) $pd == $old ? $price : $pd);
+                DB::table('tbl_outlets')->where('id', $o->id)->update(['food_menu_prices' => json_encode($prices)]);
+            }
+        }
+    }
     private function outlet(Tenant $t): int
     {
         return (int) ($t->outletId ?: ($t->outletIds()[0] ?? 0));
@@ -132,8 +214,18 @@ class QuickListController extends Controller
                 continue;
             }
             $v = trim((string) $r->input($col, ''));
-            if ($type === 'number') {
+            if ($type === 'number' || $type === 'money') {
                 $v = $v === '' ? ($default === '' ? '' : (string) $default) : (string) (0 + (float) $v);
+            } elseif ($type === 'select') {
+                [$src, $label2] = $cfg['fields'][$col][4];
+                $v = (int) $v;
+                if ($v && ! DB::table($src)->where('id', $v)->where('company_id', $t->company->id)->where('del_status', 'Live')->exists()) {
+                    $v = 0;
+                }
+                if (! $v && $required) {
+                    abort(response()->json(['ok' => false, 'message' => "Choose a ".strtolower($label).' first. You can add one under Menu or Stock.'], 422));
+                }
+                $v = $v ?: null;
             } elseif ($type === 'area') {
                 $v = (int) $v;
                 if ($v && ! DB::table('tbl_areas')->where('id', $v)->where('company_id', $t->company->id)->where('del_status', 'Live')->exists()) {
@@ -157,7 +249,7 @@ class QuickListController extends Controller
                     $dupe->where('id', '!=', (int) $r->route('id'));
                 }
                 if ($dupe->exists()) {
-                    abort(response()->json(['ok' => false, 'message' => "There is already a {$cfg['one']} called \"$v\"."], 422));
+                    abort(response()->json(['ok' => false, 'message' => "There is already ".(preg_match('/^[aeiou]/i', $cfg['one']) ? 'an ' : 'a ')."{$cfg['one']} called \"$v\"."], 422));
                 }
             }
             $out[$col] = $v;

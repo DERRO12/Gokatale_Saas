@@ -17,8 +17,12 @@
     row.dataset.id = data.id;
     row.querySelectorAll('[data-col]').forEach(function (cell) {
       var col = cell.dataset.col, v = data[col] == null ? '' : data[col], ed = cell.querySelector('.gk-q-edit');
-      if (ed && ed.tagName === 'SELECT') { ed.value = v; cell.querySelector('.gk-q-val').textContent = areaName(v); }
-      else { if (ed && ed.type === 'number' && v !== '') v = +v; if (ed) ed.value = v; cell.querySelector('.gk-q-val').textContent = v; }
+      if (ed && ed.tagName === 'SELECT') { ed.value = v == null ? '' : v; var o = ed.options[ed.selectedIndex]; cell.querySelector('.gk-q-val').textContent = o && o.value !== '' ? o.textContent : (ed.name === 'area' ? areaName(v) : ''); }
+      else {
+        if (ed && ed.type === 'number' && v !== '') v = +v;
+        if (ed) ed.value = v;
+        cell.querySelector('.gk-q-val').textContent = ed && ed.dataset.type === 'money' && v !== '' ? Number(v).toLocaleString() : v;
+      }
     });
   }
   function count(sec) {
@@ -32,6 +36,7 @@
     row.querySelector('[data-act="edit"]').hidden = on;
     row.querySelector('[data-act="save"]').hidden = !on; row.querySelector('[data-act="cancel"]').hidden = !on;
     var del = row.querySelector('[data-act="delete"]'); if (del) del.hidden = on;
+    if (on) row.querySelectorAll('.gk-q-edit').forEach(function (ed) { ed.dataset.was = ed.value; });
     if (on) { var f = row.querySelector('.gk-q-edit'); f.focus(); if (f.select) f.select(); }
   }
   // Areas on the tables page: keep every area picker in step.
@@ -51,6 +56,11 @@
 
   document.querySelectorAll('.gk-q').forEach(function (sec) {
     var url = sec.dataset.url, list = sec.querySelector('.gk-q-list'), tpl = sec.querySelector('.gk-q-tpl'), isArea = sec.dataset.list === 'areas';
+    var search = sec.querySelector('.gk-q-search');
+    if (search) search.addEventListener('input', function () {
+      var q = search.value.toLowerCase().trim();
+      sec.querySelectorAll('.gk-q-list .gk-q-row[data-id]').forEach(function (r) { r.hidden = q && r.textContent.toLowerCase().indexOf(q) < 0; });
+    });
     var form = sec.querySelector('.gk-q-add');
     if (form) form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -72,7 +82,7 @@
       var b = e.target.closest('[data-act]'); if (!b) return;
       var row = b.closest('.gk-q-row'), id = row.dataset.id, act = b.dataset.act;
       if (act === 'edit') editing(row, true);
-      else if (act === 'cancel') { row.querySelectorAll('[data-col]').forEach(function (cell) { var ed = cell.querySelector('.gk-q-edit'); if (ed && ed.tagName !== 'SELECT') ed.value = cell.querySelector('.gk-q-val').textContent; }); editing(row, false); }
+      else if (act === 'cancel') { row.querySelectorAll('.gk-q-edit').forEach(function (ed) { ed.value = ed.dataset.was; }); editing(row, false); }
       else if (act === 'save') {
         var data = {}; row.querySelectorAll('.gk-q-edit').forEach(function (i) { data[i.name] = i.value; });
         send('PUT', url + '/' + id, data).then(function (j) {

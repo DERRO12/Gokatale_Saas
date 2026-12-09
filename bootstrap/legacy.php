@@ -88,6 +88,7 @@ return new class
         'ingredientcategory/ingredientcategories' => 'manage/ingredient-categories', 'ingredientcategory/addeditingredientcategory' => 'manage/ingredient-categories',
         'denomination/denominations' => 'manage/cash-notes', 'denomination/addeditdenomination' => 'manage/cash-notes',
         'deliverypartner/deliverypartners' => 'manage/delivery-partners', 'deliverypartner/addeditdeliverypartner' => 'manage/delivery-partners',
+        'supplier/suppliers' => 'manage/suppliers', 'supplier/addeditsupplier' => 'manage/suppliers',
     ];
 
     /** The one-page list that replaced an old page, if any (GET only). */

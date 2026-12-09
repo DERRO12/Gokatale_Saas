@@ -2,12 +2,12 @@
   @foreach ($fields as $col => [$label, $type])
     @php $val = $row->{$col} ?? ''; @endphp
     <span class="c-{{ $col === $first ? 'main' : 'sub' }}" data-col="{{ $col }}">
-      <span class="gk-q-val">{{ $type === 'area' ? ($areaOptions[$val] ?? '') : (is_numeric($val) && $type === 'number' ? 0 + $val : $val) }}</span>
+      <span class="gk-q-val">{{ in_array($type, ['area', 'select']) ? ($options[$col][$val] ?? '') : (is_numeric($val) && in_array($type, ['number', 'money']) ? ($type === 'money' ? number_format(0 + $val) : 0 + $val) : $val) }}</span>
       @if ($can['update'])
-        @if ($type === 'area')
-          <select class="gk-q-edit" name="{{ $col }}" hidden>@foreach ($areaOptions as $aid => $aname)<option value="{{ $aid }}" @selected($aid == $val)>{{ $aname }}</option>@endforeach</select>
+        @if ($type === 'area' || $type === 'select')
+          <select class="gk-q-edit" name="{{ $col }}" hidden>@if($type === 'select' && empty($fields[$col][2]))<option value="">None</option>@endif @foreach ($options[$col] ?? [] as $aid => $aname)<option value="{{ $aid }}" @selected($aid == $val)>{{ $aname }}</option>@endforeach</select>
         @else
-          <input class="gk-q-edit" name="{{ $col }}" type="{{ $type === 'number' ? 'number' : 'text' }}" value="{{ $type === 'number' && is_numeric($val) ? 0 + $val : $val }}" maxlength="50" hidden>
+          <input class="gk-q-edit" name="{{ $col }}" type="{{ in_array($type, ['number', 'money']) ? 'number' : 'text' }}" step="any" value="{{ in_array($type, ['number', 'money']) && is_numeric($val) ? 0 + $val : $val }}" data-type="{{ $type }}" maxlength="50" hidden>
         @endif
       @endif
     </span>
