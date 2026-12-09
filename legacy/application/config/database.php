@@ -63,10 +63,11 @@ $query_builder = TRUE;
 
 $db['default'] = array(
 	'dsn'	=> '',
-	'hostname' => getenv('GK_DB_HOST') ?: '127.0.0.1',
-	'username' => getenv('GK_DB_USER') ?: 'root',
-	'password' => getenv('GK_DB_PASS') !== false ? getenv('GK_DB_PASS') : '',
-	'database' => getenv('GK_DB_NAME') ?: 'gokatale',
+	// One set of database settings for Laravel and the legacy app: DB_* from the project's .env.
+	'hostname' => getenv('DB_HOST') ?: (getenv('GK_DB_HOST') ?: '127.0.0.1'),
+	'username' => getenv('DB_USERNAME') ?: (getenv('GK_DB_USER') ?: 'root'),
+	'password' => getenv('DB_PASSWORD') !== false ? getenv('DB_PASSWORD') : (getenv('GK_DB_PASS') !== false ? getenv('GK_DB_PASS') : ''),
+	'database' => getenv('DB_DATABASE') ?: (getenv('GK_DB_NAME') ?: 'gokatale'),
 	'dbdriver' => 'mysqli',
 	'dbprefix' => '',
 	'pconnect' => FALSE,

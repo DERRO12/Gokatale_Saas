@@ -1,0 +1,62 @@
+<?php
+
+/*
+ * Gokatale is moving from Restora (CodeIgniter 3, kept in /legacy) to Laravel screen by screen.
+ *
+ * Every request enters public/index.php. Paths that Laravel already owns are listed below and go
+ * to Laravel. Everything else (the restaurant back office, the POS, the older endpoints) is handed
+ * to the CodeIgniter front controller in legacy/index.php, in a process that never loads Laravel,
+ * so the two frameworks' global helper functions cannot clash.
+ *
+ * When a module is ported, add its path here and its routes in routes/web.php or routes/api.php.
+ */
+
+return new class {
+    /** Path prefixes served by Laravel ('' = exact home page). */
+    public array $laravel = [
+        'up',
+    ];
+
+    /** Static folders that still live in legacy/ (CSS, JS, images, uploads of the back office and POS). */
+    public array $legacyStatic = [
+        'asset', 'assets', 'images', 'uploads', 'frequent_changing', 'qr_code', 'print_server', 'Twilio', 'op',
+    ];
+
+    public function ownedByLaravel(string $path): bool
+    {
+        $path = trim($path, '/');
+        foreach ($this->laravel as $prefix) {
+            if ($prefix === '' ? $path === '' : ($path === $prefix || str_starts_with($path, $prefix . '/'))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Loads DB_* and APP_URL from .env for the legacy app, which does not boot Laravel. */
+    public function loadEnv(string $base): void
+    {
+        $file = $base . '/.env';
+        if (!is_file($file)) return;
+        foreach (file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+            if ($line[0] === '#' || !str_contains($line, '=')) continue;
+            [$k, $v] = array_map('trim', explode('=', $line, 2));
+            if (!preg_match('/^(DB_|APP_URL$|APP_ENV$|GK_)/', $k) || getenv($k) !== false) continue;
+            $v = trim($v, "\"'");
+            putenv("$k=$v");
+            $_ENV[$k] = $v;
+        }
+    }
+
+    /** Runs the CodeIgniter app for this request. */
+    public function run(string $base): void
+    {
+        $this->loadEnv($base);
+        $legacy = $base . '/legacy';
+        $_SERVER['SCRIPT_NAME'] = '/index.php';
+        $_SERVER['PHP_SELF'] = '/index.php';
+        $_SERVER['SCRIPT_FILENAME'] = $legacy . '/index.php';
+        chdir($legacy);
+        require $legacy . '/index.php';
+    }
+};
