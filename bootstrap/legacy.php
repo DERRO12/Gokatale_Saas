@@ -23,6 +23,7 @@ return new class
         'signup',
         'superadmin',
         'setup',
+        'overview',
         'welcome',
         'up',
         'build',

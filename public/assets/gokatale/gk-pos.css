@@ -25,3 +25,59 @@ button.place_order_operation:not(.no-need-for-waiter) { background-color: #0b7a4
 .show_running_order.bg__red { background-color: #075c38 !important; border-color: #075c38 !important; }
 .single_item .item_name { font-weight: 600 !important; color: #13201c !important; }
 .single_item .item_price { color: #0b7a4b !important; font-weight: 600 !important; }
+
+/* ---- Modern POS layout layer ---- */
+body { background: #eef3f0 !important; font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif !important; }
+.top_header_part { background: linear-gradient(90deg, #064e3b, #0b7a4b 70%, #0d9488) !important; box-shadow: 0 2px 10px rgba(6, 78, 59, .25); }
+.top_header_part .header_menu_icon:not([class*="bg__"]), .top_header_part .icon__menu a:not([class*="bg__"]) { color: #e3f4eb !important; border-radius: 8px; transition: background .15s; }
+.top_header_part .icon__menu a:not([class*="bg__"]) i, .top_header_part .icon__menu a:not([class*="bg__"]) svg { color: #e3f4eb !important; stroke: currentColor; }
+.top_header_part .icon__menu a:not([class*="bg__"]):hover { background: rgba(255, 255, 255, .14) !important; }
+.top_header_part .pos_outlet_info { color: #fff !important; font-weight: 700; background: rgba(255, 255, 255, .12); padding: 4px 12px; border-radius: 20px; border: 0 !important; }
+.top_header_part [class*="bg__"] { border-radius: 8px !important; box-shadow: 0 1px 0 rgba(0, 0, 0, .08); }
+.top_header_part .bg__green { background-color: rgba(255, 255, 255, .16) !important; border-color: rgba(255, 255, 255, .25) !important; }
+.top_header_part .bg__grey { background-color: rgba(0, 0, 0, .18) !important; }
+
+/* Panels as rounded cards with breathing room */
+.main_left, .main_middle, .main_right { border-radius: 14px !important; box-shadow: 0 1px 3px rgba(19, 32, 28, .08) !important; border: 1px solid #e3e8e5 !important; }
+#running_order_header h3 { color: #13201c !important; font-weight: 700 !important; }
+.order_details, .scroll-wrapper.order_details { background: #f7faf8 !important; border-radius: 10px; }
+#left_side_button_holder_absolute button, #left_side_button_holder_absolute a { background: #f2f5f3 !important; border: 1px solid #e3e8e5 !important; border-radius: 8px !important; color: #075c38 !important; font-weight: 600; transition: background .15s; }
+#left_side_button_holder_absolute button:hover, #left_side_button_holder_absolute a:hover { background: #e3f4eb !important; }
+
+/* Order type tabs and cart table */
+.tablet_btn, .type_temp_div, .dine_in_button, .take_away_button, .delivery_button { border-radius: 10px !important; font-weight: 600 !important; }
+.order_table_header_row { background: #f2f5f3 !important; border-radius: 8px; color: #43524c !important; font-weight: 700 !important; text-transform: uppercase; font-size: 11px !important; letter-spacing: .04em; }
+.order_table_header_row * { color: #43524c !important; }
+.single_order { border-bottom: 1px dashed #e3e8e5 !important; }
+.order_holder:not(:has(.single_order))::after { content: "Tap an item to start the order"; display: block; text-align: center; color: #8a9893; font-size: 13px; margin-top: 60px; }
+.bottom__info .payable, #bottom_absolute .payable { background: linear-gradient(90deg, #064e3b, #0b7a4b) !important; border-radius: 12px !important; }
+.bottom__info .payable h1, .bottom__info .payable h1 *, .bottom__info .payable i, .bottom__info .payable svg { color: #fff !important; background: transparent !important; font-weight: 700 !important; }
+#cancel_button, #hold_sale, button.place_order_operation { border-radius: 10px !important; font-weight: 700 !important; min-height: 40px; box-shadow: 0 2px 6px rgba(6, 78, 59, .15); }
+
+/* Search and categories */
+#search { background: #f7faf8 !important; border: 1px solid #d5ddd9 !important; border-radius: 12px !important; padding-left: 14px !important; }
+#search:focus { border-color: #0b7a4b !important; box-shadow: 0 0 0 3px rgba(11, 122, 75, .15) !important; background: #fff !important; }
+.list-of-item li a { display: block; border-radius: 10px !important; margin: 0 4px 6px !important; padding: 9px 10px !important; color: #43524c !important; background: #f2f5f3 !important; font-weight: 600; text-align: left !important; transition: background .15s, color .15s; border: 0 !important; }
+.list-of-item li a:hover { background: #e3f4eb !important; color: #075c38 !important; }
+.list-of-item li a.gk-on { background: #0b7a4b !important; color: #fff !important; box-shadow: 0 3px 10px rgba(11, 122, 75, .3); }
+
+/* Item cards */
+.specific_category_items_holder { gap: 12px !important; }
+.single_item { border-radius: 14px !important; transition: transform .12s, box-shadow .15s; cursor: pointer; position: relative; overflow: hidden; }
+.single_item:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(6, 78, 59, .14) !important; }
+.single_item:active { transform: scale(.97); }
+.single_item:has(> img[src$="image_thumb.png"]) { border-left: 1px solid #e3e8e5 !important; background: linear-gradient(160deg, #ffffff 55%, #eef8f2) !important; min-height: 104px; }
+.single_item:has(> img[src$="image_thumb.png"])::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, #0b7a4b, #0d9488); }
+.single_item:has(> img[src$="image_thumb.png"])[data-beverage_status="yes"]::before { background: linear-gradient(90deg, #0d9488, #38bdf8); }
+.single_item .item_price { display: inline-block; margin: 6px auto 0 !important; background: #e3f4eb; padding: 2px 10px; border-radius: 20px; font-size: 13px !important; }
+.single_item > img { border-radius: 10px; object-fit: cover; }
+
+#hold_sale, button.place_order_operation, #cancel_button { white-space: nowrap; font-size: 13px !important; padding-left: 6px !important; padding-right: 6px !important; }
+.set_payment { border-radius: 10px !important; }
+.modal > .modal-content { border-radius: 16px !important; }
+/* Dialog buttons: primary green, cancel neutral */
+.sweet-alert { border-radius: 16px !important; }
+.sweet-alert button.confirm { background-color: #0b7a4b !important; box-shadow: none !important; border-radius: 10px !important; }
+.sweet-alert button.cancel { background-color: #eef2f0 !important; color: #43524c !important; border-radius: 10px !important; }
+.btn__box button:not([class*="cancel"]):not([class*="bg__"]), .sec7_inside button:not([class*="bg__"]), #finalize_order_button_old, #save_expense_modal, #add_customer, #hold_cart_info, #register_close { background-color: #0b7a4b !important; color: #fff !important; border-radius: 10px !important; }
+.btn__box button[class*="cancel"], .modal_hide, .modal_hide_register { background-color: #eef2f0 !important; color: #43524c !important; border-radius: 10px !important; }

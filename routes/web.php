@@ -31,3 +31,6 @@ Route::middleware('restaurant')->prefix('setup')->name('setup.')->controller(Set
         Route::get('import/template', 'template')->name('import.template');
     });
 });
+
+Route::get('overview', \App\Http\Controllers\Restaurant\DashboardController::class)
+    ->middleware(['restaurant', 'restaurant.can:view,1'])->name('dashboard');

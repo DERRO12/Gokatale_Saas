@@ -73,6 +73,11 @@ class Dashboard extends Cl_Controller {
             redirect('Authentication/userProfile');
         }
         //end check access function
+        // Gokatale: the live dashboard is in Laravel (/overview); ?classic=1 keeps the old one.
+        if (!$this->input->get('classic') && $_SERVER['REQUEST_METHOD'] === 'GET') {
+            redirect('overview');
+        }
+
 
         $first_day_this_month  = isset($_POST['start_date_dashboard']) && $_POST['start_date_dashboard']?$_POST['start_date_dashboard']:date('Y-m-01');
         $last_day_this_month  = isset($_POST['end_date_dashboard']) && $_POST['end_date_dashboard']?$_POST['end_date_dashboard']:date('Y-m-t');

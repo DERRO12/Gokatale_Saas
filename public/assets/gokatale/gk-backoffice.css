@@ -42,3 +42,4 @@ body.skin-blue { background: #f4f7f5; }
 .skin-blue .main-sidebar .sidebar-menu > li.active svg, .skin-blue .main-sidebar .sidebar-menu > li.active svg * { stroke: #fff !important; }
 /* The full logo has dark text: sit it on a white chip inside the green sidebar. */
 .skin-blue .main-sidebar .logo-lg img { background: #fff; border-radius: 8px; padding: 4px 8px; max-height: 38px; }
+.sweet-alert button.confirm { background-color: #0b7a4b !important; box-shadow: none !important; }

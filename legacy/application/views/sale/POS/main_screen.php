@@ -666,6 +666,7 @@ foreach ($notifications as $single_notification){
         }
     </style>
 <link rel="stylesheet" href="<?php echo base_url('assets/gokatale/gk-pos.css'); ?>">
+<script src="<?php echo base_url('assets/gokatale/gk-pos.js'); ?>"></script>
 </head>
 
 <body>
