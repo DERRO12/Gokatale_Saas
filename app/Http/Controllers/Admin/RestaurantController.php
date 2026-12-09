@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Services\Messaging\Broadcaster;
 use App\Http\Controllers\Controller;
 use App\Models\ApiToken;
 use App\Models\Company;
@@ -29,10 +30,13 @@ class RestaurantController extends Controller
                 ->orWhere('owner_email', 'like', "%$q%")->orWhere('owner_phone', 'like', "%$q%")))
             ->when($status !== '', fn ($w) => $w->where('subscription_status', $status))
             ->orderByDesc('id')
-            ->paginate(25, ['id', 'business_name', 'slug', 'owner_name', 'owner_phone', 'owner_email', 'subscription_status', 'subscription_ends_at', 'created_date', 'plan_id'])
+            ->paginate(25, ['id', 'business_name', 'slug', 'owner_name', 'owner_phone', 'owner_email', 'subscription_status', 'subscription_ends_at', 'created_date', 'plan_id', 'gk_suspend_reason'])
             ->withQueryString();
 
-        return view('admin.restaurants.index', compact('rows', 'q', 'status'));
+        $counts = Company::tenants()->selectRaw('subscription_status s, COUNT(*) n')->groupBy('s')->pluck('n', 's')->all();
+        $counts[''] = array_sum($counts);
+
+        return view('admin.restaurants.index', compact('rows', 'q', 'status', 'counts'));
     }
 
     public function show(Company $company): View
@@ -95,20 +99,80 @@ class RestaurantController extends Controller
         return back()->with('ok', "Plan changed to {$plan->plan_name}.");
     }
 
-    public function suspend(Company $company): RedirectResponse
+    public function suspend(Request $request, Company $company): RedirectResponse
     {
         $this->tenantOnly($company);
-        $this->subscriptions->suspend($company);
+        $d = $this->switchRules($request);
+        $this->subscriptions->suspend($company, $d['reason'] ?? null, $request->user()->id);
+        $this->tellOwner($company->refresh(), 'deactivated', $d);
 
-        return back()->with('ok', 'Restaurant suspended. Its users and devices are logged out.');
+        return back()->with('ok', "{$company->business_name} is deactivated. Its users and devices are logged out.");
     }
 
-    public function reactivate(Company $company): RedirectResponse
+    public function reactivate(Request $request, Company $company): RedirectResponse
     {
         $this->tenantOnly($company);
-        $this->subscriptions->reactivate($company);
+        $d = $this->switchRules($request);
+        $this->subscriptions->reactivate($company, $request->user()->id);
+        $this->tellOwner($company->refresh(), 'activated', $d);
 
-        return back()->with('ok', 'Restaurant reactivated.');
+        return back()->with('ok', "{$company->business_name} is active again.");
+    }
+
+    /** Activate or deactivate several restaurants ticked on the list at once. */
+    public function bulk(Request $request): RedirectResponse
+    {
+        $d = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:200'], 'ids.*' => ['integer'],
+            'action' => ['required', Rule::in(['activate', 'deactivate'])],
+        ] + $this->switchFields());
+        $done = 0;
+        foreach (Company::tenants()->whereIn('id', $d['ids'])->get() as $c) {
+            $was = $c->subscription_status;
+            $d['action'] === 'deactivate'
+                ? $this->subscriptions->suspend($c, $d['reason'] ?? null, $request->user()->id)
+                : $this->subscriptions->reactivate($c, $request->user()->id);
+            if ($c->refresh()->subscription_status !== $was) {
+                $done++;
+                $this->tellOwner($c, $d['action'] === 'deactivate' ? 'deactivated' : 'activated', $d);
+            }
+        }
+
+        return back()->with('ok', $done.' restaurant'.($done === 1 ? '' : 's').' '.($d['action'] === 'deactivate' ? 'deactivated' : 'activated').'.');
+    }
+
+    private function switchFields(): array
+    {
+        return ['reason' => ['nullable', 'string', 'max:255'], 'notify' => ['nullable', 'array'], 'notify.*' => [Rule::in(['email', 'sms'])]];
+    }
+
+    private function switchRules(Request $request): array
+    {
+        return $request->validate($this->switchFields());
+    }
+
+    /** Optional email or SMS to the owner saying the account was switched off or on. */
+    private function tellOwner(Company $c, string $what, array $d): void
+    {
+        $channels = $d['notify'] ?? [];
+        if (! $channels) {
+            return;
+        }
+        $body = $what === 'deactivated'
+            ? "Hello {owner}, your {business} account on Gokatale POS has been paused".(! empty($d['reason']) ? ': '.$d['reason'] : '.')." Please call {support_phone} to switch it back on."
+            : 'Hello {owner}, your {business} account on Gokatale POS is active again. You and your staff can log in now.';
+        try {
+            app(Broadcaster::class)->send([$c], $channels, $what === 'deactivated' ? 'Your account is paused' : 'Your account is active again', $body, 'account:'.$what, auth()->id());
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** Recent activate / deactivate history for the restaurant page. */
+    public static function events(Company $c): \Illuminate\Support\Collection
+    {
+        return DB::table('gk_account_events as e')->leftJoin('tbl_users as u', 'u.id', '=', 'e.admin_user_id')
+            ->where('e.company_id', $c->id)->orderByDesc('e.id')->limit(10)->get(['e.action', 'e.reason', 'e.created_at', 'u.full_name as by']);
     }
 
     public function ownerPassword(Request $request, Company $company): RedirectResponse

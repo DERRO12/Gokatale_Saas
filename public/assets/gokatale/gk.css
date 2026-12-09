@@ -263,3 +263,19 @@ body.gk { font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif
   .gk-bo-top .gk-btn-ghost { display: none; }
   .gk-bo-main h1 { font-size: 22px; }
 }
+
+/* Super admin: client accounts on / off */
+.gk-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.gk-tabs a { padding: 7px 14px; border-radius: 20px; background: #fff; border: 1px solid var(--gk-line); color: var(--gk-ink-2); text-decoration: none; font-size: 13px; font-weight: 600; }
+.gk-tabs a em { font-style: normal; background: #eef2f0; border-radius: 10px; padding: 1px 7px; margin-left: 4px; font-size: 11px; }
+.gk-tabs a.on { background: var(--gk-brand); border-color: var(--gk-brand); color: #fff; } .gk-tabs a.on em { background: rgba(255,255,255,.2); }
+.gk-bulkbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fffaf0; border: 1px solid #f2d9a3; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; position: sticky; top: 8px; z-index: 5; }
+.gk-bulkbar input[type=text] { flex: 1; min-width: 180px; height: 34px; border: 1px solid var(--gk-line); border-radius: 8px; padding: 0 10px; }
+.gk-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; margin: 4px 12px 8px 0; cursor: pointer; }
+.gk-switch { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; color: var(--gk-muted); padding: 4px; }
+.gk-switch i { width: 38px; height: 22px; border-radius: 22px; background: #cbd5d1; position: relative; transition: background .15s; }
+.gk-switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .15s; }
+.gk-switch.on i { background: var(--gk-brand); } .gk-switch.on i::after { left: 19px; } .gk-switch.on { color: var(--gk-brand); }
+.gk-row-off td { background: #fbf7f6; } .gk-row-off td b { color: var(--gk-muted); }
+.gk-acct { border-radius: 10px; padding: 10px 12px; font-size: 13px; margin: 0 0 12px; }
+.gk-acct.on { background: var(--gk-brand-soft); color: var(--gk-brand-dark); } .gk-acct.off { background: #fbe4df; color: #7c2d12; }

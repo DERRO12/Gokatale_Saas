@@ -424,4 +424,20 @@ class Gk_migrator {
             KEY idx_msg_kind (kind, company_id, created_at)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     }
+    /** Activate / deactivate clients: why and when an account was switched off, and a history. */
+    public function m20261209_11_account_status() {
+        $cols = array_column($this->db->query("SHOW COLUMNS FROM tbl_companies")->result_array(), "Field");
+        if (!in_array("gk_suspended_at", $cols)) {
+            $this->db->query("ALTER TABLE tbl_companies ADD gk_suspended_at DATETIME NULL, ADD gk_suspend_reason VARCHAR(255) NULL, ADD gk_status_before_suspend VARCHAR(20) NULL");
+        }
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_account_events (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            company_id INT NOT NULL,
+            action VARCHAR(20) NOT NULL,
+            reason VARCHAR(255) NULL,
+            admin_user_id INT NULL,
+            created_at DATETIME NOT NULL,
+            KEY idx_acc_company (company_id, created_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
 }

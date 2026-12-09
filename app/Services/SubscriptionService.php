@@ -139,16 +139,42 @@ class SubscriptionService
         $this->syncLegacyAccess($c);
     }
 
-    public function suspend(Company $c): void
+    /** Deactivates a restaurant: its users are logged out and cannot sign in until reactivated. */
+    public function suspend(Company $c, ?string $reason = null, ?int $adminId = null): void
     {
-        $c->forceFill(['subscription_status' => 'suspended', 'is_block_all_user' => 'Yes'])->save();
+        if ($c->subscription_status === 'suspended') {
+            return;
+        }
+        $c->forceFill([
+            'gk_status_before_suspend' => $c->subscription_status,
+            'subscription_status' => 'suspended', 'is_block_all_user' => 'Yes',
+            'gk_suspended_at' => now(), 'gk_suspend_reason' => $reason ? mb_substr($reason, 0, 255) : null,
+        ])->save();
         $c->tokens()->whereNull('revoked_at')->update(['revoked_at' => now()]);
         $this->syncLegacyAccess($c);
+        $this->logEvent($c, 'deactivated', $reason, $adminId);
     }
 
-    public function reactivate(Company $c): void
+    /** Activates it again, back to trial, active or expired as its dates say. */
+    public function reactivate(Company $c, ?int $adminId = null): void
     {
-        $c->forceFill(['subscription_status' => 'active', 'is_block_all_user' => 'No', 'is_active' => 1])->save();
+        if ($c->subscription_status !== 'suspended' && $c->is_block_all_user !== 'Yes' && (int) $c->is_active === 1) {
+            return;
+        }
+        $before = $c->gk_status_before_suspend === 'trial' ? 'trial' : 'active';
+        $c->forceFill([
+            'subscription_status' => $before, 'is_block_all_user' => 'No', 'is_active' => 1,
+            'gk_suspended_at' => null, 'gk_suspend_reason' => null, 'gk_status_before_suspend' => null,
+        ])->save();
         $this->syncLegacyAccess($c);
+        $this->logEvent($c, 'activated', null, $adminId);
+    }
+
+    private function logEvent(Company $c, string $action, ?string $reason, ?int $adminId): void
+    {
+        DB::table('gk_account_events')->insert([
+            'company_id' => $c->id, 'action' => $action, 'reason' => $reason ? mb_substr($reason, 0, 255) : null,
+            'admin_user_id' => $adminId, 'created_at' => now(),
+        ]);
     }
 }

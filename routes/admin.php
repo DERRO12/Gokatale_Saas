@@ -31,6 +31,7 @@ Route::middleware(['auth', 'super-admin'])->group(function () {
         Route::post('{company}/payments', 'recordPayment')->name('payments.store');
         Route::post('{company}/extend', 'extend')->name('extend');
         Route::post('{company}/plan', 'changePlan')->name('plan');
+        Route::post('bulk', 'bulk')->name('bulk');
         Route::post('{company}/suspend', 'suspend')->name('suspend');
         Route::post('{company}/reactivate', 'reactivate')->name('reactivate');
         Route::post('{company}/owner-password', 'ownerPassword')->name('owner-password');

@@ -110,11 +110,39 @@
         <input type="text" name="password" minlength="8" placeholder="New password" required><button class="gk-btn gk-btn-ghost">Set</button></form>
     </div>
     <div class="gk-card">
-      <h3 style="font-size:16px">Access</h3>
+      <h3 style="font-size:16px">Account</h3>
       @if ($state['status'] === 'suspended')
-        <form method="post" action="{{ route('admin.restaurants.reactivate', $c) }}">@csrf<button class="gk-btn gk-btn-primary gk-btn-block">Reactivate restaurant</button></form>
+        <p class="gk-acct off"><b>Deactivated</b>{{ $c->gk_suspended_at ? ' on '.\Carbon\Carbon::parse($c->gk_suspended_at)->format('j M Y, H:i') : '' }}.
+          @if ($c->gk_suspend_reason)<br>Reason: {{ $c->gk_suspend_reason }}@endif
+          <br><small>Nobody at this restaurant can log in. You can still use "Log in as owner".</small></p>
+        <form method="post" action="{{ route('admin.restaurants.reactivate', $c) }}">@csrf
+          <label class="gk-check"><input type="checkbox" name="notify[]" value="sms" checked> Tell the owner by SMS</label>
+          <label class="gk-check"><input type="checkbox" name="notify[]" value="email" checked> Tell the owner by email</label>
+          <button class="gk-btn gk-btn-primary gk-btn-block">Activate restaurant</button></form>
       @else
-        <form method="post" action="{{ route('admin.restaurants.suspend', $c) }}" onsubmit="return confirm('Suspend this restaurant? All its staff and devices will be logged out.')">@csrf<button class="gk-btn gk-btn-danger gk-btn-block">Suspend restaurant</button></form>
+        <p class="gk-acct on"><b>Active.</b> <small>Staff can log in and sell.</small></p>
+        <form method="post" action="{{ route('admin.restaurants.suspend', $c) }}" onsubmit="return confirm('Deactivate {{ addslashes($c->business_name) }}? All its staff and devices will be logged out until you activate it again.')">@csrf
+          <div class="gk-field"><label>Reason (shown to you and, if ticked, sent to the owner)</label>
+            <select name="reason" onchange="var i = this.nextElementSibling; i.disabled = this.value !== ''; i.style.display = i.disabled ? 'none' : 'block'; if (!i.disabled) i.focus()">
+              <option value="Unpaid subscription">Unpaid subscription</option>
+              <option value="Requested by the owner">Requested by the owner</option>
+              <option value="Business closed">Business closed</option>
+              <option value="Under review">Under review</option>
+              <option value="">Other…</option>
+            </select>
+            <input type="text" name="reason" maxlength="255" placeholder="Type the reason" style="display:none;margin-top:6px" disabled>
+          </div>
+          <label class="gk-check"><input type="checkbox" name="notify[]" value="sms"> Tell the owner by SMS</label>
+          <label class="gk-check"><input type="checkbox" name="notify[]" value="email"> Tell the owner by email</label>
+          <button class="gk-btn gk-btn-danger gk-btn-block">Deactivate restaurant</button></form>
+      @endif
+      @php $events = \App\Http\Controllers\Admin\RestaurantController::events($c); @endphp
+      @if ($events->isNotEmpty())
+        <h4 class="gk-help" style="margin:16px 0 6px">History</h4>
+        @foreach ($events as $e)
+          <div class="gk-muted-row"><span class="gk-badge {{ $e->action === 'activated' ? 'active' : 'suspended' }}">{{ ucfirst($e->action) }}</span>
+            {{ \Carbon\Carbon::parse($e->created_at)->format('j M Y H:i') }}{{ $e->by ? ' by '.$e->by : '' }}{{ $e->reason ? ': '.$e->reason : '' }}</div>
+        @endforeach
       @endif
     </div>
   </div>
