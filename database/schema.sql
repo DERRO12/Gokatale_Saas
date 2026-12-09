@@ -55,9 +55,12 @@ CREATE TABLE `gk_app_releases` (
   `version` varchar(30) NOT NULL,
   `version_code` int(11) NOT NULL DEFAULT 0,
   `download_url` varchar(500) NOT NULL,
+  `source` varchar(20) NOT NULL DEFAULT 'link',
   `sha256` char(64) DEFAULT NULL,
+  `file_size` bigint(20) unsigned DEFAULT NULL,
   `notes` text DEFAULT NULL,
   `is_mandatory` tinyint(1) NOT NULL DEFAULT 0,
+  `rollout_percent` tinyint(3) unsigned NOT NULL DEFAULT 100,
   `min_supported_version` varchar(30) DEFAULT NULL,
   `is_published` tinyint(1) NOT NULL DEFAULT 1,
   `created_at` datetime NOT NULL,
@@ -1104,7 +1107,9 @@ CREATE TABLE `tbl_kitchen_sales_details` (
   `discount_reason` varchar(250) DEFAULT NULL,
   `is_merge` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
-  KEY `food_menu_and_sale_id` (`food_menu_id`,`sales_id`)
+  KEY `food_menu_and_sale_id` (`food_menu_id`,`sales_id`),
+  KEY `idx_ksd_sale` (`sales_id`),
+  KEY `idx_ksd_outlet_status` (`outlet_id`,`cooking_status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1126,7 +1131,9 @@ CREATE TABLE `tbl_kitchen_sales_details_modifiers` (
   `is_merge` int(11) NOT NULL DEFAULT 0,
   `del_status` varchar(10) DEFAULT 'Live',
   PRIMARY KEY (`id`),
-  KEY `sales_id_details_id` (`sales_id`,`sales_details_id`)
+  KEY `sales_id_details_id` (`sales_id`,`sales_details_id`),
+  KEY `idx_ksdm_detail` (`sales_details_id`),
+  KEY `idx_ksdm_sale` (`sales_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1213,7 +1220,8 @@ CREATE TABLE `tbl_notifications` (
   `waiter_id` int(11) DEFAULT NULL,
   `push_status` int(11) NOT NULL DEFAULT 1,
   `outlet_id` int(11) NOT NULL,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `idx_notif_outlet` (`outlet_id`,`push_status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1446,7 +1454,8 @@ CREATE TABLE `tbl_purchase` (
   `del_status` varchar(50) DEFAULT 'Live',
   `counter_id` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
-  KEY `idx_pur_outlet_date` (`outlet_id`,`date`)
+  KEY `idx_pur_outlet_date` (`outlet_id`,`date`),
+  KEY `idx_pur_supplier` (`supplier_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1461,7 +1470,9 @@ CREATE TABLE `tbl_purchase_ingredients` (
   `outlet_id` int(11) DEFAULT NULL,
   `del_status` varchar(10) DEFAULT 'Live',
   `cost_per_unit` float NOT NULL DEFAULT 0,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `idx_pi_purchase` (`purchase_id`),
+  KEY `idx_pi_outlet_ing` (`outlet_id`,`ingredient_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1543,7 +1554,9 @@ CREATE TABLE `tbl_running_order_tables` (
   `outlet_id` int(11) NOT NULL DEFAULT 0,
   `persons` int(11) DEFAULT 0,
   `company_id` int(11) NOT NULL DEFAULT 0,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `idx_rot_outlet_sale` (`outlet_id`,`sale_no`),
+  KEY `idx_rot_table` (`table_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1767,7 +1780,8 @@ CREATE TABLE `tbl_sales_details_modifiers` (
   `customer_id` int(11) NOT NULL,
   PRIMARY KEY (`id`),
   KEY `sales_id_details_id` (`sales_id`,`sales_details_id`),
-  KEY `idx_sdm_sales` (`sales_id`)
+  KEY `idx_sdm_sales` (`sales_id`),
+  KEY `idx_sdm_detail` (`sales_details_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1777,6 +1791,7 @@ CREATE TABLE `tbl_sessions` (
   `ip_address` varchar(45) NOT NULL,
   `timestamp` int(10) unsigned NOT NULL DEFAULT 0,
   `data` blob NOT NULL,
+  PRIMARY KEY (`id`),
   KEY `ci_sessions_timestamp` (`timestamp`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -1806,7 +1821,9 @@ CREATE TABLE `tbl_supplier_payments` (
   `counter_id` int(11) NOT NULL DEFAULT 0,
   `payment_id` int(11) NOT NULL DEFAULT 0,
   `added_date_time` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `idx_sp_outlet_date` (`outlet_id`,`date`),
+  KEY `idx_sp_supplier` (`supplier_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1951,7 +1968,9 @@ CREATE TABLE `tbl_user_sessions` (
   `ip_address` longtext DEFAULT NULL,
   `user_agent` longtext DEFAULT NULL,
   `del_status` varchar(200) DEFAULT NULL,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `idx_us_user_status` (`user_id`,`status`),
+  KEY `idx_us_company_login` (`company_id`,`login_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -2000,7 +2019,8 @@ CREATE TABLE `tbl_waste_ingredients` (
   `waste_id` int(11) DEFAULT NULL,
   `outlet_id` int(11) DEFAULT NULL,
   `del_status` varchar(10) DEFAULT 'Live',
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `idx_wi_waste` (`waste_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -2017,7 +2037,8 @@ CREATE TABLE `tbl_wastes` (
   `del_status` varchar(50) DEFAULT 'Live',
   `food_menu_id` int(11) DEFAULT NULL,
   `food_menu_waste_qty` int(11) DEFAULT NULL,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `idx_waste_outlet_date` (`outlet_id`,`date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
