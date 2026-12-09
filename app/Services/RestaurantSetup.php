@@ -87,6 +87,9 @@ class RestaurantSetup
                 'description' => '', 'added_date' => now()->toDateString(), 'user_id' => $userId, 'company_id' => $companyId, 'del_status' => 'Live']);
         }
 
+        // Counter-service businesses open the POS on Take away; sit-down places on Dine in.
+        DB::table('tbl_companies')->where('id', $companyId)->update(['default_order_type' => $kit['dine_in'] ? 1 : 2]);
+
         return ['items' => $items, 'tables' => $tables, 'kitchen' => $kitchen];
     }
 
