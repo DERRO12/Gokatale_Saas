@@ -2010,3 +2010,14 @@ $lang['Enable Status']='Enable Status';
 $lang['App Key']='App Key';
 $lang['Auth Key']='Auth Key';
 $lang['Enable WhatsApp Invoice']='Enable WhatsApp Invoice';
+// Gokatale: lines the screens ask for but the original file never had
+foreach ([
+    'error' => 'Error', 'modified' => 'Modified', 'customer_address_msg' => 'Please enter the customer address',
+    'mg-2' => '', 'search' => 'Search', 'from' => 'From', 'clear' => 'Clear', 'role_id' => 'Role', 'action' => 'Action',
+    'WhatsApp Number' => 'WhatsApp number', 'Auth Token' => 'Auth token', 'Account SID' => 'Account SID',
+] as $gk_k => $gk_v) {
+    if (!isset($lang[$gk_k])) { $lang[$gk_k] = $gk_v; }
+}
+foreach (['waste_quantity' => 'Waste quantity', 'unit_type' => 'Unit type', 'subject' => 'Subject', 'reference_no' => 'Reference no', 'double_unit' => 'Two units (buy and use)', 'consumption_cost' => 'Cost per use unit', 'bar_item_field_required' => 'Please fill in the bar item'] as $gk_k => $gk_v) {
+    if (!isset($lang[$gk_k])) { $lang[$gk_k] = $gk_v; }
+}

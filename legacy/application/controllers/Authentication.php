@@ -1307,7 +1307,7 @@ class Authentication extends Cl_Controller {
         $this->session->unset_userdata('go_online_status');
         $this->session->unset_userdata('is_front_signup');
         $this->session->unset_userdata('online_selected_company');  
-        redirect($_SERVER["HTTP_REFERER"]);
+        redirect($_SERVER["HTTP_REFERER"] ?? base_url("Authentication/userProfile"));
     }
     public function backtomainpage(){
         $this->session->unset_userdata('customer_id');
@@ -1597,7 +1597,7 @@ class Authentication extends Cl_Controller {
     $this->session->set_userdata('language', $language);
     $this->db->WHERE('id',$id);
     $this->db->update('tbl_users',$data);
-    redirect($_SERVER["HTTP_REFERER"]);
+    redirect($_SERVER["HTTP_REFERER"] ?? base_url("Authentication/userProfile"));
    }
 
     /**
@@ -1641,7 +1641,7 @@ class Authentication extends Cl_Controller {
   public function setOutlet($outlet_id,$company_id){
     $this->session->set_userdata('outlet_id', $outlet_id);
     $this->session->set_userdata('company_id', $company_id);
-      redirect($_SERVER["HTTP_REFERER"]);
+      redirect($_SERVER["HTTP_REFERER"] ?? base_url("Authentication/userProfile"));
    }
     /**
      * sorting main menu

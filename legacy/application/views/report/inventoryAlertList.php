@@ -76,7 +76,6 @@
     </div>
  
 </section>
-<script src="<?php echo base_url(); ?>frequent_changing/js/inventory_alert.js"></script>
 <!-- DataTables -->
 <script src="<?php echo base_url(); ?>assets/datatable_custom/jquery-3.3.1.js"></script>
 <script src="<?php echo base_url(); ?>frequent_changing/js/dataTable/jquery.dataTables.min.js"></script>

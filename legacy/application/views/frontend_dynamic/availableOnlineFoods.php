@@ -276,7 +276,7 @@
                 <div class="modal-body">
                     <div class="row">
                         <div class="col-md-12"
-                            style="background-color: <?php echo escape_output($base_color)?>;text-align: center;padding: 10px;">
+                            style="background-color: <?php echo escape_output($base_color ?? "#0b7a4b")?>;text-align: center;padding: 10px;">
                             <img class="img-fluid" src="" id="show_id">
                         </div>
                     </div>

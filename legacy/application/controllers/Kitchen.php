@@ -658,7 +658,7 @@ class Kitchen extends Cl_Controller {
 
         $categories = $this->Common_model->getKitchenCategoriesByAjax($id);
         $html = '';
-        foreach ($categories as $key=>$value){
+        foreach (($categories ?: []) as $key=>$value){
             $is_checked = $this->Common_model->checkForExistUpdate($value->id,$outlet_id);
             $checked = '';
             if($is_checked){

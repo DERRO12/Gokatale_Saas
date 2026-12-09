@@ -48,6 +48,12 @@
     <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
     <!-- jQuery 3.7 -->
     <script src="<?php echo base_url(); ?>assets/bower_components/jquery/dist/jquery.min.js"></script>
+    <?php /* Gokatale: plugins some screens call but the layout never loaded (stopped their scripts) */ ?>
+    <link rel="stylesheet" href="<?php echo base_url(); ?>assets/plugins/iCheck/minimal/blue.css">
+    <link rel="stylesheet" href="<?php echo base_url(); ?>assets/bower_components/datetimepicker/css/bootstrap-datetimepicker.css">
+    <script src="<?php echo base_url(); ?>assets/plugins/iCheck/icheck.min.js"></script>
+    <script src="<?php echo base_url(); ?>assets/bower_components/datetimepicker/js/moment.min.js"></script>
+    <script src="<?php echo base_url(); ?>assets/bower_components/datetimepicker/js/bootstrap-datetimepicker.min.js"></script>
     <link rel="stylesheet" href="<?php echo base_url(); ?>frequent_changing/newDesign/lib/currency-flags/dist/currency-flags.css">
     <link rel="stylesheet" href="<?php echo base_url(); ?>frequent_changing/css/custom_css.css">
     <!-- Sweet alert -->

@@ -142,7 +142,7 @@
                             <div class="form-group">
                                 <select class="form-control select2 ir_w_100" name="food_id" id="food_id">
                                     <option value=""><?php echo lang('food_menu'); ?></option>
-                                    <?php foreach ($foodMenus as $value) {
+                                    <?php foreach (($foodMenus ?: []) as $value) {
                                     if($value->is_variation!=1){
                                         $p_name = '';
                                         if($value->parent_id!='0'){

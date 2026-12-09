@@ -1697,7 +1697,7 @@ class Frontend extends Cl_Controller {
             $selected_modules =  explode(',',$data['outlet_information']->available_online_foods);
             foreach ($selected_modules as $value) {
                 $id_arr = explode("_",$value);
-                $selected_modules_arr[$id_arr[1]] = $value;
+                if (isset($id_arr[1])) { $selected_modules_arr[$id_arr[1]] = $value; }
             }
 
         $data['selected_modules_arr'] = $selected_modules_arr;

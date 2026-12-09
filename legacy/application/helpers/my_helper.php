@@ -2979,7 +2979,7 @@
         $CI = & get_instance();
         $expense_item_information = $CI->db->query("SELECT * FROM tbl_vats where `id`='$id'")->row();
 
-        return $expense_item_information->name;
+        return ($expense_item_information ? $expense_item_information->name : '');
     }
     /**
      * expense Item Name
@@ -2990,7 +2990,7 @@
     function expenseItemName($id) {
         $CI = & get_instance();
         $expense_item_information = $CI->db->query("SELECT * FROM tbl_expense_items where `id`='$id'")->row();
-        return $expense_item_information->name;
+        return ($expense_item_information ? $expense_item_information->name : '');
     }
     /**
      * employee Name
@@ -3016,7 +3016,7 @@
     function categoryName($category_id) {
         $CI = & get_instance();
         $category_information = $CI->db->query("SELECT * FROM tbl_ingredient_categories where `id`='$category_id'")->row();
-        return $category_information->category_name;
+        return ($category_information ? $category_information->category_name : '');
     }
     /**
      * food Menu Category Name
@@ -3027,7 +3027,7 @@
     function foodMenucategoryName($category_id) {
         $CI = & get_instance();
         $category_information = $CI->db->query("SELECT * FROM tbl_food_menu_categories where `id`='$category_id'")->row();
-        return $category_information->category_name;
+        return ($category_information ? $category_information->category_name : '');
     }
     /**
      * food Menu Name
@@ -3038,7 +3038,7 @@
     function foodMenuName($id) {
         $CI = & get_instance();
         $food_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='$id'")->row();
-        return $food_information->name;
+        return ($food_information ? $food_information->name : '');
     }
     function foodMenuRow($id) {
         $CI = & get_instance();
@@ -3556,7 +3556,7 @@
     function getIngredientCodeById($id) {
         $CI = & get_instance();
         $ig_information = $CI->db->query("SELECT * FROM tbl_ingredients where `id`='$id'")->row();
-        return $ig_information->code;
+        return ($ig_information ? $ig_information->code : '');
     }
     /**
      * get Ingredient Code By Id
@@ -3567,7 +3567,7 @@
     function getFoodMenuCodeById($id) {
         $CI = & get_instance();
         $ig_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='$id'")->row();
-        return $ig_information->code;
+        return ($ig_information ? $ig_information->code : '');
     }
     /**
      * get Ingredient Code By Id
@@ -3641,7 +3641,7 @@
     function getFoodMenuCateCodeById($id) {
         $CI = & get_instance();
         $ig_information = $CI->db->query("SELECT * FROM tbl_food_menu_categories where `id`='$id'")->row();
-        return $ig_information->category_name;
+        return ($ig_information ? $ig_information->category_name : '');
     }
 
     function countFoodMenuCategory($id){
@@ -3660,7 +3660,7 @@
             
             $modified_string = implode(',', $filtered_parts);
         $ig_information = $CI->db->query("SELECT COUNT(*) AS total FROM tbl_food_menus where FIND_IN_SET(`id`, '$modified_string') AND  `category_id`='$id' AND `del_status` = 'Live'")->row();
-        return $ig_information->total;
+        return ($ig_information ? $ig_information->total : '');
         }else{
             return false;
         }
@@ -3703,7 +3703,7 @@
     function getTotalOrders($customerId) {
         $CI = & get_instance();
         $ig_information = $CI->db->query("SELECT COUNT(*) as total FROM tbl_kitchen_sales where `customer_id`='$customerId' AND del_status='Live'")->row();
-        return $ig_information->total;
+        return ($ig_information ? $ig_information->total : '');
     }
 
     /**
@@ -3750,7 +3750,7 @@
     function getSupplierNameById($id) {
         $CI = & get_instance();
         $supplier_information = $CI->db->query("SELECT * FROM tbl_suppliers where `id`='$id'")->row();
-        return $supplier_information->name;
+        return ($supplier_information ? $supplier_information->name : '');
     }
     /**
      * get Supplier Name By Id
@@ -3843,7 +3843,7 @@
             return $purchase_info->unit_price;
         } else {
             $ig_information = $CI->db->query("SELECT * FROM tbl_ingredients where `id`='$ingredient_id'")->row();
-            return $ig_information->purchase_price;
+            return ($ig_information ? $ig_information->purchase_price : '');
         }
     }
     /**
@@ -3857,7 +3857,7 @@
         $ingredient_count = $CI->db->query("SELECT COUNT(*) AS ingredient_count
             FROM tbl_waste_ingredients
             WHERE waste_id = $id")->row();
-        return $ingredient_count->ingredient_count;
+        return ($ingredient_count ? $ingredient_count->ingredient_count : '');
     }
     /**
      * ingredient Count Consumption
@@ -3870,7 +3870,7 @@
         $ingredient_count = $CI->db->query("SELECT COUNT(*) AS ingredient_count
             FROM tbl_inventory_adjustment_ingredients
             WHERE inventory_adjustment_id = $id")->row();
-        return $ingredient_count->ingredient_count;
+        return ($ingredient_count ? $ingredient_count->ingredient_count : '');
     }
     /**
      * company Information
@@ -3939,7 +3939,7 @@
     function getCustomerDueReceive($customer_id){
         $CI = & get_instance();
         $information = $CI->db->query("SELECT sum(amount) as amount FROM tbl_customer_due_receives where `customer_id`='$customer_id' and del_status='Live'")->row();
-        return $information->amount;
+        return ($information ? $information->amount : '');
     }
     /**
      * getSupplierDuePayment
@@ -3960,7 +3960,7 @@
     function getSupplierDuePayment($supplier_id){
         $CI = & get_instance();
         $information = $CI->db->query("SELECT sum(amount) as amount FROM tbl_supplier_payments where `supplier_id`='$supplier_id' and del_status='Live'")->row();
-        return $information->amount;
+        return ($information ? $information->amount : '');
     }
 
     function checkAvailableLang($lang){

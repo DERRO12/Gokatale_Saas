@@ -70,7 +70,7 @@
                     <div class="col-sm-12 mb-2 col-md-3">
                         <div class="form-group">
                             <label><?php echo lang('SMTPHost'); ?></label>
-                            <input type="text" name="host_name" placeholder="<?php echo lang('SMTPHost'); ?>"  value="<?php echo isset($smtEmail) && $smtEmail->host_name?$smtEmail->host_name:set_value('host_name')?>" id="host_name" class="form-control">
+                            <input type="text" name="host_name" placeholder="<?php echo lang('SMTPHost'); ?>"  value="<?php echo !empty($smtEmail->host_name)?$smtEmail->host_name:set_value('host_name')?>" id="host_name" class="form-control">
                         </div>
                         <?php if (form_error('host_name')) { ?>
                             <div class="callout callout-danger my-2">
@@ -82,7 +82,7 @@
                     <div class="col-sm-12 mb-2 col-md-3">
                         <div class="form-group">
                             <label><?php echo lang('PortAddress'); ?></label>
-                            <input type="text" name="port_address" value="<?php echo isset($smtEmail) && $smtEmail->port_address?$smtEmail->port_address:set_value('port_address')?>"  placeholder="<?php echo lang('PortAddress'); ?>" id="port_address" class="form-control">
+                            <input type="text" name="port_address" value="<?php echo !empty($smtEmail->port_address)?$smtEmail->port_address:set_value('port_address')?>"  placeholder="<?php echo lang('PortAddress'); ?>" id="port_address" class="form-control">
                         </div>
                         <?php if (form_error('port_address')) { ?>
                             <div class="callout callout-danger my-2">
@@ -94,7 +94,7 @@
                     <div class="col-sm-12 mb-2 col-md-3">
                         <div class="form-group">
                             <label><?php echo lang('Username'); ?></label>
-                            <input type="text" name="user_name" value="<?php echo isset($smtEmail) && $smtEmail->user_name?$smtEmail->user_name:set_value('user_name')?>" placeholder="<?php echo lang('Username'); ?>" id="user_name" class="form-control">
+                            <input type="text" name="user_name" value="<?php echo !empty($smtEmail->user_name)?$smtEmail->user_name:set_value('user_name')?>" placeholder="<?php echo lang('Username'); ?>" id="user_name" class="form-control">
                         </div>
                         <?php if (form_error('user_name')) { ?>
                             <div class="callout callout-danger my-2">
@@ -105,7 +105,7 @@
                     <div class="col-sm-12 mb-2 col-md-3">
                         <div class="form-group">
                             <label><?php echo lang('Password'); ?></label>
-                            <input type="text" name="password" value="<?php echo isset($smtEmail) && $smtEmail->password?$smtEmail->password:set_value('password')?>" placeholder="<?php echo lang('Password'); ?>" id="password" class="form-control">
+                            <input type="text" name="password" value="<?php echo !empty($smtEmail->password)?$smtEmail->password:set_value('password')?>" placeholder="<?php echo lang('Password'); ?>" id="password" class="form-control">
                         </div>
                         <?php if (form_error('password')) { ?>
                             <div class="callout callout-danger my-2">

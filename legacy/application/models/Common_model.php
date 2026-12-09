@@ -1472,7 +1472,7 @@ class Common_model extends CI_Model {
      */
     public function getKitchenCategoriesByAjax($id='') {
         $company_id = $this->session->userdata('company_id');
-
+        $result = [];
         $outlet_id = '';
         if(isLMni()):
             $outlet_id = isset($_POST['outlet_id']) && $_POST['outlet_id']?$_POST['outlet_id']:'';
