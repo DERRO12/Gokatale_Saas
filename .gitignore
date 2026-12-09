@@ -9,3 +9,4 @@
 *.sql.gz
 .DS_Store
 /.claude/
+!/uploads/*/.htaccess

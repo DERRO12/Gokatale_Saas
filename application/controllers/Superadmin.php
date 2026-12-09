@@ -258,25 +258,86 @@ class Superadmin extends Cl_Controller {
         if ($this->input->method() === 'post') {
             if ($del = (int) $this->input->post('unpublish')) {
                 $this->db->where('id', $del)->update('gk_app_releases', array('is_published' => 0));
-                $this->back('Release unpublished.', true, 'superadmin/releases');
+                $this->back('Release unpublished. Apps stop offering it on their next check.', true, 'superadmin/releases');
             }
-            $version = trim((string) $this->input->post('version', true));
-            $url = trim((string) $this->input->post('download_url', true));
-            if (!preg_match('/^\d+(\.\d+){0,3}$/', $version) || !filter_var($url, FILTER_VALIDATE_URL)) {
-                $this->back('Enter a version like 2.9.0 and a full download link.', false, 'superadmin/releases');
+            if ($rid = (int) $this->input->post('rollout_id')) {
+                $pct = max(1, min(100, (int) $this->input->post('rollout_percent')));
+                $this->db->where('id', $rid)->update('gk_app_releases', array('rollout_percent' => $pct, 'is_published' => 1));
+                $this->back("Rollout set to $pct%.", true, 'superadmin/releases');
             }
             $platform = in_array($this->input->post('platform'), array('windows', 'android', 'ios'), true) ? $this->input->post('platform') : 'windows';
+            $channel = $this->input->post('channel') === 'beta' ? 'beta' : 'stable';
+            $version = trim((string) $this->input->post('version', true));
+            $url = trim((string) $this->input->post('download_url', true));
+            $sha = strtolower(preg_replace('/[^a-f0-9]/i', '', (string) $this->input->post('sha256')));
+            $size = null;
+            $source = 'link';
+            $notes = (string) $this->input->post('notes', true);
+
+            if ($this->input->post('from_github')) {
+                // Read the newest GitHub release of the desktop app and take its Setup .exe.
+                $repo = preg_replace('/[^A-Za-z0-9_.\/-]/', '', (string) $this->input->post('github_repo')) ?: gk_setting('desktop_github_repo', 'DERRO12/rojey-desktop');
+                gk_save_setting('desktop_github_repo', $repo);
+                $rel = $this->github_latest($repo);
+                if (!$rel) $this->back('Could not read the latest release of ' . $repo . ' from GitHub.', false, 'superadmin/releases');
+                $asset = null;
+                foreach ((array) $rel['assets'] as $a) {
+                    if (preg_match('/Setup.*\.exe$/i', $a['name'])) { $asset = $a; break; }
+                }
+                if (!$asset) $this->back('That GitHub release has no Setup .exe file.', false, 'superadmin/releases');
+                $platform = 'windows';
+                $version = ltrim((string) $rel['tag_name'], 'vV');
+                $url = $asset['browser_download_url'];
+                $size = (int) $asset['size'];
+                if (preg_match('/sha256:([a-f0-9]{64})/i', (string) ($asset['digest'] ?? ''), $m)) $sha = strtolower($m[1]);
+                $notes = $notes !== '' ? $notes : mb_substr((string) $rel['body'], 0, 4000);
+                $source = 'github';
+            } elseif (!empty($_FILES['package']['name'])) {
+                // Upload the installer itself; it is served from this server.
+                $f = $_FILES['package'];
+                $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
+                if ($f['error'] !== UPLOAD_ERR_OK) $this->back('Upload failed (error ' . (int) $f['error'] . '). The file may be bigger than the server allows.', false, 'superadmin/releases');
+                if (!in_array($ext, array('exe', 'msi', 'apk', 'aab', 'zip'), true)) $this->back('Upload an .exe, .msi, .apk, .aab or .zip file.', false, 'superadmin/releases');
+                if (!preg_match('/^\d+(\.\d+){0,3}$/', $version)) $this->back('Enter the version, like 2.9.0.', false, 'superadmin/releases');
+                $dir = FCPATH . 'uploads/releases/';
+                if (!is_dir($dir)) mkdir($dir, 0755, true);
+                $name = $platform . '-' . $version . '-' . substr(bin2hex(random_bytes(4)), 0, 8) . '.' . $ext;
+                if (!move_uploaded_file($f['tmp_name'], $dir . $name)) $this->back('Could not save the file.', false, 'superadmin/releases');
+                $sha = hash_file('sha256', $dir . $name);
+                $size = filesize($dir . $name);
+                $url = base_url('uploads/releases/' . $name);
+                $source = 'upload';
+            }
+
+            if (!preg_match('/^\d+(\.\d+){0,3}$/', $version) || !filter_var($url, FILTER_VALIDATE_URL)) {
+                $this->back('Enter a version like 2.9.0 and a download link, or upload the file.', false, 'superadmin/releases');
+            }
             $parts = array_pad(array_map('intval', explode('.', $version)), 4, 0);
             $code = $parts[0] * 1000000 + $parts[1] * 10000 + $parts[2] * 100 + $parts[3];
-            $this->db->query("INSERT INTO gk_app_releases (platform, channel, version, version_code, download_url, sha256, notes, is_mandatory, min_supported_version, is_published, created_at)
-                VALUES (?,?,?,?,?,?,?,?,?,1,NOW()) ON DUPLICATE KEY UPDATE download_url=VALUES(download_url), sha256=VALUES(sha256), notes=VALUES(notes),
-                is_mandatory=VALUES(is_mandatory), min_supported_version=VALUES(min_supported_version), is_published=1",
-                array($platform, 'stable', $version, $code, $url, preg_replace('/[^a-f0-9]/i', '', (string) $this->input->post('sha256')) ?: null,
-                    (string) $this->input->post('notes', true), $this->input->post('is_mandatory') ? 1 : 0, trim((string) $this->input->post('min_supported_version', true)) ?: null));
-            $this->back("Release $version published for $platform.", true, 'superadmin/releases');
+            $rollout = max(1, min(100, (int) ($this->input->post('rollout_percent') ?: 100)));
+            $this->db->query("INSERT INTO gk_app_releases (platform, channel, version, version_code, download_url, source, sha256, file_size, notes, is_mandatory, rollout_percent, min_supported_version, is_published, created_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,1,NOW()) ON DUPLICATE KEY UPDATE download_url=VALUES(download_url), source=VALUES(source), sha256=VALUES(sha256), file_size=VALUES(file_size),
+                notes=VALUES(notes), is_mandatory=VALUES(is_mandatory), rollout_percent=VALUES(rollout_percent), min_supported_version=VALUES(min_supported_version), is_published=1",
+                array($platform, $channel, $version, $code, $url, $source, strlen($sha) === 64 ? $sha : null, $size,
+                    $notes, $this->input->post('is_mandatory') ? 1 : 0, $rollout, trim((string) $this->input->post('min_supported_version', true)) ?: null));
+            $this->back("Version $version published for " . ucfirst($platform) . ($channel === 'beta' ? ' (beta)' : '') . ". Apps pick it up on their next check.", true, 'superadmin/releases');
         }
         $rows = $this->db->order_by('platform')->order_by('version_code', 'DESC')->get('gk_app_releases')->result();
-        $this->render('releases', array('title' => 'App releases', 'active' => 'releases', 'rows' => $rows));
+        $this->render('releases', array('title' => 'App releases', 'active' => 'releases', 'rows' => $rows,
+            'github_repo' => gk_setting('desktop_github_repo', 'DERRO12/rojey-desktop'),
+            'upload_limit' => ini_get('upload_max_filesize')));
+    }
+
+    private function github_latest($repo) {
+        $ch = curl_init('https://api.github.com/repos/' . $repo . '/releases/latest');
+        $headers = array('User-Agent: GokatalePOS', 'Accept: application/vnd.github+json');
+        if ($tok = getenv('GK_GITHUB_TOKEN')) $headers[] = 'Authorization: Bearer ' . $tok;
+        curl_setopt_array($ch, array(CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_HTTPHEADER => $headers));
+        $body = curl_exec($ch);
+        $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        $j = $code === 200 ? json_decode($body, true) : null;
+        return is_array($j) && !empty($j['tag_name']) ? $j : null;
     }
 
     /* ------------------------------------------------------------- announcements */

@@ -187,16 +187,33 @@ class Api_v1 extends Cl_Controller {
             'currency' => gk_setting('currency', 'UGX'), 'server_time' => date('c')));
     }
 
+    /**
+     * Update check for the Windows till and the mobile apps (no login needed).
+     * ?platform=windows|android|ios&version=2.7.0&device_id=...&channel=stable|beta
+     * Staged rollout: each device falls in a fixed bucket 0-99 per version, and gets the version
+     * when its bucket is below the release's rollout percent. Beta devices also see stable releases.
+     */
     private function app_update() {
         $platform = in_array($this->in('platform'), array('windows', 'android', 'ios'), true) ? $this->in('platform') : 'windows';
-        $current = (string) $this->in('version', '0');
-        $r = $this->db->where('platform', $platform)->where('channel', 'stable')->where('is_published', 1)
-            ->order_by('version_code', 'DESC')->limit(1)->get('gk_app_releases')->row();
-        if (!$r) return $this->json(array('ok' => true, 'update_available' => false));
-        $available = version_compare($r->version, $current, '>');
-        $forced = $available && ($r->is_mandatory || ($r->min_supported_version && version_compare($current, $r->min_supported_version, '<')));
-        $this->json(array('ok' => true, 'update_available' => $available, 'mandatory' => (bool) $forced,
-            'latest' => array('version' => $r->version, 'download_url' => $r->download_url, 'sha256' => $r->sha256, 'notes' => $r->notes, 'published_at' => $r->created_at)));
+        $current = preg_replace('/[^0-9.]/', '', (string) $this->in('version', '0')) ?: '0';
+        $device = substr((string) $this->in('device_id', $this->input->ip_address()), 0, 100);
+        $channels = $this->in('channel') === 'beta' ? array('stable', 'beta') : array('stable');
+        $rows = $this->db->where('platform', $platform)->where_in('channel', $channels)->where('is_published', 1)
+            ->order_by('version_code', 'DESC')->limit(10)->get('gk_app_releases')->result();
+        $pick = null;
+        foreach ($rows as $r) {
+            if ((int) $r->rollout_percent >= 100 || (crc32($device . '|' . $r->version) % 100) < (int) $r->rollout_percent) { $pick = $r; break; }
+        }
+        // Too old to keep running? Judge by the newest release, even one this device isn't in the rollout for yet.
+        $min = null;
+        foreach ($rows as $r) if ($r->min_supported_version) { $min = $r->min_supported_version; break; }
+        if (!$pick) return $this->json(array('ok' => true, 'update_available' => false, 'current' => $current));
+        $available = version_compare($pick->version, $current, '>');
+        $forced = $available && ($pick->is_mandatory || ($min && version_compare($current, $min, '<')));
+        $this->json(array('ok' => true, 'update_available' => $available, 'mandatory' => (bool) $forced, 'current' => $current,
+            'latest' => array('version' => $pick->version, 'channel' => $pick->channel, 'download_url' => $pick->download_url,
+                'sha256' => $pick->sha256, 'size' => $pick->file_size ? (int) $pick->file_size : null,
+                'notes' => $pick->notes, 'published_at' => $pick->created_at)));
     }
 
     private function announcements() {

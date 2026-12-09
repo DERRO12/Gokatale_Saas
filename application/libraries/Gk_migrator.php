@@ -343,4 +343,11 @@ class Gk_migrator {
         $this->addIndex('tbl_attendance', 'idx_att_company_date', array('company_id', 'date'));
         $this->addIndex('tbl_register', 'idx_reg_outlet_user', array('outlet_id', 'user_id'));
     }
+
+    /** App auto-update: file size, staged rollout and beta channel. */
+    public function m20261209_6_release_rollout() {
+        $this->addColumn('gk_app_releases', 'file_size', 'BIGINT UNSIGNED NULL AFTER sha256');
+        $this->addColumn('gk_app_releases', 'rollout_percent', 'TINYINT UNSIGNED NOT NULL DEFAULT 100 AFTER is_mandatory');
+        $this->addColumn('gk_app_releases', 'source', "VARCHAR(20) NOT NULL DEFAULT 'link' AFTER download_url");
+    }
 }

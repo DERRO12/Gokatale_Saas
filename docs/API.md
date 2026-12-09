@@ -105,13 +105,30 @@ Read the conversation, or reply with `{ "message": "..." }`.
 ### GET /announcements
 Active notices from the platform (maintenance, new features).
 
-### GET /app/update?platform=windows|android|ios&version=2.8.0  (no token needed)
+### GET /app/update?platform=windows|android|ios&version=2.8.0&device_id=...&channel=stable|beta  (no token needed)
 ```json
-{ "ok": true, "update_available": true, "mandatory": false,
-  "latest": { "version": "2.9.0", "download_url": "https://...", "sha256": "...", "notes": "..." } }
+{ "ok": true, "update_available": true, "mandatory": false, "current": "2.8.0",
+  "latest": { "version": "2.9.0", "channel": "stable", "download_url": "https://...",
+              "sha256": "...", "size": 99640775, "notes": "...", "published_at": "..." } }
 ```
-`mandatory` is true when the release is marked as forced, or the app is older than the
-release's minimum supported version.
+- `mandatory` is true when the release is marked as forced, or the app is older than the newest
+  release's "oldest version still allowed".
+- `device_id` should be a stable id per device. It places the device in a fixed bucket for
+  staged rollouts (a release at 20% reaches about one device in five). Without it the IP is used.
+- `channel=beta` also offers beta releases; the default is stable only.
+
+Releases are published by the super admin under **App releases**: upload the file (its size and
+SHA-256 are measured), paste a link, or import the newest Setup .exe from the desktop GitHub repo.
+
+**How each app should update**
+- **Windows till:** checks every 10 minutes, downloads in the background, verifies size and
+  SHA-256, then installs silently when the till is idle and reopens signed in. If the server has
+  no release (or no `/api/v1`), it falls back to the GitHub releases of the desktop repo.
+- **Android (sideloaded APK):** check on start and every few hours; download `download_url`,
+  verify `sha256`, then open the APK with the package installer (needs the
+  `REQUEST_INSTALL_PACKAGES` permission). Show a blocking screen when `mandatory` is true.
+- **Android and iOS from the stores:** publish the store link as `download_url`; the app opens it.
+  On Android, Google Play In-App Updates can be used instead (immediate flow when `mandatory`).
 
 ### GET /app/config  (no token needed)
 Platform name, support WhatsApp, phone and email, currency and server time.
