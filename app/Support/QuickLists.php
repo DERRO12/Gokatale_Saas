@@ -15,6 +15,18 @@ class QuickLists
     public static function all(): array
     {
         return [
+            'expenses' => [
+                'title' => 'Expenses', 'one' => 'expense', 'table' => 'tbl_expenses', 'module' => 142, 'scope' => 'outlet', 'company_col' => false, 'unique' => false,
+                'fields' => [
+                    'date' => ['Date', 'date', true, 'today'],
+                    'category_id' => ['Type', 'select', true, null, ['tbl_expense_items', 'name']],
+                    'amount' => ['Amount', 'money', true, ''],
+                    'payment_id' => ['Paid with', 'select', true, null, ['tbl_payment_methods', 'name', 'id']],
+                    'note' => ['Note', 'text', false, ''],
+                ],
+                'insert' => ['employee_id' => 0], 'user' => true, 'counter' => true, 'order' => ['date', 'desc'], 'limit' => 300, 'search' => true,
+                'help' => 'Money spent today and recently. Add expense types like Rent, Gas or Transport first.',
+            ],
             'menu-items' => [
                 'title' => 'Menu items', 'one' => 'item', 'table' => 'tbl_food_menus', 'module' => 234, 'scope' => 'company', 'where' => ['parent_id' => 0],
                 'fields' => [
@@ -124,6 +136,17 @@ class QuickLists
         ];
     }
 
+    /** The tabs of the quick edit page, grouped. */
+    public static function hub(): array
+    {
+        return [
+            'Menu' => ['menu-items', 'menu-categories'],
+            'Floor' => ['tables', 'tills'],
+            'People' => ['customers', 'suppliers'],
+            'Stock' => ['ingredients', 'ingredient-categories', 'units'],
+            'Money' => ['expenses', 'expense-types', 'payment-methods', 'cash-notes', 'delivery-partners'],
+        ];
+    }
     public static function get(string $key): ?array
     {
         return self::all()[$key] ?? null;

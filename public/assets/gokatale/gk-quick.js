@@ -54,7 +54,8 @@
     });
   }
 
-  document.querySelectorAll('.gk-q').forEach(function (sec) {
+  function init(root) { root.querySelectorAll('.gk-q:not([data-ready])').forEach(function (sec) {
+    sec.dataset.ready = 1;
     var url = sec.dataset.url, list = sec.querySelector('.gk-q-list'), tpl = sec.querySelector('.gk-q-tpl'), isArea = sec.dataset.list === 'areas';
     var search = sec.querySelector('.gk-q-search');
     if (search) search.addEventListener('input', function () {
@@ -108,5 +109,7 @@
     list.addEventListener('dblclick', function (e) {
       var row = e.target.closest('.gk-q-row[data-id]'); if (row && !row.classList.contains('editing') && row.querySelector('[data-act="edit"]')) editing(row, true);
     });
-  });
+  }); }
+  window.gkQuickInit = init;
+  init(document);
 })();

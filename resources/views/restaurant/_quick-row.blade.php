@@ -7,7 +7,7 @@
         @if ($type === 'area' || $type === 'select')
           <select class="gk-q-edit" name="{{ $col }}" hidden>@if($type === 'select' && empty($fields[$col][2]))<option value="">None</option>@endif @foreach ($options[$col] ?? [] as $aid => $aname)<option value="{{ $aid }}" @selected($aid == $val)>{{ $aname }}</option>@endforeach</select>
         @else
-          <input class="gk-q-edit" name="{{ $col }}" type="{{ in_array($type, ['number', 'money']) ? 'number' : 'text' }}" step="any" value="{{ in_array($type, ['number', 'money']) && is_numeric($val) ? 0 + $val : $val }}" data-type="{{ $type }}" maxlength="50" hidden>
+          <input class="gk-q-edit" name="{{ $col }}" type="{{ in_array($type, ['number', 'money']) ? 'number' : ($type === 'date' ? 'date' : 'text') }}" step="any" value="{{ in_array($type, ['number', 'money']) && is_numeric($val) ? 0 + $val : $val }}" data-type="{{ $type }}" maxlength="50" hidden>
         @endif
       @endif
     </span>

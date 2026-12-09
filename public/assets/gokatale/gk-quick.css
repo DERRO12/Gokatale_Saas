@@ -46,3 +46,17 @@
 .gk-q-full:hover { background: #e3f4eb; }
 .gk-q-row[hidden] { display: none; }
 .gk-q-wrap:not(.two) { max-width: 1100px; }
+/* Quick edit: every list on one page */
+.gk-hub { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start; }
+.gk-hub-tabs { position: sticky; top: 16px; background: #fff; border: 1px solid #e3e9e6; border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+.gk-hub-group p { margin: 8px 10px 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #7b8c85; }
+.gk-hub-tabs button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 9px 12px; border-radius: 10px; font-size: 14px; color: #33433d; cursor: pointer; }
+.gk-hub-tabs button:hover { background: #f2f7f4; }
+.gk-hub-tabs button.on { background: #e3f4eb; color: #075c38; font-weight: 700; box-shadow: inset 3px 0 0 #0b7a4b; }
+.gk-hub-panel .gk-q-wrap { max-width: none; }
+@media (max-width: 860px) {
+  .gk-hub { grid-template-columns: 1fr; }
+  .gk-hub-tabs { position: static; flex-direction: row; overflow-x: auto; padding: 6px; }
+  .gk-hub-group { display: flex; gap: 4px; } .gk-hub-group p { display: none; }
+  .gk-hub-tabs button { white-space: nowrap; width: auto; }
+}

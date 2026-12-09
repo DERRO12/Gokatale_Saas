@@ -16,14 +16,14 @@ class QuickListController extends Controller
     public function index(string $list)
     {
         [$cfg, $t] = $this->load($list, 'view');
-        $rows = $this->query($cfg, $t)->orderBy($cfg['order'])->orderBy('id')->get();
+        $rows = $this->ordered($cfg, $t)->get();
         $with = null;
         if (! empty($cfg['with']) && ($w = QuickLists::get($cfg['with'])) && $t->can('view', $w['module'])) {
-            $with = ['key' => $cfg['with'], 'cfg' => $w, 'rows' => $this->query($w, $t)->orderBy($w['order'])->orderBy('id')->get(),
+            $with = ['key' => $cfg['with'], 'cfg' => $w, 'rows' => $this->ordered($w, $t)->get(),
                 'can' => ['add' => $t->can('add', $w['module']), 'update' => $t->can('update', $w['module']), 'delete' => $t->can('delete', $w['module'])]];
         }
 
-        return view('restaurant.quick-list', [
+        return view(request()->boolean('partial') ? 'restaurant._quick-sections' : 'restaurant.quick-list', [
             'title' => $cfg['title'], 'key' => $list, 'cfg' => $cfg, 'rows' => $rows, 'with' => $with,
             'options' => $this->options($cfg, $t) + ($with ? $this->options($with['cfg'], $t) : []),
             'can' => ['add' => $t->can('add', $cfg['module']), 'update' => $t->can('update', $cfg['module']), 'delete' => $t->can('delete', $cfg['module'])],
@@ -43,7 +43,11 @@ class QuickListController extends Controller
             if ($count > 1 || $row[$this->first($cfg)] === '') {
                 $row[$this->first($cfg)] = $this->autoName($cfg, $t, $base[$this->first($cfg)] ?: ucfirst($cfg['one']), $existing + $i + 1);
             }
-            $row += $cfg['insert'] + ['company_id' => $t->company->id, 'del_status' => 'Live'];
+            $row += $cfg['insert'] + ['del_status' => 'Live'] + (($cfg['company_col'] ?? true) !== false ? ['company_id' => $t->company->id] : []);
+            if (! empty($cfg['counter'])) {
+                $row['counter_id'] = (int) DB::table('tbl_register')->where('outlet_id', $this->outlet($t))->where('register_status', 1)
+                    ->orderByRaw('user_id = ? DESC', [$t->user->id])->orderByDesc('id')->value('counter_id');
+            }
             if ($cfg['scope'] === 'outlet') {
                 $row['outlet_id'] = $this->outlet($t);
             }
@@ -115,7 +119,10 @@ class QuickListController extends Controller
 
     private function query(array $cfg, Tenant $t)
     {
-        $q = DB::table($cfg['table'])->where('company_id', $t->company->id)->where('del_status', 'Live');
+        $q = DB::table($cfg['table'])->where('del_status', 'Live');
+        if (($cfg['company_col'] ?? true) !== false) {
+            $q->where('company_id', $t->company->id);
+        }
 
         foreach ($cfg['where'] ?? [] as $col => $val) {
             $q->where($col, $val);
@@ -124,6 +131,31 @@ class QuickListController extends Controller
         return $cfg['scope'] === 'outlet' ? $q->where('outlet_id', $this->outlet($t)) : $q;
     }
 
+    /** All lists on one page, as tabs. */
+    public function hub()
+    {
+        $t = app(Tenant::class);
+        $tabs = [];
+        foreach (QuickLists::hub() as $group => $keys) {
+            foreach ($keys as $k) {
+                $c = QuickLists::get($k);
+                if ($c && $t->can('view', $c['module'])) {
+                    $tabs[$group][$k] = $c['title'].(! empty($c['with']) ? ' and '.strtolower(QuickLists::get($c['with'])['title']) : '');
+                }
+            }
+        }
+        abort_unless($tabs, 403, 'Your role does not allow this. Ask the restaurant owner to give you access.');
+
+        return view('restaurant.quick-hub', ['title' => 'Quick edit', 'tabs' => $tabs]);
+    }
+
+    private function ordered(array $cfg, Tenant $t)
+    {
+        [$col, $dir] = is_array($cfg['order']) ? $cfg['order'] : [$cfg['order'], 'asc'];
+        $q = $this->query($cfg, $t)->orderBy($col, $dir)->orderBy('id', $dir);
+
+        return isset($cfg['limit']) ? $q->limit($cfg['limit']) : $q;
+    }
     private function options(array $cfg, Tenant $t): array
     {
         $out = [];
@@ -132,7 +164,7 @@ class QuickListController extends Controller
                 $out[$col] = $this->areas($t)->all();
             } elseif ($f[1] === 'select') {
                 [$src, $label] = $f[4];
-                $out[$col] = DB::table($src)->where('company_id', $t->company->id)->where('del_status', 'Live')->orderBy($label)->pluck($label, 'id')->all();
+                $out[$col] = DB::table($src)->where('company_id', $t->company->id)->where('del_status', 'Live')->orderBy($f[4][2] ?? $label)->pluck($label, 'id')->all();
             }
         }
 
@@ -214,7 +246,9 @@ class QuickListController extends Controller
                 continue;
             }
             $v = trim((string) $r->input($col, ''));
-            if ($type === 'number' || $type === 'money') {
+            if ($type === 'date') {
+                $v = preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : now()->toDateString();
+            } elseif ($type === 'number' || $type === 'money') {
                 $v = $v === '' ? ($default === '' ? '' : (string) $default) : (string) (0 + (float) $v);
             } elseif ($type === 'select') {
                 [$src, $label2] = $cfg['fields'][$col][4];
@@ -243,7 +277,7 @@ class QuickListController extends Controller
             if (is_string($v)) {
                 $v = mb_substr($v, 0, 50);
             }
-            if ($isFirst && $v !== '') {
+            if ($isFirst && $v !== '' && ($cfg['unique'] ?? true)) {
                 $dupe = $this->query($cfg, $t)->where($col, $v);
                 if (! $creating) {
                     $dupe->where('id', '!=', (int) $r->route('id'));

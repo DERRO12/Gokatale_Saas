@@ -53,6 +53,7 @@ Route::get('overview/pulse', function () {
 
 // One-page lists: add, rename and delete tables, tills, categories and the like in place.
 Route::middleware('restaurant')->prefix('manage')->name('manage.')->controller(\App\Http\Controllers\Restaurant\QuickListController::class)->group(function () {
+    Route::get('/', 'hub')->name('hub');
     Route::get('{list}', 'index')->name('index');
     Route::post('{list}', 'store')->name('store');
     Route::put('{list}/{id}', 'update')->whereNumber('id')->name('update');

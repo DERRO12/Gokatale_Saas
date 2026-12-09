@@ -44,6 +44,7 @@ if (!function_exists('gk_sidenav_items')) {
                 ]],
             ],
             'Manage' => [
+                ['Quick edit', 'manage', 'view-234', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', [], []],
                 ['Reports', 'Report/dailySummaryReport', 'view-161', 'M9 17v-6m4 6V7m4 10v-3M4 4h16v16H4z', ['report'], [
                     ['Daily summary', 'Report/dailySummaryReport', 'view-161'], ['Z report (end of day)', 'Report/zReport', 'view-314'], ['Sales by date', 'Report/saleReportByDate', 'view-165'], ['Sales in detail', 'Report/detailedSaleReport', 'view-167'], ['Best-selling items', 'Report/foodMenuSales', 'view-163'], ['Sales by category', 'Report/foodMenuSaleByCategories', 'view-197'], ['Item analysis', 'Report/productAnalysisReport', 'view-332'], ['Profit and loss', 'Report/profitLossReport', 'view-175'], ['Tax', 'Report/vatReport', 'view-195'], ['Service and delivery charges', 'Report/serviceDeliveryChargeReport', 'view-370'], ['Kitchen speed', 'Report/kitchenPerformanceReport', 'view-362'],
                     ['Stock', 'Report/inventoryReport', 'view-171'], ['Running low', 'Report/getInventoryAlertList', 'view-173'], ['Ingredients used', 'Report/consumptionReport', 'view-169'], ['Waste', 'Report/wasteReport', 'view-193'], ['Transfers', 'Report/transferReport', 'view-307'], ['Production', 'Report/productionReport', 'view-337'],
@@ -89,7 +90,7 @@ if (!function_exists('gk_sidenav_items')) {
             foreach ($items as [$label, $href, $key, $d, $match, $kids]) {
                 if (!$can($key)) continue;
                 $kids = array_values(array_filter($kids, fn ($k) => $can($k[2])));
-                $on = in_array($seg, $match, true) || (bool) array_filter($kids, fn ($k) => strtolower($k[1]) === $path);
+                $on = in_array($seg, $match, true) || strtolower($href) === $path || (bool) array_filter($kids, fn ($k) => strtolower($k[1]) === $path);
                 $badge = $label === 'POS' ? '<em class="gk-sn-badge" data-gk-pulse="open" hidden title="Open orders"></em>' : '';
                 $rows .= '<div class="gk-sn-item' . ($on ? ' open' : '') . '">';
                 $rows .= '<a href="' . $e($url($href)) . '" class="gk-sn-link' . ($on ? ' on' : '') . '" data-label="' . $e($label) . '">' . $icon($d) . '<span>' . $e($label) . '</span>' . $badge . '</a>';
