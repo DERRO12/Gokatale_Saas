@@ -1,0 +1,60 @@
+<?php
+
+use App\Http\Controllers\Admin\AnnouncementController;
+use App\Http\Controllers\Admin\Auth\LoginController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\PaymentController;
+use App\Http\Controllers\Admin\PlanController;
+use App\Http\Controllers\Admin\ReleaseController;
+use App\Http\Controllers\Admin\RestaurantController;
+use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\TicketController;
+use Illuminate\Support\Facades\Route;
+
+/*
+ * Platform admin panel, under /superadmin (see bootstrap/app.php).
+ */
+Route::middleware('guest')->group(function () {
+    Route::get('login', [LoginController::class, 'show'])->name('login');
+    Route::post('login', [LoginController::class, 'store'])->middleware('throttle:6,1')->name('login.store');
+});
+
+Route::middleware(['auth', 'super-admin'])->group(function () {
+    Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+
+    Route::get('/', DashboardController::class)->name('dashboard');
+
+    Route::controller(RestaurantController::class)->prefix('restaurants')->name('restaurants.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('{company}', 'show')->name('show');
+        Route::post('{company}/payments', 'recordPayment')->name('payments.store');
+        Route::post('{company}/extend', 'extend')->name('extend');
+        Route::post('{company}/plan', 'changePlan')->name('plan');
+        Route::post('{company}/suspend', 'suspend')->name('suspend');
+        Route::post('{company}/reactivate', 'reactivate')->name('reactivate');
+        Route::post('{company}/owner-password', 'ownerPassword')->name('owner-password');
+        Route::delete('{company}/devices/{token}', 'disconnectDevice')->name('devices.destroy');
+    });
+
+    Route::get('payments', PaymentController::class)->name('payments');
+
+    Route::get('plans', [PlanController::class, 'index'])->name('plans.index');
+    Route::post('plans', [PlanController::class, 'save'])->name('plans.save');
+
+    Route::get('tickets', [TicketController::class, 'index'])->name('tickets.index');
+    Route::get('tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show');
+    Route::post('tickets/{ticket}', [TicketController::class, 'reply'])->name('tickets.reply');
+
+    Route::get('releases', [ReleaseController::class, 'index'])->name('releases.index');
+    Route::post('releases', [ReleaseController::class, 'store'])->name('releases.store');
+    Route::post('releases/github', [ReleaseController::class, 'importFromGithub'])->name('releases.github');
+    Route::patch('releases/{release}/rollout', [ReleaseController::class, 'rollout'])->name('releases.rollout');
+    Route::delete('releases/{release}', [ReleaseController::class, 'unpublish'])->name('releases.unpublish');
+
+    Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
+    Route::post('announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
+    Route::delete('announcements/{announcement}', [AnnouncementController::class, 'hide'])->name('announcements.hide');
+
+    Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
+    Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
+});
