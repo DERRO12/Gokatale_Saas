@@ -38,7 +38,6 @@ $company = getMainCompany();
     <!-- Ionicons -->
     <link rel="stylesheet" href="<?php echo base_url(); ?>assets/bower_components/Ionicons/css/ionicons.min.css">
     <!-- Latest compiled and minified CSS -->
-    <link rel="stylesheet" href="<?php echo base_url(); ?>frequent_changing/css/bootstrap.min.css">
     <!-- Latest compiled and minified JavaScript -->
     <script src="<?php echo base_url(); ?>frequent_changing/js/bootstrap.min.js"></script>
     
@@ -46,171 +45,96 @@ $company = getMainCompany();
     <link href="<?php echo base_url(); ?>assets/pin_login/src/jquery.pinlogin.css" rel="stylesheet" type="text/css" />
     
     <script src="<?php echo base_url(); ?>frequent_changing/js/login.js?v=1.1"></script>
-    <link rel="stylesheet" href="<?php echo base_url(); ?>frequent_changing/css/login_new.css">
     <link rel="icon" href="<?php echo escape_output($favicon) ?>" type="image/x-icon">
     <link href="<?php echo base_url(); ?>frequent_changing/notify/toastr.css" rel="stylesheet" type="text/css" />
-<link rel="stylesheet" href="<?php echo base_url('assets/gokatale/gk-login.css'); ?>">
+<link rel="stylesheet" href="<?php echo base_url('assets/gokatale/gk-login.css'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-login.css'); ?>">
 </head>
-<body>
-<div class="container">
-    <div class="row">
-        <input type="hidden" value="<?php echo escape_output($company->login_type)?>" id="login_button_type">
-        <!-- Mixins-->
-        <!-- Pen Title-->
-        <div class="pen-title">
-            <img src="<?php echo escape_output($system_logo); ?>">
-        </div>
-        <?php
-            $active_login_button = $this->session->flashdata('active_login_button');;unset($_SESSION['active_login_button']);
-            if(!$active_login_button){
-                $active_login_button = $company->active_login_button;
-            }
-            $div_hide = 'none';
-             
-            if($company->login_type==1){
-                $div_hide = ''; 
-            }
-           
-        
-
-        ?>
-        <table class="btn_login_pin_table" style="display:<?php echo $div_hide?>">
-            <tr>
-                <td><a href="#" class="btn_login_pin_type <?php echo isset($active_login_button) && $active_login_button==1?'active_login_btn':''?> active_login_button" data-id="1">Login using Username</a> <a class="btn_pin_trigger btn_login_pin_type active_login_button  <?php echo isset($active_login_button) && $active_login_button==2?'active_login_btn':''?>" data-id="2" href="#">Login using Pin</a></td>
-            </tr>
-        </table>
-        <div class="container">
-
-            <div class="card"></div>
-            <div class="card">
-                <?php
-                if ($this->session->flashdata('exception_1')) {
-                    echo '<p class="red_error"><i  class="fa fa-times"></i> ';echo escape_output($this->session->flashdata('exception_1'));unset($_SESSION['exception_1']);
-                    echo '</p>';
-                }
-                ?>
-
-                <?php
-                if ($this->session->flashdata('exception')) {
-                    echo '<p class="green_error"><i  class="fa fa-check"></i> ';echo escape_output($this->session->flashdata('exception'));unset($_SESSION['exception']);
-                    echo '</p>';
-                }
-                ?>
-                <h1 class="title"><?php echo lang('login'); ?></h1>
-
-                <?php echo form_open(base_url() . 'Authentication/loginCheck', $arrayName = array('novalidate' => 'novalidate')) ?>
-                <div class="input-container margin_login_top div_1 display_none_login">
-                    <input name="restaurant_code" type="text" id="restaurant_code" autocomplete="organization" value="<?php echo escape_output(set_value('restaurant_code')); ?>"/>
-                    <label for="restaurant_code">Restaurant code</label>
-                    <div class="bar"></div>
-                </div>
-                <script>
-                    (function () {
-                        var el = document.getElementById('restaurant_code');
-                        try { if (!el.value) el.value = localStorage.getItem('gk_restaurant_code') || ''; } catch (e) {}
-                        el.form && el.form.addEventListener('submit', function () { try { localStorage.setItem('gk_restaurant_code', el.value.trim()); } catch (e) {} });
-                    })();
-                </script>
-                <div class="div_1 text_center display_none_login" id="loginpin"></div>
-                <input type="hidden" class="form-control display_none_login" name="login_pin" id="login_pin" placeholder="<?php echo lang('login_pin'); ?>"     value="">
-                <input type="hidden" class="form-control display_none_login" name="active_login_button_hidden" id="active_login_button_hidden" value="<?php echo $active_login_button?>">
-
-                <div class="input-container margin_login_top div_2">
-                    <input name="email_address" type="text" value="<?php if(APPLICATION_MODE == 'demo'){ echo "admin@doorsoft.co"; }else{ echo set_value('email_address');} ?>" id="email_address" required="required"/>
-                    <label for="email_address"><?php echo lang('email_address'); ?></label>
-                    <div class="bar"></div>
-
-                </div>
-                <?php if (form_error('email_address')) { ?>
-                    <div class="error_txt div_2">
-                        <?php echo form_error('email_address'); ?>
-                    </div>
-                <?php } ?>
-                <br>
-                <div class="input-container  div_2">
-                    <input id="password" type="password" name="password" value="<?php if(APPLICATION_MODE == 'demo'){ echo "123456"; }else{ echo set_value('password');} ?>" required="required"/>
-                    <label for="password"><?php echo lang('password'); ?></label>
-                    <div class="bar"></div>
-                </div>
-                <?php if (form_error('password')) { ?>
-                    <div class="error_txt div_2">
-                        <?php echo form_error('password'); ?>
-                    </div>
-                <?php } ?>
-                <div class="button-container div_2">
-                    <button type="submit" class="submit_login" name="submit" value="submit"><span><?php echo lang('login'); ?></span></button>
-                </div>
-                
-                <?php
-                if(isServiceAccessOnly('sGmsJaFJE') && $company->saas_landing_page==1): ?>
-                <p class="text-center div_signup_link div_2">
-                    <a class="txt-color-primary div_signup_link_a" href="<?php echo base_url()?>#pricing"><?php echo lang('Signup'); ?></a>
-                </p>
-                <?php endif;?>
-                <div class="footer div_2"><a href="<?php echo base_url()?>forgot-password-step-one"><?php echo lang('forgot_password'); ?></a></div>
-                <?php echo form_close();?>
-
-            
-            </div>
-            <?php $system_version_number = $this->session->userdata('system_version_number');?>
-            <p class="pull-right"><?php echo $system_version_number?"v".$system_version_number:''?></p>
-            <?php if(APPLICATION_MODE == 'demo'): ?> 
-
-            <div style="width:100%;text-align:center">
-                <a class="w-100 set_data btn btn-primary btn_demo" data-email="admin@doorsoft.co" data-password="123456" data-pin="1234" href="#">Admin</a>
-                <a class="w-100 set_data btn btn-primary btn_demo" data-email="cashier@doorsoft.co" data-password="123456" data-pin="1111" href="#">Cashier</a>
-                <a class="w-100 set_data btn btn-primary btn_demo" data-email="manager@doorsoft.co" data-password="123456" data-pin="2222" href="#">Manager</a>
-                <a class="w-100 set_data btn btn-primary btn_demo" data-email="waiter1@doorsoft.co" data-password="123456" data-pin="3333" href="#">Waiter</a>
-                <a class="w-100 set_data btn btn-primary btn_demo" data-email="chef@doorsoft.co" data-password="123456" data-pin="4444" href="#">Chef</a>
-            </div>
-            
-            <?php
-            $company = getMainCompany();
-            $language_manifesto = isset($company->language_manifesto) ? $company->language_manifesto : '';
-            ?>
-            <div class="cta-demo-link" style="text-align:center;margin-top:10px;display:none;">
-                <?php if(str_rot13($language_manifesto)=="eriutoeri"):?>
-                    <a class="btn btn-danger custom_shadow" href="https://codecanyon.net/item/irestora-plus-multi-outlet-next-gen-restaurant-pos/24077441" target="_blank">&nbsp;&nbsp;Buy Now&nbsp;&nbsp;</a>
-                <?php else:?>
-                    <a class="btn btn-danger custom_shadow" href="https://codecanyon.net/item/irestora-plus-next-gen-restaurant-pos/23033741" target="_blank">&nbsp;&nbsp;Buy Now&nbsp;&nbsp;</a>
-                <?php endif;?>
-            </div>
-            <div class="cta-default-whatsapp" style="text-align:center;margin-top:10px;">
-                <a class="btn btn-success custom_shadow" href="https://wa.me/8801812391633" target="_blank" rel="noopener"><i class="fa fa-whatsapp"></i> Any questions?</a>
-            </div>
-             <?php endif;?>
-            <div class="card alt">
-                <!--<div class="toggle"></div>-->
-                <h1 class="title">Register
-                    <div class="close"></div>
-                </h1>
-                <form>
-                    <div class="input-container">
-                        <input type="text" id="Username" required="required"/>
-                        <label for="Username">Username</label>
-                        <div class="bar"></div>
-                    </div>
-                    <div class="input-container">
-                        <input type="password" id="Password" required="required"/>
-                        <label for="Password">Password</label>
-                        <div class="bar"></div>
-                    </div>
-                    <div class="input-container">
-                        <input type="password" id="Repeat Password" required="required"/>
-                        <label for="Repeat Password">Repeat Password</label>
-                        <div class="bar"></div>
-                    </div>
-                    <div class="button-container">
-                        <button><span>Next</span></button>
-                    </div>
-                </form>
-            </div>
-            
-        </div>
+<body class="gk-login">
+<input type="hidden" value="<?php echo escape_output($company->login_type)?>" id="login_button_type">
+<?php
+    $active_login_button = $this->session->flashdata('active_login_button'); unset($_SESSION['active_login_button']);
+    if(!$active_login_button){ $active_login_button = $company->active_login_button; }
+    $show_tabs = ($company->login_type==1);
+    $gk_brand = $site_name ?: 'Gokatale POS';
+?>
+<div class="gkl">
+  <aside class="gkl-brand" aria-hidden="true">
+    <a class="gkl-logo" href="<?php echo base_url(); ?>"><span class="gkl-mark">G</span><span><?php echo escape_output($gk_brand); ?></span></a>
+    <div class="gkl-hero">
+      <p class="gkl-kicker">Restaurant point of sale</p>
+      <h2>Every order, table and shilling, <em>in one place.</em></h2>
+      <p class="gkl-sub">Sell fast at the till, send tickets to the kitchen, and see today's money the moment it comes in.</p>
     </div>
+    <div class="gkl-board">
+      <div class="gkl-tile gkl-t1"><span>Today</span><b data-gkl-count="1284500">0</b><small>UGX in sales</small></div>
+      <div class="gkl-tile gkl-t2"><span>Tables</span><div class="gkl-tables"><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i></i></div><small>5 busy, 3 free</small></div>
+      <div class="gkl-tile gkl-t3"><span>Kitchen</span><div class="gkl-ticket"><em>T4</em> Luwombo x2</div><div class="gkl-ticket late"><em>T7</em> Goat ribs</div></div>
+      <svg class="gkl-spark" viewBox="0 0 220 60" preserveAspectRatio="none"><path d="M0 50 L25 42 L50 46 L75 30 L100 34 L125 20 L150 26 L175 12 L200 16 L220 6" /></svg>
+    </div>
+    <p class="gkl-foot">Works on the web, on the Windows till and on phones.</p>
+  </aside>
+
+  <main class="gkl-panel">
+    <div class="gkl-card">
+      <a class="gkl-logo gkl-logo-sm" href="<?php echo base_url(); ?>"><span class="gkl-mark">G</span><span><?php echo escape_output($gk_brand); ?></span></a>
+      <p class="gkl-greet" id="gkl-greet">Welcome back</p>
+      <h1>Sign in to your restaurant</h1>
+
+      <?php if ($this->session->flashdata('exception_1')) { ?>
+        <p class="gkl-alert bad" role="alert"><?php echo escape_output($this->session->flashdata('exception_1')); unset($_SESSION['exception_1']); ?></p>
+      <?php } ?>
+      <?php if ($this->session->flashdata('exception')) { ?>
+        <p class="gkl-alert good" role="status"><?php echo escape_output($this->session->flashdata('exception')); unset($_SESSION['exception']); ?></p>
+      <?php } ?>
+
+      <div class="gkl-switch btn_login_pin_table" role="tablist" <?php echo $show_tabs ? '' : 'hidden'; ?>>
+        <a href="#" role="tab" class="btn_login_pin_type active_login_button <?php echo $active_login_button==1?'active_login_btn':''?>" data-id="1">Email and password</a>
+        <a href="#" role="tab" class="btn_pin_trigger btn_login_pin_type active_login_button <?php echo $active_login_button==2?'active_login_btn':''?>" data-id="2">Staff PIN</a>
+      </div>
+
+      <?php echo form_open(base_url() . 'Authentication/loginCheck', array('novalidate' => 'novalidate', 'id' => 'gkl-form', 'class' => 'gkl-form')) ?>
+        <div class="gkl-field div_1 display_none_login">
+          <label for="restaurant_code">Restaurant code</label>
+          <input name="restaurant_code" type="text" id="restaurant_code" autocomplete="organization" placeholder="e.g. quick-start-diner" value="<?php echo escape_output(set_value('restaurant_code')); ?>"/>
+        </div>
+        <div class="div_1 display_none_login gkl-pin">
+          <label>Your 4-digit PIN</label>
+          <div id="loginpin"></div>
+          <div class="gkl-keypad" aria-label="PIN keypad">
+            <?php foreach ([1,2,3,4,5,6,7,8,9] as $d): ?><button type="button" data-key="<?php echo $d; ?>"><?php echo $d; ?></button><?php endforeach; ?>
+            <button type="button" data-key="clear" class="soft">Clear</button><button type="button" data-key="0">0</button><button type="button" data-key="back" class="soft" aria-label="Delete">&#9003;</button>
+          </div>
+        </div>
+        <input type="hidden" name="login_pin" id="login_pin" value="">
+        <input type="hidden" name="active_login_button_hidden" id="active_login_button_hidden" value="<?php echo $active_login_button?>">
+
+        <div class="gkl-field div_2">
+          <label for="email_address"><?php echo lang('email_address'); ?></label>
+          <input name="email_address" type="email" autocomplete="username" inputmode="email" placeholder="you@restaurant.com" value="<?php echo escape_output(set_value('email_address')); ?>" id="email_address" required="required"/>
+          <?php if (form_error('email_address')) { ?><span class="gkl-err"><?php echo strip_tags(form_error('email_address')); ?></span><?php } ?>
+        </div>
+        <div class="gkl-field div_2">
+          <div class="gkl-row"><label for="password"><?php echo lang('password'); ?></label><a class="gkl-link" href="<?php echo base_url()?>forgot-password-step-one">Forgot password?</a></div>
+          <div class="gkl-pass">
+            <input id="password" type="password" name="password" autocomplete="current-password" placeholder="Your password" required="required"/>
+            <button type="button" class="gkl-eye" id="gkl-eye" aria-label="Show password">Show</button>
+          </div>
+          <span class="gkl-caps" id="gkl-caps" hidden>Caps Lock is on</span>
+          <?php if (form_error('password')) { ?><span class="gkl-err"><?php echo strip_tags(form_error('password')); ?></span><?php } ?>
+        </div>
+        <label class="gkl-remember div_2"><input type="checkbox" id="gkl-remember" checked> Remember my email on this device</label>
+        <div class="div_2">
+          <button type="submit" class="submit_login gkl-submit" name="submit" value="submit"><span><?php echo lang('login'); ?></span></button>
+        </div>
+      <?php echo form_close();?>
+
+      <p class="gkl-new">New here? <a href="<?php echo base_url()?>signup">Start a free trial</a></p>
+      <?php $system_version_number = $this->session->userdata('system_version_number'); ?>
+      <p class="gkl-meta"><span class="gkl-dot"></span> Secure sign in<?php echo $system_version_number ? ' · v'.escape_output($system_version_number) : ''; ?></p>
+    </div>
+  </main>
 </div>
 <script src="<?php echo base_url(); ?>frequent_changing/notify/toastr.js"></script>
-<script>window.APPLICATION_MODE = '<?php echo (defined("APPLICATION_MODE") ? APPLICATION_MODE : "live"); ?>';</script>
-<script src="<?php echo base_url(); ?>frequent_changing/js/demo-cta.js"></script>
+<script src="<?php echo base_url('assets/gokatale/gk-login.js'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-login.js'); ?>"></script>
 </body>
 </html>
