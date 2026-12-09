@@ -232,6 +232,12 @@ class Kitchen extends Cl_Controller {
                 $kitchen_info = array();
                 $kitchen_info['name'] =htmlspecialcharscustom($this->input->post($this->security->xss_clean('name')));
                 $kitchen_info['printer_id'] =htmlspecialcharscustom($this->input->post($this->security->xss_clean('printer_id')));
+                // Gokatale: printers are set in the desktop app; keep the kitchen's current one or use the browser printer.
+                if (!(int) $kitchen_info['printer_id']) {
+                    $gk_cur = $id ? $this->db->select('printer_id')->where('id', (int) $id)->where('company_id', $company_id)->get('tbl_kitchens')->row() : null;
+                    $this->load->helper('gk');
+                    $kitchen_info['printer_id'] = ($gk_cur && (int) $gk_cur->printer_id) ? $gk_cur->printer_id : gk_default_printer_id($company_id, (int) $this->session->userdata('outlet_id'));
+                }
                 if(isLMni()):
                     $kitchen_info['outlet_id'] = htmlspecialcharscustom($this->input->post($this->security->xss_clean('outlet_id')));
                   else:

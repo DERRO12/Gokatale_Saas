@@ -515,9 +515,9 @@
                                 <li data-access="" class="" data-menu__cid="irp_32"><a class="child-menu" href="<?php echo base_url(); ?>WhiteLabel">
                                         <?php echo lang('WhiteLabel'); ?></a></li>
                                 
-                                <li data-access="add-35" class="menu_assign_class" data-menu__cid="irp_32"><a class="child-menu" href="<?php echo base_url()?>printer/addEditPrinter">
+                                <li data-access="add-35" class="menu_assign_class d-none" data-gk-note="printers are set in the desktop app" data-menu__cid="irp_32"><a class="child-menu" href="<?php echo base_url()?>printer/addEditPrinter">
                                                 <?php echo lang('Add'); ?> <?php echo lang('Printer'); ?></a></li>
-                                        <li data-access="update-35" class="menu_assign_class" data-menu__cid="irp_32"><a class="child-menu" href="<?php echo base_url()?>printer/printers">
+                                        <li data-access="update-35" class="menu_assign_class d-none" data-gk-note="printers are set in the desktop app" data-menu__cid="irp_32"><a class="child-menu" href="<?php echo base_url()?>printer/printers">
                                                 <?php echo lang('List'); ?> <?php echo lang('Printer'); ?></a></li>
                                          
                                 <li data-access="add-353" class="menu_assign_class" data-menu__cid="irp_32"><a class="child-menu" href="<?php echo base_url()?>counter/addEditCounter">

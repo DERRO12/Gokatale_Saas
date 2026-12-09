@@ -67,7 +67,7 @@
                         </div>
                     </div>
                     <?php endif;?>
-                    <div class="col-sm-12 mb-2 col-md-3">
+                    <div class="col-sm-12 mb-2 col-md-3 d-none"><!-- Gokatale: kitchen printers are set in the desktop app -->
                         <div class="form-group">
                             <label><?php echo lang('printer'); ?> </label>
                             <select class="form-control select2" name="printer_id">
