@@ -497,11 +497,11 @@ body {
     text-decoration: none;
 }
 .active_login_btn{
-    background-color: #9f97f9;
+    background-color: #0b7a4b;
     color: white;
 }
 .active_login_btn:hover{
-    background-color: #9f97f9;
+    background-color: #0b7a4b;
     color: #f4f4f4 !important;
 }
 .btn_login_pin_type:hover{
@@ -510,7 +510,7 @@ body {
 }
 
 .active_login_btn:focus{
-    background-color: #9f97f9;
+    background-color: #0b7a4b;
     color: #f4f4f4 !important;
 }
 .btn_login_pin_type:focus{

@@ -665,6 +665,7 @@ foreach ($notifications as $single_notification){
             transform: rotate(180deg);
         }
     </style>
+<link rel="stylesheet" href="<?php echo base_url('assets/gokatale/gk-pos.css'); ?>">
 </head>
 
 <body>

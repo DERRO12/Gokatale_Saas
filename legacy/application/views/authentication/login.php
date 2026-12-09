@@ -49,6 +49,7 @@ $company = getMainCompany();
     <link rel="stylesheet" href="<?php echo base_url(); ?>frequent_changing/css/login_new.css">
     <link rel="icon" href="<?php echo escape_output($favicon) ?>" type="image/x-icon">
     <link href="<?php echo base_url(); ?>frequent_changing/notify/toastr.css" rel="stylesheet" type="text/css" />
+<link rel="stylesheet" href="<?php echo base_url('assets/gokatale/gk-login.css'); ?>">
 </head>
 <body>
 <div class="container">

@@ -1,16 +1,44 @@
-/* Gokatale brand on the Restora back office (legacy/), so it matches the website. */
-.skin-blue .main-header .navbar { background: linear-gradient(135deg, #064e3b, #0b7a4b 60%, #0d9488) !important; }
+/* Gokatale brand on the Restora back office (legacy/), matching the website:
+   white top bar with a green edge, deep green sidebar, green actions, saffron highlights. */
+:root { --gk-brand: #0b7a4b; --gk-brand-dark: #075c38; --gk-deep: #064e3b; --gk-accent: #f2a516; --gk-ink: #13201c; --gk-soft: #e3f4eb; }
+body.skin-blue { background: #f4f7f5; }
+.skin-blue .main-header .navbar { background: #fff !important; border-bottom: 3px solid var(--gk-brand); box-shadow: 0 1px 8px rgba(19, 32, 28, .06) !important; }
+.skin-blue .main-header .navbar, .skin-blue .main-header .navbar span, .skin-blue .main-header .navbar p { color: var(--gk-ink) !important; }
+.skin-blue .main-header .navbar small, .skin-blue .main-header .navbar .text-muted { color: #6b7a74 !important; }
 .skin-blue .main-header .navbar .nav > li > a, .skin-blue .main-header .navbar .sidebar-toggle,
-.skin-blue .main-header .navbar .nav > li > a svg, .skin-blue .main-header .navbar .nav > li > a i { color: #fff !important; stroke: currentColor; }
-.skin-blue .main-header .navbar .nav > li > a:hover { background: rgba(255, 255, 255, .12) !important; }
-.main-sidebar .sidebar-menu > li.active > a, .main-sidebar .sidebar-menu > li > a:hover { border-left-color: #0b7a4b !important; }
-.btn-primary, .bg-blue-btn, .btn-success { background-color: #0b7a4b !important; border-color: #0b7a4b !important; }
-.btn-primary:hover, .bg-blue-btn:hover, .btn-success:hover { background-color: #075c38 !important; border-color: #075c38 !important; }
-a { color: #0b7a4b; }
-.box.box-primary { border-top-color: #0b7a4b; }
+.skin-blue .main-header .navbar a.st, .skin-blue .main-header .navbar a svg, .skin-blue .main-header .navbar a i { color: var(--gk-brand) !important; }
+.skin-blue .main-header .navbar .nav > li > a:hover, .skin-blue .main-header .navbar a.st:hover { background: var(--gk-soft) !important; }
+
+/* Sidebar */
+.skin-blue .main-sidebar, .skin-blue .left-side { background: var(--gk-deep) !important; box-shadow: none; }
+.skin-blue .main-sidebar .logo-wrapper, .skin-blue .main-sidebar .logo-wrapper * { color: #fff !important; }
+.skin-blue .main-sidebar a, .skin-blue .main-sidebar .sidebar-menu > li > a { color: #cfe9dc !important; }
+.skin-blue .main-sidebar a svg, .skin-blue .main-sidebar a i { color: #cfe9dc !important; stroke: currentColor; }
+.skin-blue .main-sidebar .sidebar-menu > li:hover > a, .skin-blue .main-sidebar .sidebar-menu > li.active > a,
+.skin-blue .main-sidebar .sidebar-menu > li.menu-open > a { background: rgba(255, 255, 255, .10) !important; color: #fff !important; border-left: 3px solid var(--gk-accent) !important; }
+.skin-blue .main-sidebar .sidebar-menu > li:hover > a svg, .skin-blue .main-sidebar .sidebar-menu > li.active > a svg { color: #fff !important; }
+.skin-blue .main-sidebar .treeview-menu { background: #053d2e !important; }
+.skin-blue .main-sidebar .treeview-menu > li > a { color: #b7dccb !important; }
+.skin-blue .main-sidebar .treeview-menu > li > a:hover, .skin-blue .main-sidebar .treeview-menu > li.active > a { color: #fff !important; }
+.skin-blue .main-sidebar .header, .skin-blue .main-sidebar hr { color: #8fc5ad !important; border-color: rgba(255, 255, 255, .12) !important; }
+
+/* Buttons, links, panels */
+.btn-primary, .bg-blue-btn, .btn-success { background-color: var(--gk-brand) !important; border-color: var(--gk-brand) !important; color: #fff !important; }
+.btn-primary:hover, .bg-blue-btn:hover, .btn-success:hover { background-color: var(--gk-brand-dark) !important; border-color: var(--gk-brand-dark) !important; }
+.content-wrapper a:not(.btn) { color: var(--gk-brand); }
+.box.box-primary { border-top-color: var(--gk-brand); }
+.form-control:focus, .select2-container--focus .select2-selection { border-color: var(--gk-brand) !important; box-shadow: 0 0 0 3px rgba(11, 122, 75, .15) !important; }
+.pagination > .active > a, .pagination > .active > span, .page-item.active .page-link { background-color: var(--gk-brand) !important; border-color: var(--gk-brand) !important; }
 /* Getting-started pill */
 .gk-start-pill { position: fixed; right: 18px; bottom: 18px; z-index: 1030; display: flex; align-items: center; gap: 10px; padding: 10px 16px 10px 12px;
   border-radius: 999px; background: #0b7a4b; color: #fff !important; font-weight: 600; box-shadow: 0 8px 24px rgba(6, 78, 59, .35); text-decoration: none !important; }
 .gk-start-pill:hover { background: #075c38; }
 .gk-start-pill span { display: inline-grid; place-items: center; min-width: 34px; height: 26px; border-radius: 99px; background: #f2a516; color: #2a1b00; font-size: 12px; padding: 0 6px; }
 @media (max-width: 640px) { .gk-start-pill { right: 10px; bottom: 10px; padding: 8px 12px 8px 8px; font-size: 13px; } }
+
+/* Sidebar icons are stroked SVGs with a grey stroke set elsewhere: make them light on the green. */
+.skin-blue .main-sidebar svg, .skin-blue .main-sidebar svg * { stroke: #cfe9dc !important; }
+.skin-blue .main-sidebar .sidebar-menu > li:hover svg, .skin-blue .main-sidebar .sidebar-menu > li:hover svg *,
+.skin-blue .main-sidebar .sidebar-menu > li.active svg, .skin-blue .main-sidebar .sidebar-menu > li.active svg * { stroke: #fff !important; }
+/* The full logo has dark text: sit it on a white chip inside the green sidebar. */
+.skin-blue .main-sidebar .logo-lg img { background: #fff; border-radius: 8px; padding: 4px 8px; max-height: 38px; }

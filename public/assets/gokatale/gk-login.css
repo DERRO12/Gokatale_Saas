@@ -1,0 +1,11 @@
+/* Back office login in the website's look: green backdrop, white rounded card, green active tab. */
+body { background: radial-gradient(1200px 600px at 10% -10%, rgba(242, 165, 22, .18), transparent 60%),
+  linear-gradient(135deg, #064e3b, #0b7a4b 55%, #0d9488) fixed !important; min-height: 100vh; font-family: "Segoe UI", system-ui, sans-serif; }
+.container > .card:not(.alt) { border: 0 !important; border-radius: 16px !important; box-shadow: 0 20px 50px rgba(0, 0, 0, .25) !important; overflow: hidden; }
+.btn_login_pin_type { border-radius: 10px 10px 0 0 !important; font-weight: 600 !important; }
+.btn_login_pin_type.active_login_btn { background-color: #fff !important; color: #0b7a4b !important; }
+.btn_login_pin_type:not(.active_login_btn) { background-color: rgba(255, 255, 255, .18) !important; color: #fff !important; }
+.form-control:focus, input:focus { border-color: #0b7a4b !important; box-shadow: 0 0 0 3px rgba(11, 122, 75, .15) !important; }
+a { color: #0b7a4b; }
+.card.alt { box-shadow: none !important; background: transparent !important; }
+.pen-title img { background: #fff; border-radius: 12px; padding: 6px 14px; box-shadow: 0 6px 18px rgba(0, 0, 0, .15); }

@@ -1,0 +1,27 @@
+/* Gokatale palette on the POS screen: one calm scheme instead of Restora's rainbow buttons.
+   Green = main actions, deep green / teal = navigation, saffron = attention, red only for cancel. */
+.bg__green, .bg__blue, #finalize_order_button, .change_currency_btn, .sync_pending_orders_sync_all { background-color: #0b7a4b !important; border-color: #0b7a4b !important; color: #fff !important; }
+.bg__purple { background-color: #075c38 !important; border-color: #075c38 !important; color: #fff !important; }
+.bg__pink { background-color: #0d9488 !important; border-color: #0d9488 !important; color: #fff !important; }
+.bg__grey { background-color: #43524c !important; border-color: #43524c !important; color: #fff !important; }
+.bg__khoyre { background-color: #f2a516 !important; border-color: #f2a516 !important; color: #2a1b00 !important; }
+.bg__khoyre svg, .bg__khoyre i { color: #2a1b00 !important; }
+.bg__red, .bg_pos_cancel, #cancel_button { background-color: #c2412d !important; border-color: #c2412d !important; color: #fff !important; }
+#hold_sale { background-color: #fff !important; color: #075c38 !important; border: 1px solid #0b7a4b !important; }
+button.place_order_operation.no-need-for-waiter { background-color: #075c38 !important; border-color: #075c38 !important; color: #fff !important; }
+button.place_order_operation:not(.no-need-for-waiter) { background-color: #0b7a4b !important; border-color: #0b7a4b !important; color: #fff !important; }
+.get_quick_cash { background-color: #e3f4eb !important; color: #075c38 !important; border-color: #b7dccb !important; }
+.selected__btn_c, .active_tmp_btn, .set_payment.active { background-color: #e3f4eb !important; color: #075c38 !important; border-color: #0b7a4b !important; }
+[class*="bg__"]:hover, #cancel_button:hover, #hold_sale:hover, .place_order_operation:hover { filter: brightness(.94); }
+
+/* Menu items without a photo: a clean text card instead of a grey camera picture. */
+.single_item:has(> img[src$="image_thumb.png"]) > img { display: none; }
+.single_item:has(> img[src$="image_thumb.png"]) { display: flex; flex-direction: column; justify-content: center; min-height: 92px;
+  background: #fff; border: 1px solid #e3e8e5; border-left: 4px solid #0b7a4b; border-radius: 10px; }
+.single_item:has(> img[src$="image_thumb.png"])[data-beverage_status="yes"] { border-left-color: #0d9488; }
+.single_item:has(> img[src$="image_thumb.png"]) .item_name { font-weight: 600; color: #13201c; font-size: 15px; }
+.single_item:has(> img[src$="image_thumb.png"]) .item_price { color: #0b7a4b; font-weight: 600; }
+.single_item:hover { box-shadow: 0 4px 14px rgba(6, 78, 59, .12); }
+.show_running_order.bg__red { background-color: #075c38 !important; border-color: #075c38 !important; }
+.single_item .item_name { font-weight: 600 !important; color: #13201c !important; }
+.single_item .item_price { color: #0b7a4b !important; font-weight: 600 !important; }
