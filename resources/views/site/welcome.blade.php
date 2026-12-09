@@ -1,0 +1,19 @@
+@extends('layouts.site', ['title' => 'Welcome | ' . $platform['name']])
+
+@section('content')
+<section class="gk-section">
+  <div class="gk-wrap" style="max-width:640px">
+    <div class="gk-card" style="text-align:center;padding:40px">
+      <div class="gk-logo-mark" style="width:56px;height:56px;margin:0 auto 18px;font-size:28px">&#10003;</div>
+      <h1 style="font-size:30px">Welcome to {{ $platform['name'] }}!</h1>
+      <p style="color:var(--gk-ink-2)"><b>{{ $welcome['business'] }}</b> is ready, and your free trial has started.</p>
+      <dl class="gk-dl" style="text-align:left;max-width:380px;margin:24px auto">
+        <dt>Login email</dt><dd>{{ $welcome['email'] }}</dd>
+        <dt>Restaurant code</dt><dd><b>{{ $welcome['slug'] }}</b></dd>
+      </dl>
+      <p class="gk-help">Keep the restaurant code. Staff use it with their PIN, and the Windows and mobile apps ask for it when you connect them.</p>
+      <a class="gk-btn gk-btn-primary" style="margin-top:12px" href="{{ $platform['login_url'] }}">Log in and set up my menu</a>
+    </div>
+  </div>
+</section>
+@endsection

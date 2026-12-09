@@ -11,10 +11,21 @@
  * When a module is ported, add its path here and its routes in routes/web.php or routes/api.php.
  */
 
-return new class {
-    /** Path prefixes served by Laravel ('' = exact home page). */
+return new class
+{
+    /**
+     * Path prefixes served by Laravel. '' is the home page only; a trailing * matches the start of
+     * the first path segment (Livewire's endpoints are "livewire-<hash>/...").
+     */
     public array $laravel = [
+        '',
+        'pricing',
+        'signup',
+        'welcome',
         'up',
+        'build',
+        'storage',
+        'livewire*',
     ];
 
     /** Static folders that still live in legacy/ (CSS, JS, images, uploads of the back office and POS). */
@@ -25,23 +36,36 @@ return new class {
     public function ownedByLaravel(string $path): bool
     {
         $path = trim($path, '/');
+        $first = explode('/', $path, 2)[0];
         foreach ($this->laravel as $prefix) {
-            if ($prefix === '' ? $path === '' : ($path === $prefix || str_starts_with($path, $prefix . '/'))) {
+            $match = match (true) {
+                $prefix === '' => $path === '',
+                str_ends_with($prefix, '*') => str_starts_with($first, rtrim($prefix, '*')),
+                default => $path === $prefix || str_starts_with($path, $prefix.'/'),
+            };
+            if ($match) {
                 return true;
             }
         }
+
         return false;
     }
 
     /** Loads DB_* and APP_URL from .env for the legacy app, which does not boot Laravel. */
     public function loadEnv(string $base): void
     {
-        $file = $base . '/.env';
-        if (!is_file($file)) return;
+        $file = $base.'/.env';
+        if (! is_file($file)) {
+            return;
+        }
         foreach (file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
-            if ($line[0] === '#' || !str_contains($line, '=')) continue;
+            if ($line[0] === '#' || ! str_contains($line, '=')) {
+                continue;
+            }
             [$k, $v] = array_map('trim', explode('=', $line, 2));
-            if (!preg_match('/^(DB_|APP_URL$|APP_ENV$|GK_)/', $k) || getenv($k) !== false) continue;
+            if (! preg_match('/^(DB_|APP_URL$|APP_ENV$|GK_)/', $k) || getenv($k) !== false) {
+                continue;
+            }
             $v = trim($v, "\"'");
             putenv("$k=$v");
             $_ENV[$k] = $v;
@@ -52,11 +76,11 @@ return new class {
     public function run(string $base): void
     {
         $this->loadEnv($base);
-        $legacy = $base . '/legacy';
+        $legacy = $base.'/legacy';
         $_SERVER['SCRIPT_NAME'] = '/index.php';
         $_SERVER['PHP_SELF'] = '/index.php';
-        $_SERVER['SCRIPT_FILENAME'] = $legacy . '/index.php';
+        $_SERVER['SCRIPT_FILENAME'] = $legacy.'/index.php';
         chdir($legacy);
-        require $legacy . '/index.php';
+        require $legacy.'/index.php';
     }
 };

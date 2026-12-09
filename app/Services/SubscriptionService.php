@@ -1,0 +1,154 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Company;
+use App\Models\Payment;
+use App\Models\Plan;
+use App\Models\PlatformSetting;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Subscriptions. tbl_companies.subscription_ends_at is the source of truth. Restora's own fields
+ * (access_day, payment_clear) are kept in step so the legacy login check agrees.
+ * Statuses: platform, trial, active, grace, expired, suspended.
+ */
+class SubscriptionService
+{
+    /** @return array{status:string, ends_at:?string, days_left:?int, can_use:bool} */
+    public function state(Company $c): array
+    {
+        if ($c->isPlatform()) {
+            return ['status' => 'platform', 'ends_at' => null, 'days_left' => null, 'can_use' => true];
+        }
+        $ends = $c->getRawOriginal('subscription_ends_at');
+        if ((int) $c->is_active !== 1 || $c->is_block_all_user === 'Yes' || $c->subscription_status === 'suspended') {
+            return ['status' => 'suspended', 'ends_at' => $ends, 'days_left' => 0, 'can_use' => false];
+        }
+        if (! $ends) {
+            return ['status' => $c->subscription_status ?: 'trial', 'ends_at' => null, 'days_left' => null, 'can_use' => true];
+        }
+        $days = (int) CarbonImmutable::today()->diffInDays(CarbonImmutable::parse($ends), false);
+        $wasTrial = $c->subscription_status === 'trial';
+        if ($days >= 0) {
+            return ['status' => $wasTrial ? 'trial' : 'active', 'ends_at' => $ends, 'days_left' => $days, 'can_use' => true];
+        }
+        if (! $wasTrial && -$days <= (int) PlatformSetting::read('grace_days')) {
+            return ['status' => 'grace', 'ends_at' => $ends, 'days_left' => $days, 'can_use' => true];
+        }
+
+        return ['status' => 'expired', 'ends_at' => $ends, 'days_left' => $days, 'can_use' => false];
+    }
+
+    /** Mirrors subscription_ends_at into the fields Restora's login check reads. */
+    public function syncLegacyAccess(Company $c): void
+    {
+        if ($c->isPlatform()) {
+            return;
+        }
+        $c->refresh();
+        $state = $this->state($c);
+        $grace = $state['status'] === 'trial' ? 0 : (int) PlatformSetting::read('grace_days');
+        $ends = $c->getRawOriginal('subscription_ends_at') ?: now()->addDays((int) PlatformSetting::read('default_trial_days'))->toDateString();
+        $start = CarbonImmutable::parse($c->created_date ?: 'today')->startOfDay();
+        $last = Payment::where('company_id', $c->id)->where('del_status', 'Live')->latest('id')->first();
+        if ($last && $last->payment_date) {
+            $start = CarbonImmutable::parse($last->payment_date)->startOfDay();
+        }
+        // Restora allows access while today < start + access_day, so add one day to include the end date.
+        $accessDay = max(0, (int) round((strtotime($ends) - $start->timestamp) / 86400) + 1 + $grace);
+        $c->forceFill([
+            'access_day' => $accessDay,
+            'payment_clear' => $state['can_use'] ? 'Yes' : 'No',
+            'subscription_status' => $state['status'] === 'grace' ? 'active' : $state['status'],
+        ])->save();
+    }
+
+    /** Daily job: brings every restaurant's status up to date. Returns how many changed. */
+    public function refreshAll(): int
+    {
+        $changed = 0;
+        Company::tenants()->select('id')->chunkById(500, function ($rows) use (&$changed) {
+            foreach ($rows as $row) {
+                $c = Company::find($row->id);
+                $before = $c->subscription_status;
+                $this->syncLegacyAccess($c);
+                $changed += $c->subscription_status !== $before ? 1 : 0;
+            }
+        });
+
+        return $changed;
+    }
+
+    /**
+     * Records a paid period. It starts the day after the current end date when unused trial or paid
+     * days remain, otherwise today.
+     */
+    public function recordPayment(Company $c, Plan $plan, string $interval, float $amount, string $method,
+        string $reference = '', ?int $recordedBy = null, int $periods = 1): Payment
+    {
+        return DB::transaction(function () use ($c, $plan, $interval, $amount, $method, $reference, $recordedBy, $periods) {
+            $c = Company::lockForUpdate()->findOrFail($c->id);
+            $from = CarbonImmutable::today();
+            $ends = $c->getRawOriginal('subscription_ends_at');
+            if ($ends && $ends >= $from->toDateString()) {
+                $from = CarbonImmutable::parse($ends)->addDay();
+            }
+            $to = $from->addDays(Plan::days($interval) * max(1, $periods) - 1);
+            $payment = Payment::create([
+                'payment_type' => 'subscription',
+                'company_id' => $c->id,
+                'payment_date' => $from->toDateString(),
+                'amount' => $amount,
+                'trans_id' => $reference,
+                'json_details' => ['plan' => $plan->plan_name, 'interval' => $interval, 'months' => $periods],
+                'plan_id' => $plan->id,
+                'period_start' => $from->toDateString(),
+                'period_end' => $to->toDateString(),
+                'method' => $method,
+                'status' => 'paid',
+                'currency' => PlatformSetting::read('currency'),
+                'recorded_by' => $recordedBy,
+                'created_at' => now(),
+                'del_status' => 'Live',
+            ]);
+            $c->forceFill([
+                'plan_id' => $plan->id,
+                'billing_interval' => $interval,
+                'subscription_status' => 'active',
+                'subscription_ends_at' => $to->toDateString(),
+                'is_active' => 1,
+                'is_block_all_user' => 'No',
+                'monthly_cost' => $plan->monthly_cost,
+                'number_of_maximum_users' => $plan->number_of_maximum_users,
+                'number_of_maximum_outlets' => $plan->number_of_maximum_outlets,
+                'number_of_maximum_invoices' => $plan->number_of_maximum_invoices,
+            ])->save();
+            $this->syncLegacyAccess($c);
+
+            return $payment;
+        });
+    }
+
+    public function extend(Company $c, int $days): void
+    {
+        $base = $c->getRawOriginal('subscription_ends_at');
+        $from = $base && $base >= today()->toDateString() ? CarbonImmutable::parse($base) : CarbonImmutable::today();
+        $c->forceFill(['subscription_ends_at' => $from->addDays($days)->toDateString()])->save();
+        $this->syncLegacyAccess($c);
+    }
+
+    public function suspend(Company $c): void
+    {
+        $c->forceFill(['subscription_status' => 'suspended', 'is_block_all_user' => 'Yes'])->save();
+        $c->tokens()->whereNull('revoked_at')->update(['revoked_at' => now()]);
+        $this->syncLegacyAccess($c);
+    }
+
+    public function reactivate(Company $c): void
+    {
+        $c->forceFill(['subscription_status' => 'active', 'is_block_all_user' => 'No', 'is_active' => 1])->save();
+        $this->syncLegacyAccess($c);
+    }
+}
