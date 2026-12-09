@@ -1058,12 +1058,9 @@ class Sale_model extends CI_Model {
 
         $this->db->select('*');
         $this->db->from('tbl_payment_methods');
-        $this->db->group_start(); // Start a group for OR condition
-        $this->db->where("company_id", $company_id);
-            $this->db->group_end(); // End the group
-            $this->db->or_group_start(); // Start a new group for the OR condition
-            $this->db->where("name", "Cash"); // Assuming the column for payment method name is `name`
-            $this->db->group_end(); // End the group
+        // Gokatale: this restaurant's methods; the shared Cash only when it has no Cash of its own.
+        $company_id = (int) $company_id;
+        $this->db->where("(company_id = $company_id OR (company_id = 1 AND name = 'Cash' AND NOT EXISTS (SELECT 1 FROM tbl_payment_methods pm WHERE pm.company_id = $company_id AND pm.name = 'Cash' AND pm.del_status = 'Live')))", null, false);
         $this->db->where("del_status", 'Live'); // Apply this condition to both groups
         $this->db->order_by("order_by", 'ASC');
 
@@ -1087,16 +1084,10 @@ class Sale_model extends CI_Model {
 
       $this->db->select('*');
       $this->db->from('tbl_payment_methods');
-      $this->db->group_start(); // Start the OR group
-          $this->db->group_start();
-              $this->db->where("company_id", $company_id);
-              $this->db->where("del_status", 'Live');
-          $this->db->group_end();
-          $this->db->or_group_start();
-              $this->db->where("name", "Cash");
-              $this->db->where("del_status", 'Live');
-          $this->db->group_end();
-      $this->db->group_end(); // End the OR group
+        // Gokatale: this restaurant's methods; the shared Cash only when it has no Cash of its own.
+        $company_id = (int) $company_id;
+        $this->db->where("(company_id = $company_id OR (company_id = 1 AND name = 'Cash' AND NOT EXISTS (SELECT 1 FROM tbl_payment_methods pm WHERE pm.company_id = $company_id AND pm.name = 'Cash' AND pm.del_status = 'Live')))", null, false);
+      $this->db->where("del_status", 'Live');
       
       $this->db->order_by("order_by", 'ASC');
       
@@ -1899,6 +1890,10 @@ class Sale_model extends CI_Model {
       $this->db->select('*');
       $this->db->from('tbl_payment_methods');
       $this->db->where("name", 'Cash');
+      $this->db->where("del_status", 'Live');
+      // Gokatale: this restaurant's own Cash first, the shared one otherwise.
+      $this->db->where_in('company_id', array((int) $this->session->userdata('company_id'), 1));
+      $this->db->order_by('company_id', 'DESC');
       return $this->db->get()->row();
     }
     /**

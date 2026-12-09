@@ -432,6 +432,18 @@ foreach ($waiters as $waiter){
     }
 
 }
+// Gokatale: when no waiter is chosen by default, the person at the till serves the order,
+// so Dine In and Quick Invoice never stop to ask for a waiter.
+if (!$default_waiter_id) {
+    $gk_uid = (int) $this->session->userdata('user_id');
+    $gk_opt = 'value="'.$gk_uid.'"';
+    if (strpos($waiters_option, $gk_opt) !== false) {
+        $waiters_option = str_replace('<option  '.$gk_opt, '<option selected '.$gk_opt, $waiters_option);
+    } else {
+        $waiters_option = '<option selected '.$gk_opt.'>'.escape_output($this->session->userdata('full_name')).'</option>'.$waiters_option;
+    }
+    $default_waiter_id = $gk_uid;
+}
 
 /********************************************************************************************************************
  * End This section is to construct table modal's content****************************************************************
@@ -665,8 +677,8 @@ foreach ($notifications as $single_notification){
             transform: rotate(180deg);
         }
     </style>
-<link rel="stylesheet" href="<?php echo base_url('assets/gokatale/gk-pos.css'); ?>">
-<script src="<?php echo base_url('assets/gokatale/gk-pos.js'); ?>"></script>
+<link rel="stylesheet" href="<?php echo base_url('assets/gokatale/gk-pos.css'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-pos.css'); ?>">
+<script src="<?php echo base_url('assets/gokatale/gk-pos.js'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-pos.js'); ?>"></script>
 </head>
 
 <body>

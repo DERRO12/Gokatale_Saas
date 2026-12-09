@@ -11,7 +11,7 @@
 button.place_order_operation.no-need-for-waiter { background-color: #075c38 !important; border-color: #075c38 !important; color: #fff !important; }
 button.place_order_operation:not(.no-need-for-waiter) { background-color: #0b7a4b !important; border-color: #0b7a4b !important; color: #fff !important; }
 .get_quick_cash { background-color: #e3f4eb !important; color: #075c38 !important; border-color: #b7dccb !important; }
-.selected__btn_c, .active_tmp_btn, .set_payment.active { background-color: #e3f4eb !important; color: #075c38 !important; border-color: #0b7a4b !important; }
+.active_tmp_btn, .set_payment.active { background-color: #e3f4eb !important; color: #075c38 !important; border-color: #0b7a4b !important; }
 [class*="bg__"]:hover, #cancel_button:hover, #hold_sale:hover, .place_order_operation:hover { filter: brightness(.94); }
 
 /* Menu items without a photo: a clean text card instead of a grey camera picture. */
@@ -81,4 +81,6 @@ body { background: #eef3f0 !important; font-family: "Segoe UI", Inter, system-ui
 .sweet-alert button.cancel { background-color: #eef2f0 !important; color: #43524c !important; border-radius: 10px !important; }
 .btn__box button:not([class*="cancel"]):not([class*="bg__"]), .sec7_inside button:not([class*="bg__"]), #finalize_order_button_old, #save_expense_modal, #add_customer, #hold_cart_info, #register_close { background-color: #0b7a4b !important; color: #fff !important; border-radius: 10px !important; }
 .btn__box button[class*="cancel"], .modal_hide, .modal_hide_register { background-color: #eef2f0 !important; color: #43524c !important; border-radius: 10px !important; }
-.active_tmp_btn, .selected__btn_c { background-color: #0b7a4b !important; color: #fff !important; } .active_tmp_btn *, .selected__btn_c * { color: #fff !important; }
+.selected__btn_c { background-color: #e3f4eb !important; color: #075c38 !important; }
+.selected__btn_c.selected__btn, .tablet_btn.active_tmp_btn { background-color: #0b7a4b !important; color: #fff !important; }
+.selected__btn_c.selected__btn *, .tablet_btn.active_tmp_btn * { color: #fff !important; }
