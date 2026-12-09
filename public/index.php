@@ -7,6 +7,10 @@ define('LARAVEL_START', microtime(true));
 
 // Pages not yet ported to Laravel are served by the Restora code in /legacy (see bootstrap/legacy.php).
 $legacy = require __DIR__.'/../bootstrap/legacy.php';
+if ($to = $legacy->movedTo((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH))) {
+    header('Location: /'.$to, true, 302);
+    return;
+}
 if (! $legacy->ownedByLaravel((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH))) {
     $legacy->run(dirname(__DIR__));
     return;

@@ -31,16 +31,16 @@ if (!function_exists('gk_sidenav_items')) {
             ],
             'Menu & stock' => [
                 ['Menu', 'foodMenu/foodMenus', 'view-234', 'M4 6h16M4 12h16M4 18h10', ['foodmenu', 'foodmenucategory', 'modifier', 'premadefood'], [
-                    ['Items', 'foodMenu/foodMenus', 'view-234'], ['Add item', 'foodMenu/addEditFoodMenu', 'add-234'], ['Categories', 'foodMenuCategory/foodMenuCategories', 'view-229'], ['Modifiers (extras)', 'modifier/modifiers', 'view-223'], ['Pre-made food', 'PreMadeFood/preMadeFoods', 'view-325'],
+                    ['Items', 'foodMenu/foodMenus', 'view-234'], ['Add item', 'foodMenu/addEditFoodMenu', 'add-234'], ['Categories', 'manage/menu-categories', 'view-229'], ['Modifiers (extras)', 'modifier/modifiers', 'view-223'], ['Pre-made food', 'PreMadeFood/preMadeFoods', 'view-325'],
                 ]],
                 ['Stock', 'Inventory/index', 'view-129', 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8', ['inventory', 'inventory_adjustment', 'waste', 'ingredient', 'ingredientcategory', 'unit', 'transfer', 'production'], [
-                    ['Stock levels', 'Inventory/index', 'view-129'], ['Running low', 'Inventory/getInventoryAlertList', 'view-173'], ['Stock by menu item', 'Inventory/inventoryFoodMenu', 'view-346'], ['Ingredients', 'ingredient/ingredients', 'view-217'], ['Ingredient categories', 'ingredientCategory/ingredientCategories', 'view-207'], ['Units', 'Unit/Units', 'view-212'], ['Stock corrections', 'Inventory_adjustment/inventoryAdjustments', 'view-131'], ['Waste', 'Waste/wastes', 'view-137'], ['Transfers between outlets', 'Transfer/transfers', 'view-112'], ['Production', 'Production/productions', 'view-340'],
+                    ['Stock levels', 'Inventory/index', 'view-129'], ['Running low', 'Inventory/getInventoryAlertList', 'view-173'], ['Stock by menu item', 'Inventory/inventoryFoodMenu', 'view-346'], ['Ingredients', 'ingredient/ingredients', 'view-217'], ['Ingredient categories', 'manage/ingredient-categories', 'view-207'], ['Units', 'manage/units', 'view-212'], ['Stock corrections', 'Inventory_adjustment/inventoryAdjustments', 'view-131'], ['Waste', 'Waste/wastes', 'view-137'], ['Transfers between outlets', 'Transfer/transfers', 'view-112'], ['Production', 'Production/productions', 'view-340'],
                 ]],
                 ['Purchases', 'Purchase/purchases', 'view-106', 'M6 6h15l-2 9H8zM6 6L5 3H2m6 18a1 1 0 100-2 1 1 0 000 2zm10 0a1 1 0 100-2 1 1 0 000 2z', ['purchase', 'supplier', 'supplierpayment'], [
                     ['Purchases', 'Purchase/purchases', 'view-106'], ['New purchase', 'Purchase/addEditPurchase', 'add-106'], ['Suppliers', 'supplier/suppliers', 'view-244'], ['Pay a supplier', 'SupplierPayment/addSupplierPayment', 'add-147'], ['Supplier payments', 'SupplierPayment/supplierPayments', 'view-147'],
                 ]],
                 ['Expenses', 'Expense/expenses', 'view-142', 'M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6', ['expense', 'expenseitems'], [
-                    ['Expenses', 'Expense/expenses', 'view-142'], ['Add expense', 'Expense/addEditExpense', 'add-142'], ['Expense types', 'expenseItems/expenseItems', 'view-255'],
+                    ['Expenses', 'Expense/expenses', 'view-142'], ['Add expense', 'Expense/addEditExpense', 'add-142'], ['Expense types', 'manage/expense-types', 'view-255'],
                 ]],
             ],
             'Manage' => [
@@ -53,7 +53,7 @@ if (!function_exists('gk_sidenav_items')) {
                     ['Staff', 'User/users', 'view-291'], ['Add staff', 'User/addEditUser', 'add-291'], ['Roles and rights', 'Role/roles', 'view-285'], ['Add a role', 'Role/addEditRole', 'add-285'], ['Attendance', 'Attendance/attendances', 'view-155'],
                 ]],
                 ['Settings', 'setting/index', 'update-6', $gear, ['setting', 'outlet', 'kitchen', 'counter', 'table', 'paymentmethod', 'whitelabel', 'printer', 'area', 'denomination', 'deliverypartner', 'multiplecurrency'], [
-                    ['Restaurant details', 'setting/index', 'update-6'], ['Outlets', 'Outlet/outlets', 'view-67'], ['Kitchens', 'Kitchen/kitchens', 'view-98'], ['Tills', 'counter/counters', 'view-353'], ['Tables', 'table/tables', 'view-280'], ['Floor areas', 'Area/areas', 'view-275'], ['Table layout', 'table/tableLayoutSetting', 'view-280'], ['Payment methods', 'paymentMethod/paymentMethods', 'view-260'], ['Cash notes and coins', 'Denomination/denominations', 'view-265'], ['Tax', 'setting/tax', 'update_tax-52'], ['Other currencies', 'MultipleCurrency/MultipleCurrencies', 'view-55'], ['Delivery partners', 'DeliveryPartner/deliveryPartners', 'view-270'],
+                    ['Restaurant details', 'setting/index', 'update-6'], ['Outlets', 'Outlet/outlets', 'view-67'], ['Kitchens', 'Kitchen/kitchens', 'view-98'], ['Tills', 'manage/tills', 'view-353'], ['Tables and areas', 'manage/tables', 'view-280'], ['Table layout', 'table/tableLayoutSetting', 'view-280'], ['Payment methods', 'manage/payment-methods', 'view-260'], ['Cash notes and coins', 'manage/cash-notes', 'view-265'], ['Tax', 'setting/tax', 'update_tax-52'], ['Other currencies', 'MultipleCurrency/MultipleCurrencies', 'view-55'], ['Delivery partners', 'manage/delivery-partners', 'view-270'],
                 ]],
                 ['Online and messages', 'setting/onlineOrderEnableDisable', 'all_setting-358', 'M12 2a10 10 0 100 20 10 10 0 000-20zM2 12h20M12 2a15 15 0 010 20M12 2a15 15 0 000 20', ['frontend', 'short_message_service'], [
                     ['Online orders on or off', 'setting/onlineOrderEnableDisable', 'all_setting-358'], ['Who receives online orders', 'setting/orderReceivingUserOnlineOrder', 'all_setting-358'], ['Self ordering on or off', 'setting/selfOrderEnableDisable', 'all_setting-358'], ['Who receives self orders', 'setting/orderReceivingUserSelfOrder', 'all_setting-358'], ['Table QR codes', 'setting/tableQrcodeGenerator', 'all_setting-358'], ['Items sold online', 'Frontend/availableOnlineFoods', 'all_setting-358'], ['Website look', 'Frontend/websiteWhiteLabel', 'all_setting-358'], ['Website banner', 'Frontend/bannerSection', 'all_setting-358'], ['Website photos', 'Frontend/photos', 'all_setting-358'], ['About us', 'Frontend/aboutUsContent', 'all_setting-358'], ['Map location', 'Frontend/googleMap', 'all_setting-358'], ['Social media links', 'Frontend/socialMedia', 'all_setting-358'], ['Online payments', 'Frontend/paymentSetting', 'all_setting-358'], ['Website messages', 'Frontend/contactList', 'all_setting-358'], ['SMS', 'Short_message_service/smsService', 'view-321'], ['Email', 'Frontend/emailSetting', 'all_setting-358'], ['WhatsApp', 'Frontend/whatsappSetting', 'view-332'],
@@ -89,7 +89,7 @@ if (!function_exists('gk_sidenav_items')) {
             foreach ($items as [$label, $href, $key, $d, $match, $kids]) {
                 if (!$can($key)) continue;
                 $kids = array_values(array_filter($kids, fn ($k) => $can($k[2])));
-                $on = in_array($seg, $match, true);
+                $on = in_array($seg, $match, true) || (bool) array_filter($kids, fn ($k) => strtolower($k[1]) === $path);
                 $badge = $label === 'POS' ? '<em class="gk-sn-badge" data-gk-pulse="open" hidden title="Open orders"></em>' : '';
                 $rows .= '<div class="gk-sn-item' . ($on ? ' open' : '') . '">';
                 $rows .= '<a href="' . $e($url($href)) . '" class="gk-sn-link' . ($on ? ' on' : '') . '" data-label="' . $e($label) . '">' . $icon($d) . '<span>' . $e($label) . '</span>' . $badge . '</a>';

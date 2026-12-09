@@ -24,6 +24,7 @@ return new class
         'superadmin',
         'setup',
         'overview',
+        'manage',
         'welcome',
         'up',
         'build',
@@ -76,6 +77,31 @@ return new class
     }
 
     /** Runs the CodeIgniter app for this request. */
+    /** Old list and add/edit pages that now live on one page (see App\Support\QuickLists). */
+    public array $moved = [
+        'table/tables' => 'manage/tables', 'table/addedittable' => 'manage/tables', 'area/areas' => 'manage/tables', 'area/addeditarea' => 'manage/tables',
+        'counter/counters' => 'manage/tills', 'counter/addeditcounter' => 'manage/tills',
+        'paymentmethod/paymentmethods' => 'manage/payment-methods', 'paymentmethod/addeditpaymentmethod' => 'manage/payment-methods',
+        'foodmenucategory/foodmenucategories' => 'manage/menu-categories', 'foodmenucategory/addeditfoodmenucategory' => 'manage/menu-categories',
+        'expenseitems/expenseitems' => 'manage/expense-types', 'expenseitems/addeditexpenseitem' => 'manage/expense-types',
+        'unit/units' => 'manage/units', 'unit/addeditunit' => 'manage/units',
+        'ingredientcategory/ingredientcategories' => 'manage/ingredient-categories', 'ingredientcategory/addeditingredientcategory' => 'manage/ingredient-categories',
+        'denomination/denominations' => 'manage/cash-notes', 'denomination/addeditdenomination' => 'manage/cash-notes',
+        'deliverypartner/deliverypartners' => 'manage/delivery-partners', 'deliverypartner/addeditdeliverypartner' => 'manage/delivery-partners',
+    ];
+
+    /** The one-page list that replaced an old page, if any (GET only). */
+    public function movedTo(string $path): ?string
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+            return null;
+        }
+        $parts = explode('/', strtolower(trim($path, '/')));
+        $key = ($parts[0] ?? '').'/'.($parts[1] ?? '');
+
+        return $this->moved[$key] ?? null;
+    }
+
     public function run(string $base): void
     {
         $this->loadEnv($base);

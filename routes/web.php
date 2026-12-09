@@ -50,3 +50,11 @@ Route::get('overview/pulse', function () {
         'today' => $canSeeMoney ? ($t->company->currency ?: 'UGX').' '.number_format($today) : null,
     ])->header('Cache-Control', 'no-store');
 })->middleware('restaurant')->name('dashboard.pulse');
+
+// One-page lists: add, rename and delete tables, tills, categories and the like in place.
+Route::middleware('restaurant')->prefix('manage')->name('manage.')->controller(\App\Http\Controllers\Restaurant\QuickListController::class)->group(function () {
+    Route::get('{list}', 'index')->name('index');
+    Route::post('{list}', 'store')->name('store');
+    Route::put('{list}/{id}', 'update')->whereNumber('id')->name('update');
+    Route::delete('{list}/{id}', 'destroy')->whereNumber('id')->name('destroy');
+});
