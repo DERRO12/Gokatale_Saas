@@ -55,7 +55,7 @@
                          endif;
                     ?>
 
-                    <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="col-md-6 col-lg-4 mb-3 d-none"><!-- Gokatale: receipts print from the browser; printers are only set for kitchens -->
                         <div class="form-group">
                             <label><?php echo lang('invoice_printer'); ?></label>
                             <input type="hidden" id="hidden_invoice_printer_id" value="<?php echo set_value('invoice_printer_id'); ?>">
@@ -71,7 +71,7 @@
                     </div>
 
                     
-                    <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="col-md-6 col-lg-4 mb-3 d-none"><!-- Gokatale: receipts print from the browser; printers are only set for kitchens -->
                         <div class="form-group">
                             <label><?php echo lang('bill_printer'); ?></label>
                             <input type="hidden" id="hidden_bill_printer_id" value="<?php echo set_value('bill_printer_id'); ?>">

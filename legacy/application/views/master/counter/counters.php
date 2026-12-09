@@ -42,8 +42,6 @@
                                 <th class="w-15"><?php echo lang('outlet'); ?></th>
                              <?php endif;?>
                             <th class="w-20"><?php echo lang('counter_name'); ?></th>
-                            <th class="w-15"><?php echo lang('invoice_printer'); ?></th>
-                            <th class="w-15"><?php echo lang('bill_printer'); ?></th>
                             <th class="w-20"><?php echo lang('description'); ?></th>
                             <th class="w-10"><?php echo lang('added_by'); ?></th> 
                             <th class="w-5 text-center"><?php echo lang('actions'); ?></th>
@@ -63,8 +61,6 @@
                                 <td><?php echo escape_output($value->outlet_name) ?></td>      
                              <?php endif;?>
                              <td><?php echo escape_output($value->counter_name) ?></td>
-                            <td><?php echo escape_output($value->invoice_printer) ?></td>
-                            <td><?php echo escape_output($value->bill_printer) ?></td>
                             <td><?php echo escape_output($value->description) ?></td>
                             <td><?php echo escape_output($value->added_by) ?></td> 
 
