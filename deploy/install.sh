@@ -42,6 +42,10 @@ say "Unpacking the app to $APP"
 mkdir -p "$APP"
 tmp=$(mktemp -d)
 tar -xzf "$TARBALL" -C "$tmp"
+# production libraries come in their own package (built with composer --no-dev)
+VENDOR="$(dirname "$0")/gokatale-vendor.tar.gz"
+[ -f "$VENDOR" ] && tar -xzf "$VENDOR" -C "$tmp"
+[ -f "$tmp/vendor/autoload.php" ] || { echo "Missing gokatale-vendor.tar.gz (libraries)"; exit 1; }
 # keep what belongs to this server across updates
 rsync -a --delete \
   --exclude '.env' --exclude 'storage/' --exclude 'legacy/uploads/' --exclude 'legacy/qr_code/' \
@@ -107,6 +111,8 @@ if [ "$FIRST" = 1 ]; then
     mysql "$DB" < legacy/database/seed.sql
   fi
 fi
+
+run artisan package:discover --ansi >/dev/null
 
 say "Applying database updates"
 run legacy/index.php gk_cli migrate
