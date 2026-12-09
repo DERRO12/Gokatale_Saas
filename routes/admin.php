@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\PlanController;
 use App\Http\Controllers\Admin\ReleaseController;
@@ -56,6 +57,11 @@ Route::middleware(['auth', 'super-admin'])->group(function () {
     Route::post('announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
     Route::delete('announcements/{announcement}', [AnnouncementController::class, 'hide'])->name('announcements.hide');
 
+    Route::get('messages', [MessageController::class, 'index'])->name('messages.index');
+    Route::post('messages', [MessageController::class, 'send'])->middleware('throttle:10,1')->name('messages.send');
+
     Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
+    Route::post('settings/test-email', [SettingsController::class, 'testEmail'])->name('settings.test-email');
+    Route::post('settings/sms-balance', [SettingsController::class, 'smsBalance'])->name('settings.sms-balance');
     Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
 });

@@ -4,48 +4,105 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\PlatformSetting;
+use App\Services\Messaging\EgoSms;
+use App\Services\Messaging\PlatformMailer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class SettingsController extends Controller
 {
-    public const FIELDS = [
-        'platform_name' => 'Platform name',
-        'support_whatsapp' => 'Support WhatsApp number (with country code)',
-        'support_phone' => 'Support phone',
-        'support_email' => 'Support email',
-        'currency' => 'Billing currency',
-        'default_trial_days' => 'Default trial days',
-        'grace_days' => 'Grace days after a missed payment',
-        'signup_enabled' => 'Allow self-signup (1 = yes, 0 = no)',
-        'mobile_money_instructions' => 'Mobile money payment instructions shown to restaurants',
+    /** Section => [key => [label, validation, type]]. Type "secret" is stored encrypted and never shown. */
+    public const SECTIONS = [
+        'Platform' => [
+            'platform_name' => ['Platform name', ['required', 'string', 'max:60'], 'text'],
+            'support_whatsapp' => ['Support WhatsApp number (with country code)', ['nullable', 'string', 'max:30'], 'text'],
+            'support_phone' => ['Support phone', ['nullable', 'string', 'max:30'], 'text'],
+            'support_email' => ['Support email (replies to platform emails go here)', ['nullable', 'email', 'max:100'], 'text'],
+            'currency' => ['Billing currency', ['required', 'string', 'max:5'], 'text'],
+            'default_trial_days' => ['Default trial days', ['required', 'integer', 'min:0', 'max:365'], 'number'],
+            'grace_days' => ['Grace days after a missed payment', ['required', 'integer', 'min:0', 'max:60'], 'number'],
+            'signup_enabled' => ['Allow self-signup (1 = yes, 0 = no)', ['required', 'in:0,1'], 'text'],
+            'mobile_money_instructions' => ['Mobile money payment instructions shown to restaurants', ['nullable', 'string', 'max:2000'], 'textarea'],
+        ],
+        'Email (Gmail)' => [
+            'smtp_username' => ['Gmail address that sends the emails', ['nullable', 'email', 'max:100'], 'text'],
+            'smtp_password' => ['Gmail app password (16 letters). Leave empty to keep the saved one', ['nullable', 'string', 'max:100'], 'secret'],
+            'smtp_from_name' => ['Sender name shown to clients', ['nullable', 'string', 'max:60'], 'text'],
+            'smtp_host' => ['SMTP server (smtp.gmail.com for Gmail)', ['nullable', 'string', 'max:100'], 'text'],
+            'smtp_port' => ['SMTP port (587 for Gmail)', ['nullable', 'integer', 'in:25,465,587,2525'], 'number'],
+        ],
+        'SMS (EgoSMS)' => [
+            'egosms_username' => ['EgoSMS username', ['nullable', 'string', 'max:60'], 'text'],
+            'egosms_password' => ['EgoSMS password or API key (Settings > API Settings in EgoSMS). Leave empty to keep the saved one', ['nullable', 'string', 'max:100'], 'secret'],
+            'egosms_sender_id' => ['Sender ID approved on your EgoSMS account (up to 11 characters)', ['nullable', 'string', 'max:11'], 'text'],
+        ],
+        'Automatic messages' => [
+            'auto_welcome' => ['Welcome email and SMS when a restaurant signs up (1 = on, 0 = off)', ['required', 'in:0,1'], 'text'],
+            'reminder_days' => ['Renewal reminders, days before the end (for example 7,3,1; empty = off)', ['nullable', 'regex:/^\s*\d{1,2}(\s*,\s*\d{1,2})*\s*$/'], 'text'],
+            'reminder_channels' => ['Send reminders by (email, sms or email,sms)', ['nullable', 'regex:/^\s*(email|sms)(\s*,\s*(email|sms))?\s*$/'], 'text'],
+        ],
     ];
 
-    public function edit(): View
-    {
-        $values = collect(self::FIELDS)->mapWithKeys(fn ($l, $k) => [$k => PlatformSetting::read($k, '')])->all();
+    public const DEFAULTS = ['smtp_host' => 'smtp.gmail.com', 'smtp_port' => '587', 'auto_welcome' => '1', 'reminder_days' => '7,3,1', 'reminder_channels' => 'email,sms'];
 
-        return view('admin.settings', ['fields' => self::FIELDS, 'values' => $values]);
+    public function edit(PlatformMailer $mailer, EgoSms $sms): View
+    {
+        $values = [];
+        foreach (self::SECTIONS as $fields) {
+            foreach ($fields as $k => $f) {
+                $values[$k] = $f[2] === 'secret' ? '' : PlatformSetting::read($k, self::DEFAULTS[$k] ?? '');
+            }
+        }
+
+        return view('admin.settings', [
+            'sections' => self::SECTIONS,
+            'values' => $values,
+            'saved' => ['smtp_password' => PlatformSetting::read('smtp_password', '') !== '', 'egosms_password' => PlatformSetting::read('egosms_password', '') !== ''],
+            'emailReady' => $mailer->configured(),
+            'smsReady' => $sms->configured(),
+        ]);
     }
 
     public function update(Request $request): RedirectResponse
     {
-        $d = $request->validate([
-            'platform_name' => ['required', 'string', 'max:60'],
-            'support_whatsapp' => ['nullable', 'string', 'max:30'],
-            'support_phone' => ['nullable', 'string', 'max:30'],
-            'support_email' => ['nullable', 'email', 'max:100'],
-            'currency' => ['required', 'string', 'max:5'],
-            'default_trial_days' => ['required', 'integer', 'min:0', 'max:365'],
-            'grace_days' => ['required', 'integer', 'min:0', 'max:60'],
-            'signup_enabled' => ['required', 'in:0,1'],
-            'mobile_money_instructions' => ['nullable', 'string', 'max:2000'],
-        ]);
-        foreach (array_keys(self::FIELDS) as $k) {
-            PlatformSetting::write($k, trim((string) ($d[$k] ?? '')));
+        $rules = [];
+        foreach (self::SECTIONS as $fields) {
+            foreach ($fields as $k => $f) {
+                $rules[$k] = $f[1];
+            }
+        }
+        $d = $request->validate($rules, ['reminder_days.regex' => 'Write reminder days like 7,3,1.', 'reminder_channels.regex' => 'Write email, sms or email,sms.']);
+        foreach (self::SECTIONS as $fields) {
+            foreach ($fields as $k => $f) {
+                $v = trim((string) ($d[$k] ?? ''));
+                if ($f[2] === 'secret') {
+                    if ($v !== '') {
+                        PlatformSetting::writeSecret($k, $k === 'smtp_password' ? str_replace(' ', '', $v) : $v);   // Gmail shows app passwords in groups of 4
+                    }
+                } else {
+                    PlatformSetting::write($k, $v);
+                }
+            }
         }
 
         return back()->with('ok', 'Settings saved.');
+    }
+
+    public function testEmail(Request $request, PlatformMailer $mailer): RedirectResponse
+    {
+        $to = $request->validate(['to' => ['required', 'email']])['to'];
+        $error = $mailer->send($to, 'Test email from '.PlatformSetting::read('platform_name'), 'Your email settings work. Restaurants will receive emails like this one.');
+
+        return $error ? back()->withErrors(['to' => "Email failed: $error"]) : back()->with('ok', "Test email sent to $to.");
+    }
+
+    public function smsBalance(EgoSms $sms): RedirectResponse
+    {
+        try {
+            return back()->with('ok', 'EgoSMS is connected. Balance: '.number_format($sms->balance(), 2));
+        } catch (\Throwable $e) {
+            return back()->withErrors(['sms' => 'EgoSMS: '.$e->getMessage()]);
+        }
     }
 }

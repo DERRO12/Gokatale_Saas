@@ -402,4 +402,26 @@ class Gk_migrator {
             PRIMARY KEY (company_id, step)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     }
+    /** Emails and SMS sent by the platform to restaurants (news, reminders, welcome), one row per recipient. */
+    public function m20261209_10_messages() {
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_messages (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            batch_id CHAR(26) NULL,
+            company_id INT NULL,
+            channel VARCHAR(10) NOT NULL,
+            recipient VARCHAR(150) NOT NULL,
+            subject VARCHAR(200) NULL,
+            body TEXT NOT NULL,
+            kind VARCHAR(30) NOT NULL DEFAULT 'broadcast',
+            status VARCHAR(10) NOT NULL,
+            error VARCHAR(255) NULL,
+            cost DECIMAL(10,2) NULL,
+            provider_ref VARCHAR(80) NULL,
+            sent_by INT NULL,
+            created_at DATETIME NOT NULL,
+            KEY idx_msg_company (company_id, created_at),
+            KEY idx_msg_batch (batch_id),
+            KEY idx_msg_kind (kind, company_id, created_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
 }

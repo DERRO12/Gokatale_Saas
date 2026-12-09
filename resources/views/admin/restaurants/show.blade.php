@@ -1,6 +1,7 @@
 @extends('admin.layout', ['title' => $c->business_name])
 
 @section('actions')
+  <a class="gk-btn gk-btn-ghost gk-btn-sm" href="{{ route('admin.messages.index', ['restaurant' => $c->id]) }}">Email or SMS</a>
   <form method="post" action="{{ route('admin.restaurants.impersonate', $c) }}" target="_blank" style="display:inline">
     @csrf
     <button class="gk-btn gk-btn-primary gk-btn-sm" type="submit" title="Opens the restaurant's back office as its owner, in a new tab">Log in as owner</button>

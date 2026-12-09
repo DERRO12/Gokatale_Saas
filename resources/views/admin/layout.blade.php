@@ -19,6 +19,7 @@
         'Payments' => ['admin.payments', 'admin.payments'],
         'Plans' => ['admin.plans.index', 'admin.plans.*'],
         'Support tickets' => ['admin.tickets.index', 'admin.tickets.*'],
+        'Messages' => ['admin.messages.index', 'admin.messages.*'],
         'News and updates' => ['admin.announcements.index', 'admin.announcements.*'],
         'App releases' => ['admin.releases.index', 'admin.releases.*'],
         'Platform settings' => ['admin.settings.edit', 'admin.settings.*'],

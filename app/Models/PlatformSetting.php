@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 
 /** Platform-wide settings set by the super admin (support WhatsApp, currency, trial days...). */
 class PlatformSetting extends Model
@@ -48,5 +50,21 @@ class PlatformSetting extends Model
     {
         static::query()->updateOrInsert(['setting_key' => $key], ['setting_value' => (string) $value, 'updated_at' => now()]);
         Cache::forget('gk.settings');
+    }
+
+    /** Passwords and API keys: stored encrypted with APP_KEY, never shown back in the admin panel. */
+    public static function writeSecret(string $key, string $value): void
+    {
+        static::write($key, $value === '' ? '' : Crypt::encryptString($value));
+    }
+
+    public static function readSecret(string $key): string
+    {
+        $v = static::read($key, '');
+        try {
+            return $v === '' ? '' : Crypt::decryptString($v);
+        } catch (DecryptException) {
+            return '';   // APP_KEY changed: the secret has to be entered again
+        }
     }
 }

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SignupRequest;
 use App\Models\Plan;
 use App\Models\PlatformSetting;
+use App\Services\Messaging\AutoMessages;
 use App\Services\RestaurantProvisioner;
 use App\Services\RestaurantSetup;
 use Illuminate\Http\RedirectResponse;
@@ -51,6 +52,10 @@ class SiteController extends Controller
         } catch (SignupException $e) {
             return back()->withInput($request->except('password'))->withErrors(['signup' => $e->getMessage()]);
         }
+
+        // Welcome email and SMS after the page is sent, so signup does not wait on Gmail or EgoSMS.
+        $company = $r['company'];
+        dispatch(fn () => app(AutoMessages::class)->welcome($company->fresh()))->afterResponse();
 
         return redirect()->route('welcome')->with('welcome', [
             'slug' => $r['company']->slug,
