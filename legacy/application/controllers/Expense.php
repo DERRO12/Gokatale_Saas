@@ -109,6 +109,7 @@ class Expense extends Cl_Controller {
          if($designation!="Waiter" && $this->session->has_userdata('is_online_order')!="Yes" && !isFoodCourt()){
              $user_id = $this->session->userdata('user_id');
              $outlet_id = $this->session->userdata('outlet_id');
+             $this->load->helper('gk'); gk_auto_open_register(); // Gokatale: open the till without asking
              if($this->Common_model->isOpenRegister($user_id,$outlet_id)==0){
                  $this->session->set_flashdata('exception_3', lang('register_open_msg'));
                  if($this->uri->segment(2)=='registerDetailCalculationToShowAjax' || $this->uri->segment(2)=='closeRegister'){

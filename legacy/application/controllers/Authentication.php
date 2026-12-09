@@ -1136,6 +1136,20 @@ class Authentication extends Cl_Controller {
             'gk_impersonated_by' => (int) $row->admin_user_id,
             'gk_impersonation_id' => (int) $row->id,
         ));
+        // The same restaurant settings a normal login loads (currency, default order type, tax, ...).
+        $keys = array('currency', 'zone_name', 'date_format', 'business_name', 'website', 'currency_position', 'precision', 'default_customer',
+            'export_daily_sale', 'service_amount', 'take_away_service_charge', 'delivery_amount', 'tax_type', 'decimals_separator', 'thousands_separator',
+            'open_cash_drawer_when_printing_invoice', 'when_clicking_on_item_in_pos', 'is_rounding_enable', 'attendance_type', 'default_order_type',
+            'is_loyalty_enable', 'pre_or_post_payment', 'minimum_point_to_redeem', 'loyalty_rate', 'split_bill', 'place_order_tooltip', 'food_menu_tooltip',
+            'table_bg_color', 'kot_print_online_self_order', 'default_waiter', 'default_payment', 'invoice_footer', 'invoice_logo', 'language_manifesto',
+            'collect_tax', 'tax_title', 'tax_registration_no', 'tax_is_gst');
+        $company_session = array();
+        foreach ($keys as $k) {
+            if (property_exists($company, $k)) {
+                $company_session[$k] = $company->$k;
+            }
+        }
+        $this->session->set_userdata($company_session);
         redirect('Outlet/outlets');
     }
 

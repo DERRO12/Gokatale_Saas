@@ -81,3 +81,4 @@ body { background: #eef3f0 !important; font-family: "Segoe UI", Inter, system-ui
 .sweet-alert button.cancel { background-color: #eef2f0 !important; color: #43524c !important; border-radius: 10px !important; }
 .btn__box button:not([class*="cancel"]):not([class*="bg__"]), .sec7_inside button:not([class*="bg__"]), #finalize_order_button_old, #save_expense_modal, #add_customer, #hold_cart_info, #register_close { background-color: #0b7a4b !important; color: #fff !important; border-radius: 10px !important; }
 .btn__box button[class*="cancel"], .modal_hide, .modal_hide_register { background-color: #eef2f0 !important; color: #43524c !important; border-radius: 10px !important; }
+.active_tmp_btn, .selected__btn_c { background-color: #0b7a4b !important; color: #fff !important; } .active_tmp_btn *, .selected__btn_c * { color: #fff !important; }

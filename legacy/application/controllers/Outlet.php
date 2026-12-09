@@ -347,12 +347,12 @@ class Outlet extends Cl_Controller {
         if (!$this->session->has_userdata('clicked_controller')) {
             
             if ($this->session->userdata('role') == 'Admin') {
-                // Gokatale: the owner's first visit opens the getting-started checklist, once.
+                // Gokatale: the owner's first visit opens the POS, once.
                 $cid = (int) $this->session->userdata('company_id');
                 if ($cid !== 1 && !$this->session->userdata('gk_impersonated_by')
                     && !$this->db->query("SELECT 1 FROM gk_onboarding_steps WHERE company_id=? AND step='intro'", array($cid))->row()) {
                     $this->db->query("INSERT IGNORE INTO gk_onboarding_steps (company_id, step, done_at) VALUES (?, 'intro', NOW())", array($cid));
-                    redirect('setup');
+                    redirect('POSChecker/posAndWaiterMiddleman'); // straight to selling; the checklist stays in the Getting started pill
                 }
                 redirect('Dashboard/dashboard');
             } else if($this->session->userdata('role') == 'Chef') {

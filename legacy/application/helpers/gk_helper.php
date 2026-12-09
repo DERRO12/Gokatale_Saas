@@ -589,3 +589,67 @@ if (!function_exists('gk_default_printer_id')) {
         return (int) $CI->db->insert_id();
     }
 }
+
+if (!function_exists('gk_auto_open_register')) {
+    /**
+     * Opens the till without asking: when the user has no open register, it reuses one already
+     * open on this outlet by the same user, or opens one on the outlet's first till with a zero
+     * float for each payment method. Staff can still count a float later from Register details.
+     * Sets the till and printer session data the POS needs, as Register::addBalance does.
+     */
+    function gk_auto_open_register() {
+        $CI =& get_instance();
+        $user_id = (int) $CI->session->userdata('user_id');
+        $outlet_id = (int) $CI->session->userdata('outlet_id');
+        $company_id = (int) $CI->session->userdata('company_id');
+        if (!$user_id || !$outlet_id || !$company_id) {
+            return false;
+        }
+        $counter_id = (int) $CI->session->userdata('counter_id');
+        if ($counter_id && $CI->db->where(array('counter_id' => $counter_id, 'outlet_id' => $outlet_id, 'register_status' => 1))->count_all_results('tbl_register')) {
+            return true;
+        }
+        $open = $CI->db->query("SELECT counter_id FROM tbl_register WHERE user_id=? AND outlet_id=? AND company_id=? AND register_status=1 ORDER BY id DESC LIMIT 1", array($user_id, $outlet_id, $company_id))->row();
+        if ($open) {
+            $counter_id = (int) $open->counter_id;
+        } else {
+            $counter = $CI->db->query("SELECT id FROM tbl_counters WHERE company_id=? AND outlet_id=? AND del_status='Live' ORDER BY id LIMIT 1", array($company_id, $outlet_id))->row();
+            if ($counter) {
+                $counter_id = (int) $counter->id;
+            } else {
+                $p = gk_default_printer_id($company_id, $outlet_id);
+                $CI->db->insert('tbl_counters', array('name' => 'Main till', 'outlet_id' => (string) $outlet_id, 'invoice_printer_id' => $p, 'bill_printer_id' => $p,
+                    'description' => '', 'added_date' => date('Y-m-d H:i:s'), 'user_id' => $user_id, 'company_id' => $company_id, 'del_status' => 'Live'));
+                $counter_id = (int) $CI->db->insert_id();
+            }
+            $details = array();
+            foreach ((array) getAllPaymentMethods(5) as $m) {
+                $details[] = $m->id.'||'.$m->name.'||0';
+            }
+            $CI->db->insert('tbl_register', array(
+                'opening_balance' => 0, 'closing_balance' => 0, 'counter_id' => $counter_id,
+                'opening_balance_date_time' => date('Y-m-d H:i:s'), 'register_status' => 1,
+                'user_id' => $user_id, 'outlet_id' => $outlet_id, 'company_id' => $company_id,
+                'opening_details' => json_encode($details),
+            ));
+        }
+
+        $counter = $CI->db->query("SELECT * FROM tbl_counters WHERE id=?", array($counter_id))->row();
+        $p = array('counter_id' => $counter_id, 'counter_name' => $counter ? $counter->name : '');
+        foreach (array('' => 'invoice_printer_id', '_bill' => 'bill_printer_id') as $sfx => $col) {
+            $pid = $counter ? (int) $counter->$col : 0;
+            if (!$pid && $counter) {
+                $pid = gk_default_printer_id($company_id, $outlet_id);
+            }
+            $p[$sfx === '' ? 'printer_id' : 'bill_printer_id'] = $pid;
+            $pr = $pid ? $CI->db->query("SELECT * FROM tbl_printers WHERE id=?", array($pid))->row() : null;
+            if ($pr) {
+                foreach (array('path', 'title', 'type', 'characters_per_line', 'printer_ip_address', 'printer_port', 'printing_choice', 'ipvfour_address', 'print_format', 'inv_qr_code_enable_status') as $f) {
+                    $p[$f.$sfx] = $pr->$f;
+                }
+            }
+        }
+        $CI->session->set_userdata($p);
+        return true;
+    }
+}
