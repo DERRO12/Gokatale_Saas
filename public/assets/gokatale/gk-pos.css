@@ -84,3 +84,36 @@ body { background: #eef3f0 !important; font-family: "Segoe UI", Inter, system-ui
 .selected__btn_c { background-color: #e3f4eb !important; color: #075c38 !important; }
 .selected__btn_c.selected__btn, .tablet_btn.active_tmp_btn { background-color: #0b7a4b !important; color: #fff !important; }
 .selected__btn_c.selected__btn *, .tablet_btn.active_tmp_btn * { color: #fff !important; }
+
+/* ---- Table picker: when no floor plan was drawn, show tables as a clear grid of cards ---- */
+#show_tables_modal2 .table_bg:has(.gk-auto-table) {
+  background: #f2f5f3 !important; display: grid !important; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 14px; padding: 16px; align-content: start; min-height: 360px; max-height: 64vh; overflow-y: auto; border-radius: 14px;
+}
+#show_tables_modal2 .table_bg .gk-auto-table { position: static !important; width: auto !important; height: auto !important; margin: 0 !important; display: block !important; background: none !important; border: 0 !important; }
+#show_tables_modal2 .table_bg .gk-auto-table .div_box { position: static !important; width: auto !important; height: auto !important; background: none !important; border: 0 !important; padding: 0 !important; }
+#show_tables_modal2 .table_bg .gk-auto-table h5.get_table_details {
+  margin: 0; min-height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: #fff; border: 2px solid #cfe3d8; border-radius: 16px; color: #13201c; font-size: 17px; font-weight: 800; line-height: 1.2;
+  cursor: pointer; text-align: center; padding: 10px 8px; box-shadow: 0 1px 2px rgba(19,32,28,.06); transition: transform .08s, border-color .12s, box-shadow .12s;
+}
+#show_tables_modal2 .table_bg .gk-auto-table h5.get_table_details:hover { border-color: #0b7a4b; box-shadow: 0 6px 16px rgba(11,122,75,.14); transform: translateY(-1px); }
+#show_tables_modal2 .table_bg .gk-auto-table h5.get_table_details::before { content: ""; width: 34px; height: 6px; border-radius: 6px; background: #22a06b; margin-bottom: 6px; }
+#show_tables_modal2 .table_bg .gk-seats { font-size: 12px; font-weight: 600; color: #6b7c75; }
+/* a table with an open order: amber, shows waiter and order number */
+#show_tables_modal2 .table_bg .gk-auto-table h5.get_table_details[data-booked_id]:not([data-booked_id=""]) { background: #fff7e6; border-color: #f2a516; font-size: 14px; font-weight: 700; }
+#show_tables_modal2 .table_bg .gk-auto-table h5.get_table_details[data-booked_id]:not([data-booked_id=""])::before { background: #f2a516; }
+#show_tables_modal2 .table_bg .gk-auto-table .table_design_table_number { font-size: 17px; font-weight: 800; }
+#show_tables_modal2 .table_bg .gk-auto-table .table_design_hr { width: 60%; margin: 4px auto; border-color: #f0d8a8; }
+/* selected table */
+#show_tables_modal2 .table_bg .gk-auto-table h5.get_table_details.selected, #show_tables_modal2 .table_bg .gk-auto-table h5.get_table_details.active,
+#show_tables_modal2 .table_bg .gk-auto-table.div_rectangular_active h5.get_table_details { border-color: #0b7a4b; background: #e3f4eb; box-shadow: 0 0 0 3px rgba(11,122,75,.18); }
+/* area list on the left: the chosen area is green */
+#show_tables_modal2 .get_area_table { display: block; padding: 9px 12px; border-radius: 10px; background: #f2f5f3; color: #13201c; font-weight: 600; margin-bottom: 6px; }
+#show_tables_modal2 .get_area_table:hover { background: #e3f4eb; }
+#show_tables_modal2 .table_bg:has(.gk-auto-table)::before, #show_tables_modal2 .table_bg:has(.gk-auto-table)::after { display: none !important; content: none !important; }
+#show_tables_modal2 .table_bg .gk-auto-table .div_box { display: block !important; }
+#show_tables_modal2 .table_bg .gk-auto-table h5.get_table_details { width: 100%; }
+/* the Table button shows the chosen table in green, not red */
+.table_button.red_text { background: #0b7a4b !important; color: #fff !important; border-color: #0b7a4b !important; }
+.table_button.red_text i { color: #fff !important; }

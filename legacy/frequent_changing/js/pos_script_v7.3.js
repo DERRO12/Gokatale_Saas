@@ -8195,7 +8195,7 @@
                   }else{
                       $("#table_id").val(table_id);
                       $("#hidden_table_name").val(table_name);
-                      $(".table_button").html("<i class='fal fa-table'></i> "+table_text+":"+table_name);
+                      $(".table_button").html("<i class='fal fa-table'></i> "+table_name);
                       $(".table_button").removeAttr("red_text");
                   }
                   if(this_active!=44 && this_active!=55){
@@ -15809,7 +15809,7 @@
       $("#update_table_obj").html(JSON.stringify(response.orders_table));
       $("#hidden_table_name").val(response.orders_table_text);
       if(response.orders_table_text){
-        $(".table_button").html("<i class='fal fa-table'></i> "+table_text+":"+response.orders_table_text);
+        $(".table_button").html("<i class='fal fa-table'></i> "+response.orders_table_text);
         $(".table_button").addClass("red_text");
       }
   
@@ -19299,7 +19299,7 @@
                     $("#table_id").val(table_id);
                     $("#hidden_table_name").val(table_name);
                     if(table_name){
-                      $(".table_button").html("<i class='fal fa-table'></i> "+table_text+":"+table_name);
+                      $(".table_button").html("<i class='fal fa-table'></i> "+table_name);
                       $(".table_button").addClass("red_text");
                     }
                     

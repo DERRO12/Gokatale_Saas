@@ -2261,10 +2261,11 @@ foreach ($notifications as $single_notification){
                                 $has_table_nodes = (strpos((string)$design_html, 'get_table_details') !== false);
                                 if((trim((string)$design_html) === '' || !$has_table_nodes) && isset($tables_grouped_by_area[$value->id])){
                                     $fallback_html = '';
+                                    usort($tables_grouped_by_area[$value->id], function ($x, $y) { return strnatcasecmp($x->name, $y->name); });
                                     foreach ($tables_grouped_by_area[$value->id] as $table_item){
-                                        $fallback_html .= '<div class="div_rectangular area_all_table area_table_'.escape_output($value->id).'">';
+                                        $fallback_html .= '<div class="div_rectangular area_all_table gk-auto-table area_table_'.escape_output($value->id).'">';
                                         $fallback_html .= '<div class="div_box">';
-                                        $fallback_html .= '<h5 class="trigger_to_select_other get_table_details" data-id="'.escape_output($table_item->id).'" data-hidden_table_capacity="'.escape_output($table_item->sit_capacity).'" data-booked_id="" data-order_number="" data-merge_id="" data-name="'.escape_output($table_item->name).'">'.escape_output($table_item->name).'</h5>';
+                                        $fallback_html .= '<h5 class="trigger_to_select_other get_table_details" data-id="'.escape_output($table_item->id).'" data-hidden_table_capacity="'.escape_output($table_item->sit_capacity).'" data-booked_id="" data-order_number="" data-merge_id="" data-name="'.escape_output($table_item->name).'"><span class="table_design_table_number">'.escape_output($table_item->name).'</span><small class="gk-seats">'.(int) $table_item->sit_capacity.' seats</small></h5>';
                                         $fallback_html .= '</div>';
                                         $fallback_html .= '</div>';
                                     }
@@ -4805,7 +4806,7 @@ endif;
     /*This variable could not be escaped because this is building object*/
     window.kitchens = [<?php echo ($kitchens_objects);?>];
     </script>
-    <script type="text/javascript" src="<?php echo base_url(); ?>frequent_changing/js/pos_script_v7.3.js?v=7.6.21-gk3"></script>
+    <script type="text/javascript" src="<?php echo base_url(); ?>frequent_changing/js/pos_script_v7.3.js?v=7.6.21-gk4"></script>
     <script src="<?php echo base_url(); ?>assets/POS/js/media.js"></script>
     <script type="text/javascript" src="<?php echo base_url(); ?>assets/plugins/notify/jquery.notifyBar.js"></script>
     <script type="text/javascript">
