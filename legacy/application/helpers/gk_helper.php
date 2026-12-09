@@ -558,3 +558,34 @@ if (!function_exists('gk_onboarding_progress')) {
         return array('done' => count(array_filter($done)), 'total' => count($done));
     }
 }
+
+if (!function_exists('gk_default_printer_id')) {
+    /**
+     * The outlet's receipt printer, creating a browser-print one (80mm, prints through the
+     * browser's print dialog, works with any printer the till computer has) when the outlet has
+     * none. Counters fall back to it so a new till can print receipts and bills straight away.
+     */
+    function gk_default_printer_id($company_id, $outlet_id) {
+        $CI =& get_instance();
+        $company_id = (int) $company_id;
+        $outlet_id = (int) $outlet_id;
+        if (!$company_id || !$outlet_id) {
+            return 0;
+        }
+        $owns = $CI->db->query("SELECT id FROM tbl_outlets WHERE id=? AND company_id=? AND del_status='Live'", array($outlet_id, $company_id))->row();
+        if (!$owns) {
+            return 0;
+        }
+        $row = $CI->db->query("SELECT id FROM tbl_printers WHERE company_id=? AND outlet_id=? AND del_status='Live' ORDER BY id LIMIT 1", array($company_id, $outlet_id))->row();
+        if ($row) {
+            return (int) $row->id;
+        }
+        $CI->db->insert('tbl_printers', array(
+            'title' => 'Receipt printer (browser)', 'path' => '', 'type' => '', 'profile_' => '', 'characters_per_line' => null,
+            'printer_ip_address' => '', 'printer_port' => '', 'ipvfour_address' => '', 'company_id' => $company_id, 'outlet_id' => $outlet_id,
+            'printing_choice' => 'web_browser_popup', 'print_format' => '80mm', 'inv_qr_code_enable_status' => 'Disable',
+            'open_cash_drawer_when_printing_invoice' => 'No', 'del_status' => 'Live',
+        ));
+        return (int) $CI->db->insert_id();
+    }
+}

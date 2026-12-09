@@ -26,6 +26,7 @@ class Counter extends Cl_Controller {
      */    
     public function __construct() {
         parent::__construct();
+        $this->load->helper('gk');
         $this->load->model('Authentication_model');
         $this->load->model('Common_model');
         $this->load->library('form_validation');
@@ -82,6 +83,12 @@ class Counter extends Cl_Controller {
                 $igc_info['description'] =htmlspecialcharscustom($this->input->post($this->security->xss_clean('description')));
                 $igc_info['company_id'] = $this->session->userdata('company_id');
                 $igc_info['user_id'] = $this->session->userdata('user_id');
+                // Gokatale: a till without printers falls back to the outlet's receipt printer.
+                foreach (array('invoice_printer_id', 'bill_printer_id') as $pf) {
+                    if (!(int) $igc_info[$pf]) {
+                        $igc_info[$pf] = gk_default_printer_id($company_id, $igc_info['outlet_id']);
+                    }
+                }
                 if ($id == "") {
                     $igc_info['added_date'] = date('Y-m-d H:i:s');
                     $this->Common_model->insertInformation($igc_info, "tbl_counters");
@@ -140,11 +147,14 @@ class Counter extends Cl_Controller {
         redirect('Counter/counters');
     }
     public function get_printers_by_outlet_id(){
-        $outlet_id = escape_output($this->input->post('outlet_id'));
-        $data = $this->Common_model->getAllByCustomResultsId($outlet_id,"outlet_id","tbl_printers",$order='ASC');
+        $outlet_id = (int) $this->input->post('outlet_id');
+        $company_id = (int) $this->session->userdata('company_id');
+        // Gokatale: only this restaurant's printers, and the default one is made if there is none.
+        $default = gk_default_printer_id($company_id, $outlet_id);
+        $data = $this->db->query("SELECT id, title FROM tbl_printers WHERE company_id=? AND outlet_id=? AND del_status='Live' ORDER BY id", array($company_id, $outlet_id))->result();
         $html = "<option value='0'>".lang('select')."</option>";
         foreach($data as $value){
-            $html .="<option value='".$value->id."'>".$value->title."</option>";
+            $html .="<option value='".(int) $value->id."'".((int) $value->id === $default ? " data-default='1'" : '').">".escape_output($value->title)."</option>";
         }
         echo json_encode($html);
     }

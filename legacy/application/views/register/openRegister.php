@@ -41,8 +41,8 @@
                                     </div>
                             <select name="counter_id" id="counter_id" class="select2 form-control">
                                 <option value=""><?php echo lang('select') ?></option>
-                                <?php foreach($counters as $counter){ ?>
-                                <option value="<?php echo escape_output($counter->id) ?>"><?php echo escape_output($counter->name) ?></option>
+                                <?php foreach(array_values($counters) as $gk_i => $counter){ ?>
+                                <option <?php echo $gk_i === 0 ? "selected" : "" ?> value="<?php echo escape_output($counter->id) ?>"><?php echo escape_output($counter->name) ?></option>
                                 <?php } ?>
                             </select>
                             <?php if (form_error('counter_id')) { ?>
@@ -101,8 +101,8 @@
                                     </div>
                             <select name="counter_id" id="counter_id" class="select2 form-control">
                                 <option value=""><?php echo lang('select') ?></option>
-                                <?php foreach($counters as $counter){ ?>
-                                <option value="<?php echo escape_output($counter->id) ?>"><?php echo escape_output($counter->name) ?></option>
+                                <?php foreach(array_values($counters) as $gk_i => $counter){ ?>
+                                <option <?php echo $gk_i === 0 ? "selected" : "" ?> value="<?php echo escape_output($counter->id) ?>"><?php echo escape_output($counter->name) ?></option>
                                 <?php } ?>
                             </select>
                             <?php if (form_error('counter_id')) { ?>

@@ -81,11 +81,22 @@ class RestaurantSetup
         }
 
         if (! DB::table('tbl_counters')->where('company_id', $companyId)->where('del_status', 'Live')->exists()) {
-            DB::table('tbl_counters')->insert(['name' => 'Main till', 'outlet_id' => (string) $outletId, 'bill_printer_id' => 0,
+            $printer = $this->defaultPrinter($companyId, $outletId);
+            DB::table('tbl_counters')->insert(['name' => 'Main till', 'outlet_id' => (string) $outletId, 'invoice_printer_id' => $printer, 'bill_printer_id' => $printer,
                 'description' => '', 'added_date' => now()->toDateString(), 'user_id' => $userId, 'company_id' => $companyId, 'del_status' => 'Live']);
         }
 
         return ['items' => $items, 'tables' => $tables, 'kitchen' => $kitchen];
+    }
+
+    /** The outlet's receipt printer: prints through the browser, 80mm, so any till printer works. */
+    public function defaultPrinter(int $companyId, int $outletId): int
+    {
+        return (int) (DB::table('tbl_printers')->where('company_id', $companyId)->where('outlet_id', $outletId)->where('del_status', 'Live')->orderBy('id')->value('id')
+            ?: DB::table('tbl_printers')->insertGetId(['title' => 'Receipt printer (browser)', 'path' => '', 'type' => '', 'profile_' => '',
+                'printer_ip_address' => '', 'printer_port' => '', 'ipvfour_address' => '', 'company_id' => $companyId, 'outlet_id' => $outletId,
+                'printing_choice' => 'web_browser_popup', 'print_format' => '80mm', 'inv_qr_code_enable_status' => 'Disable',
+                'open_cash_drawer_when_printing_invoice' => 'No', 'del_status' => 'Live']));
     }
 
     /** Sends new categories' order tickets to the kitchen, or drinks to the bar when there is one. */

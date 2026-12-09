@@ -440,4 +440,31 @@ class Gk_migrator {
             KEY idx_acc_company (company_id, created_at)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     }
+
+    /** Every outlet gets a browser receipt printer, and tills saved without printers use it. */
+    public function m20261209_12_default_printers() {
+        $CI =& get_instance();
+        $CI->load->helper('gk');
+        $outlets = $this->db->query("SELECT id, company_id FROM tbl_outlets WHERE del_status='Live' AND company_id > 1")->result();
+        foreach ($outlets as $o) {
+            $p = gk_default_printer_id($o->company_id, $o->id);
+            if ($p) {
+                $this->db->query("UPDATE tbl_counters SET invoice_printer_id=? WHERE company_id=? AND outlet_id=? AND (invoice_printer_id IS NULL OR invoice_printer_id=0)", array($p, $o->company_id, $o->id));
+                $this->db->query("UPDATE tbl_counters SET bill_printer_id=? WHERE company_id=? AND outlet_id=? AND (bill_printer_id IS NULL OR bill_printer_id=0)", array($p, $o->company_id, $o->id));
+            }
+        }
+    }
+    /** Every outlet gets a "Main till" counter if it has none, so the register can open at once. */
+    public function m20261209_13_default_counters() {
+        $CI =& get_instance();
+        $CI->load->helper('gk');
+        $outlets = $this->db->query("SELECT o.id, o.company_id, (SELECT u.id FROM tbl_users u WHERE u.company_id=o.company_id AND u.del_status='Live' ORDER BY u.id LIMIT 1) user_id
+            FROM tbl_outlets o WHERE o.del_status='Live' AND o.company_id > 1
+            AND NOT EXISTS (SELECT 1 FROM tbl_counters c WHERE c.outlet_id=o.id AND c.company_id=o.company_id AND c.del_status='Live')")->result();
+        foreach ($outlets as $o) {
+            $p = gk_default_printer_id($o->company_id, $o->id);
+            $this->db->insert('tbl_counters', array('name' => 'Main till', 'outlet_id' => (string) $o->id, 'invoice_printer_id' => $p, 'bill_printer_id' => $p,
+                'description' => '', 'added_date' => date('Y-m-d H:i:s'), 'user_id' => $o->user_id, 'company_id' => $o->company_id, 'del_status' => 'Live'));
+        }
+    }
 }

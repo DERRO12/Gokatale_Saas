@@ -4186,12 +4186,10 @@
 
         $CI->db->select('*');
         $CI->db->from('tbl_payment_methods');
-        $CI->db->group_start(); // Start a group for OR condition
-        $CI->db->where("company_id", $company_id);
-            $CI->db->group_end(); // End the group
-            $CI->db->or_group_start(); // Start a new group for the OR condition
-            $CI->db->where("name", "Cash"); // Assuming the column for payment method name is `name`
-            $CI->db->group_end(); // End the group
+        // Gokatale: this restaurant's own methods. The shared "Cash" (platform company 1) is only
+        // added when the restaurant has no Cash of its own; Restora added every tenant's Cash here.
+        $company_id = (int) $company_id;
+        $CI->db->where("(company_id = $company_id OR (company_id = 1 AND name = 'Cash' AND NOT EXISTS (SELECT 1 FROM tbl_payment_methods pm WHERE pm.company_id = $company_id AND pm.name = 'Cash' AND pm.del_status = 'Live')))", null, false);
         $CI->db->where("del_status", 'Live'); // Apply this condition to both groups
         if($is_ignore_loyalty!=''){
             $CI->db->where("id!=", '5');

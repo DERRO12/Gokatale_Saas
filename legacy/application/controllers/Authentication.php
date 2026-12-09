@@ -1118,6 +1118,10 @@ class Authentication extends Cl_Controller {
         if (!$user || !$company) {
             show_error('The restaurant owner account no longer exists.', 404, 'Not found');
         }
+        // Start from an empty session: nothing from the previous login (outlet, register, cart
+        // settings) may carry over into another restaurant.
+        $keep = array('__ci_last_regenerate');
+        $this->session->unset_userdata(array_diff(array_keys((array) $this->session->userdata()), $keep));
         $this->session->sess_regenerate(true);
         $this->session->set_userdata(array(
             'user_id' => $user->id, 'language' => $user->language, 'designation' => $user->designation,

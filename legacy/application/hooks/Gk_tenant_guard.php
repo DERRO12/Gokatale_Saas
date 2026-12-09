@@ -39,6 +39,15 @@ class Gk_tenant_guard {
             return;
         }
 
+        // The chosen outlet must belong to this restaurant; otherwise forget it so it is chosen again.
+        $sessOutlet = (int) $CI->session->userdata('outlet_id');
+        if ($sessOutlet && !$CI->db->where('id', $sessOutlet)->where('company_id', (int) $user->company_id)->count_all_results('tbl_outlets')) {
+            $CI->session->unset_userdata(array('outlet_id', 'outlet_name', 'register_status', 'counter_id', 'counter_name'));
+            if ($CI->uri->segment(1) !== 'Outlet' && !$CI->input->is_ajax_request()) {
+                redirect('Outlet/outlets');
+            }
+        }
+
         // Same rules as Restora's login: admins get every function, others get their role's list.
         if ($user->role === 'Admin') {
             $rows = $CI->db->select('function_name, parent_id')->get('tbl_access')->result();

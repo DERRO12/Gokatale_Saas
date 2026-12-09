@@ -107,6 +107,10 @@ class Register extends Cl_Controller {
                 $register_info['opening_balance'] = htmlspecialcharscustom($this->input->post($this->security->xss_clean('opening_balance')));
                 $register_info['closing_balance'] = 0.00;
                 $register_info['counter_id'] = htmlspecialcharscustom($this->input->post($this->security->xss_clean('counter_id')));
+                if (!$this->db->where('id', (int) $register_info['counter_id'])->where('company_id', (int) $this->session->userdata('company_id'))->where('del_status', 'Live')->count_all_results('tbl_counters')) {
+                    $this->session->set_flashdata('exception_1', 'Please choose one of your tills.');
+                    redirect('Register/openRegister');
+                }
                 $register_info['opening_balance_date_time'] = date('Y-m-d H:i:s');
                 $register_info['register_status'] = 1;
                 $register_info['user_id'] = $this->session->userdata('user_id');
@@ -203,6 +207,10 @@ class Register extends Cl_Controller {
             if ($this->form_validation->run() == TRUE) {
                 $register_info = array();
                 $register_info['counter_id'] = htmlspecialcharscustom($this->input->post($this->security->xss_clean('counter_id')));
+                if (!$this->db->where('id', (int) $register_info['counter_id'])->where('company_id', (int) $this->session->userdata('company_id'))->where('del_status', 'Live')->count_all_results('tbl_counters')) {
+                    $this->session->set_flashdata('exception_1', 'Please choose one of your tills.');
+                    redirect('Register/openRegister');
+                }
   
                    // Printer Session Data Set
                    $counter_details = $this->Common_model->getPrinterIdByCounterId($register_info['counter_id']);
