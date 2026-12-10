@@ -137,8 +137,18 @@ run() { sudo -u www-data env $(envs | xargs) "php$PHPV" "$@"; }
 [ "$FIRST" = 1 ] && run artisan key:generate --force
 run artisan package:discover >/dev/null
 
-if [ "$(mysql -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$DB'")" = 0 ]; then
-  say "Loading the base schema and seed (empty database)"
+# Base schema: load it when the restaurant tables are missing. A half-made database from an earlier failed
+# run (only gk_ platform tables, no restaurant tables) holds no data, so those leftovers are cleared first.
+tables_in() { mysql -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$DB' AND table_name LIKE '$1'"; }
+if [ "$(tables_in 'tbl\_outlets')" = 0 ]; then
+  if [ "$(tables_in 'tbl\_%')" != 0 ]; then
+    echo "The database has restaurant tables but no tbl_outlets; stopping so nothing is lost."; exit 1
+  fi
+  for t in $(mysql -N -e "SELECT table_name FROM information_schema.tables WHERE table_schema='$DB'"); do
+    echo "Clearing leftover table from an earlier run: $t"
+    mysql "$DB" -e "DROP TABLE \`$t\`"
+  done
+  say "Loading the base schema and seed"
   mysql "$DB" < legacy/database/schema.sql
   mysql "$DB" < legacy/database/seed.sql
 fi

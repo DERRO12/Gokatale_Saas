@@ -1245,7 +1245,7 @@ CREATE TABLE `tbl_outlets` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `outlet_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `outlet_code` varchar(10) DEFAULT NULL,
-  `address` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_nopad_ci DEFAULT NULL,
+  `address` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `phone` varchar(50) DEFAULT NULL,
   `email` varchar(50) DEFAULT NULL,
   `default_waiter` int(11) DEFAULT NULL,
