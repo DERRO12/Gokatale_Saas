@@ -53,7 +53,8 @@
  *
  * NOTE: If you change these, also change the error_reporting() code below
  */
-define('ENVIRONMENT', 'production');
+// Command-line jobs can ask for visible errors with GK_CLI_DEBUG=1 (the web stays in production mode).
+define('ENVIRONMENT', (PHP_SAPI === 'cli' && getenv('GK_CLI_DEBUG')) ? 'development' : 'production');
 /*
  *---------------------------------------------------------------
  * ERROR REPORTING

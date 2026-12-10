@@ -22,6 +22,7 @@ DBUSER=gokatale
 SECRETS=/root/gokatale-credentials.txt
 
 say() { printf '\n==> %s\n' "$*"; }
+trap 'rc=$?; echo; echo "!! Stopped: the step above failed (line $LINENO, exit $rc)."; echo "!! Recent back-office errors:"; tail -n 15 $(ls -t /var/www/gokatale/legacy/application/logs/log-*.php 2>/dev/null | head -1) 2>/dev/null; echo "!! Send these lines to Claude."' ERR
 [ "$(id -u)" = 0 ] || { echo "Please run with sudo."; exit 1; }
 if [ -z "$HOST" ] && [ -f "$APP/.env" ]; then
   HOST=$(grep -E '^APP_URL=' "$APP/.env" | sed -E 's#^APP_URL=https?://##; s#/.*##; s#"##g')
@@ -143,11 +144,11 @@ if [ "$(mysql -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_
 fi
 
 say "Applying database updates"
-run legacy/index.php gk_cli migrate
+sudo -u www-data env $(envs | xargs) GK_CLI_DEBUG=1 "php$PHPV" legacy/index.php gk_cli migrate
 run artisan storage:link >/dev/null 2>&1 || true
-run artisan config:cache >/dev/null
-run artisan route:cache >/dev/null
-run artisan view:cache >/dev/null
+run artisan config:cache
+run artisan route:cache
+run artisan view:cache
 
 say "Web server site for $HOST"
 cat > /etc/nginx/sites-available/gokatale <<NGINX
