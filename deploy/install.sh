@@ -136,7 +136,10 @@ envs() { grep -E '^(DB_|GK_|APP_URL=)' "$APP/.env" | tr -d '"'; }
 run() { sudo -u www-data env $(envs | xargs) "php$PHPV" "$@"; }
 
 # A key is needed for sessions and cookies; make one if .env has none (also after an interrupted first run).
-grep -qE "^APP_KEY=.+" .env || run artisan key:generate --force
+if ! grep -qE "^APP_KEY=.+" .env; then
+  "php$PHPV" artisan key:generate --force   # as root: only root may write .env
+  chown root:www-data .env; chmod 640 .env
+fi
 run artisan package:discover >/dev/null
 
 # Base schema: load it when the restaurant tables are missing. A half-made database from an earlier failed
