@@ -67,7 +67,7 @@ class SeoController extends Controller
     public function robots(): Response
     {
         // The public site is open; the restaurant back office, POS, admin and APIs are private and not for search results.
-        $private = ['/superadmin', '/setup', '/overview', '/manage', '/welcome', '/api/', '/Api', '/Authentication/', '/Sale/', '/POSChecker/',
+        $private = ['/superadmin', '/setup', '/overview', '/manage', '/support', '/welcome', '/api/', '/Api', '/Authentication/', '/Sale/', '/POSChecker/',
             '/Dashboard/', '/Kitchen/', '/Waiter/', '/Report/', '/Setting/', '/setting/', '/User/', '/Role/', '/Inventory', '/Purchase/',
             '/Expense/', '/FoodMenu/', '/foodMenu/', '/Customer', '/customer/', '/Outlet/', '/Desktop_api/', '/Waiter_api/', '/download/'];
         $txt = "User-agent: *\nAllow: /\nAllow: /Authentication/index\n";

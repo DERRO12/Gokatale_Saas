@@ -24,6 +24,7 @@ return new class
         'superadmin',
         'setup',
         'overview',
+        'support',
         'manage',
         'welcome',
         'download',

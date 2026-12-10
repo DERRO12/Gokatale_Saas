@@ -11,6 +11,7 @@
         <div class="gk-msg {{ $m->is_staff ? 'staff' : '' }}">
           <div class="meta">{{ $m->is_staff ? 'Support' : $m->user?->full_name }} &middot; {{ $m->created_at }}</div>
           {!! nl2br(e($m->body)) !!}
+          @if ($m->attachment)<div style="margin-top:8px"><a href="{{ asset('storage/'.$m->attachment) }}" target="_blank" rel="noopener">&#128206; {{ basename($m->attachment) }}</a></div>@endif
         </div>
       @endforeach
     </div>

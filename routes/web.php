@@ -63,6 +63,13 @@ Route::get('overview/pulse', function () {
 })->middleware('restaurant')->name('dashboard.pulse');
 
 // One-page lists: add, rename and delete tables, tills, categories and the like in place.
+Route::middleware('restaurant')->prefix('support')->name('support.')->controller(\App\Http\Controllers\Restaurant\SupportController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'store')->middleware('throttle:10,1')->name('store');
+    Route::get('{ticket}', 'show')->whereNumber('ticket')->name('show');
+    Route::post('{ticket}', 'reply')->whereNumber('ticket')->middleware('throttle:20,1')->name('reply');
+});
+
 Route::middleware('restaurant')->prefix('manage')->name('manage.')->controller(\App\Http\Controllers\Restaurant\QuickListController::class)->group(function () {
     Route::get('/', 'hub')->name('hub');
     Route::get('{list}', 'index')->name('index');

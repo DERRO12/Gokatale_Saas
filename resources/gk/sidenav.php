@@ -62,6 +62,7 @@ if (!function_exists('gk_sidenav_items')) {
                 ['My account', 'Authentication/changeProfile', 'update-298', 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z', ['authentication'], [
                     ['My profile', 'Authentication/changeProfile', 'update-298'], ['Change password', 'Authentication/changePassword', 'update-300'], ['Change PIN', 'Authentication/changePin', 'update-330'], ['Security question', 'Authentication/securityQuestion', 'update-302'], ['Get the apps (Windows, Android)', 'download', 'update-298'],
                 ]],
+                ['Help and support', 'support', '', 'M12 22a10 10 0 100-20 10 10 0 000 20zM9.1 9a3 3 0 015.8 1c0 2-3 3-3 3M12 17h.01', ['support'], []],
             ],
         ];
     }
@@ -70,7 +71,7 @@ if (!function_exists('gk_sidenav_items')) {
     {
         $e = fn ($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
         $url = $c['url'];
-        $can = fn ($k) => !empty($c['admin']) || ($c['can'])($k);
+        $can = fn ($k) => $k === '' || !empty($c['admin']) || ($c['can'])($k);
         $seg = strtolower(explode('/', trim((string) $c['path'], '/'))[0] ?? '');
         $path = strtolower(trim((string) $c['path'], '/'));
         $name = trim((string) ($c['name'] ?? '')) ?: 'Gokatale POS';
@@ -93,7 +94,7 @@ if (!function_exists('gk_sidenav_items')) {
                 if (!$can($key)) continue;
                 $kids = array_values(array_filter($kids, fn ($k) => $can($k[2])));
                 $on = in_array($seg, $match, true) || strtolower($href) === $path || (bool) array_filter($kids, fn ($k) => strtolower($k[1]) === $path);
-                $badge = $label === 'POS' ? '<em class="gk-sn-badge" data-gk-pulse="open" hidden title="Open orders"></em>' : '';
+                $badge = $label === 'Help and support' && !empty($c['support_new']) ? '<em class="gk-sn-badge" title="New replies from support">' . (int) $c['support_new'] . '</em>' : ($label === 'POS' ? '<em class="gk-sn-badge" data-gk-pulse="open" hidden title="Open orders"></em>' : '');
                 $rows .= '<div class="gk-sn-item' . ($on ? ' open' : '') . '">';
                 $rows .= '<a href="' . $e($url($href)) . '" class="gk-sn-link' . ($on ? ' on' : '') . '" data-label="' . $e($label) . '">' . $icon($d) . '<span>' . $e($label) . '</span>' . $badge . '</a>';
                 if (count($kids) > 1) {
@@ -140,6 +141,7 @@ if (!function_exists('gk_sidenav_items')) {
             ['view-310', 'authentication/checkInOut', 'Check in / check out'],
             ['pos_21-73', 'Register/registerDetails', 'Register details'],
             ['update-298', 'download', 'Get the apps'],
+            ['', 'support', 'Help and support'],
         ];
         foreach ($links as [$k, $p, $l]) if ($can($k)) $h .= '<a href="' . $e($url($p)) . '">' . $e($l) . '</a>';
         if (!empty($c['languages']) && count($c['languages']) > 1) {
