@@ -116,4 +116,43 @@ if (!function_exists('gk_sidenav_items')) {
         $h .= '<div class="gk-find" id="gk-find" hidden><div class="gk-find-box"><input type="search" placeholder="Type to find a page, e.g. tables, tax, z report" autocomplete="off"><ul></ul><p class="gk-find-hint">↑ ↓ to move · Enter to open · Esc to close</p></div></div>';
         return $h;
     }
+
+    /**
+     * The top bar above every back-office page (both apps): menu button, page title,
+     * Open POS, and the account menu (profile, password, check in, language, log out).
+     * Same $c as gk_sidenav_render, plus 'title', 'languages' (list) and 'language'.
+     */
+    function gk_topbar_render(array $c): string
+    {
+        $e = fn ($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+        $url = $c['url'];
+        $can = fn ($k) => !empty($c['admin']) || ($c['can'])($k);
+        $user = (string) ($c['user'] ?? '');
+        $ini = function_exists('mb_substr') ? mb_strtoupper(mb_substr($user, 0, 1)) : strtoupper(substr($user, 0, 1));
+        $h = '<header class="gk-topbar" id="gk-topbar">';
+        $h .= '<button class="gk-tb-burger" type="button" aria-label="Menu" data-gk-burger>&#9776;</button>';
+        $h .= '<div class="gk-tb-title" id="gk-tb-title">' . $e($c['title'] ?? '') . '</div><div class="gk-tb-right">';
+        if ($can('pos_1-73')) $h .= '<a href="' . $e($url('POSChecker/posAndWaiterMiddleman')) . '" class="gk-tb-pos">Open POS</a>';
+        $h .= '<div class="gk-tb-acct"><button type="button" class="gk-tb-me" aria-haspopup="true" aria-expanded="false"><span class="gk-tb-avatar">' . $e($ini ?: '?') . '</span><span class="gk-tb-names"><b>' . $e($user) . '</b><small>' . $e($c['role'] ?? '') . '</small></span></button><div class="gk-tb-menu" hidden>';
+        $links = [
+            ['update-298', 'Authentication/changeProfile', 'My profile'],
+            ['update-300', 'Authentication/changePassword', 'Change password'],
+            ['view-310', 'authentication/checkInOut', 'Check in / check out'],
+            ['pos_21-73', 'Register/registerDetails', 'Register details'],
+            ['update-298', 'download', 'Get the apps'],
+        ];
+        foreach ($links as [$k, $p, $l]) if ($can($k)) $h .= '<a href="' . $e($url($p)) . '">' . $e($l) . '</a>';
+        if (!empty($c['languages']) && count($c['languages']) > 1) {
+            $h .= '<div class="gk-tb-langs"><small>Language</small>';
+            foreach ($c['languages'] as $l) $h .= '<a href="' . $e($url('Authentication/setlanguage/' . $l)) . '"' . ($l === ($c['language'] ?? '') ? ' class="on"' : '') . '>' . $e(ucfirst($l)) . '</a>';
+            $h .= '</div>';
+        }
+        $h .= '<a href="' . $e($url('Authentication/logOut')) . '" class="gk-tb-out">Log out</a></div></div></div></header>';
+        $h .= '<script>(function(){var t=document.getElementById("gk-topbar");if(!t)return;var b=t.querySelector(".gk-tb-me"),m=t.querySelector(".gk-tb-menu");'
+            . 'b.onclick=function(e){e.stopPropagation();m.hidden=!m.hidden;b.setAttribute("aria-expanded",!m.hidden)};document.addEventListener("click",function(e){if(!m.contains(e.target)){m.hidden=true;b.setAttribute("aria-expanded","false")}});'
+            . 'document.addEventListener("keydown",function(e){if(e.key==="Escape")m.hidden=true});'
+            . 't.querySelector("[data-gk-burger]").onclick=function(){var s=document.getElementById("gk-sidenav");if(!s)return;if(window.innerWidth<=860){s.classList.toggle("open");document.body.classList.toggle("gk-nav-open",s.classList.contains("open"))}else{var c=s.querySelector(".gk-sn-collapse");c&&c.click()}};'
+            . 'var ti=document.getElementById("gk-tb-title");if(!ti.textContent.trim()){var a=document.querySelector("#gk-sidenav .gk-sn-kids a.on")||document.querySelector("#gk-sidenav .gk-sn-link.on");if(a)ti.textContent=a.textContent.trim()}})();</script>';
+        return $h;
+    }
 }

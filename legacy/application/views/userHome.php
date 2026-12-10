@@ -958,11 +958,12 @@
  
         <!-- Content Wrapper. Contains page content -->
         <?php if ($this->session->userdata('gk_impersonated_by')): ?>
-        <div class="gk-support-strip" style="position:sticky;top:0;z-index:1030;background:#b45309;color:#fff;padding:8px 16px;font-weight:600;text-align:center">
+        <div class="gk-support-strip" style="background:#b45309;color:#fff;padding:8px 16px;font-weight:600;text-align:center">
             Support mode: signed in as <?php echo htmlspecialchars((string) $this->session->userdata('full_name')); ?> of this restaurant. Changes you make are real.
             <a href="<?php echo base_url('Authentication/logOut'); ?>" style="color:#fde68a;margin-left:12px;text-decoration:underline">End support session</a>
         </div>
         <?php endif; ?>
+        <?php if (!(isset($language) && $language=="arabic")) { echo $GLOBALS['gk_topbar_html'] ?? ''; } ?>
         <div class="content-wrapper" <?php echo isset($language) && $language=="arabic" ? 'style="margin-right:50px;margin-left:0px"':''?>>
             <!-- Main content -->
             <?php

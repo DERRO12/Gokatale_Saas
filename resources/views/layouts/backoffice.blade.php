@@ -35,14 +35,16 @@
       'welcome' => ! (int) ($tenant->user->gk_welcome_seen ?? 1),
   ]) !!}
   <div class="gk-shell-main">
-    <header class="gk-bar">
-      <button class="gk-burger" type="button" onclick="document.getElementById('gk-sidenav').classList.toggle('open')" aria-label="Menu">&#9776;</button>
-      <div class="gk-bar-title">{{ $title ?? '' }}</div>
-      <div class="gk-bar-right">
-        @if ($tenant->can('pos_1', 73))<a href="{{ url('POSChecker/posAndWaiterMiddleman') }}" class="gk-btn gk-btn-primary gk-btn-sm">Open POS</a>@endif
-        <span class="gk-avatar" title="{{ $tenant->user->full_name }}">{{ mb_strtoupper(mb_substr((string) $tenant->user->full_name, 0, 1)) }}</span>
-      </div>
-    </header>
+    {!! gk_topbar_render([
+        'title' => $title ?? '',
+        'user' => $tenant->user->full_name,
+        'role' => $tenant->user->isAdmin() ? 'Owner' : ($tenant->user->designation ?: $tenant->user->role),
+        'admin' => $tenant->user->isAdmin(),
+        'can' => function ($k) use ($tenant) { $i = strrpos($k, '-'); return $tenant->can(substr($k, 0, $i), substr($k, $i + 1)); },
+        'url' => fn ($p) => url($p),
+        'languages' => array_map('basename', glob(base_path('legacy/application/language/*'), GLOB_ONLYDIR) ?: []),
+        'language' => (string) ($tenant->user->language ?? ''),
+    ]) !!}
     <main class="gk-bo-main">
       @if (session('ok'))<div class="gk-alert gk-alert-ok">{{ session('ok') }}</div>@endif
       @if ($errors->any())<div class="gk-alert gk-alert-error">{{ $errors->first() }}</div>@endif

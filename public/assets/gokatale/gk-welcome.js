@@ -99,6 +99,7 @@
   function next() { if (i < list.length - 1) { i++; show(); } else finish(true); }
 
   function place() {
+    if (!card || !list) return;
     var s = list[i];
     if (!card || !s || !s.el) return;
     var r = s.el.getBoundingClientRect();
