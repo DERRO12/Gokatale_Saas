@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+require_once resource_path('gk/brand.php');
+
 use App\Http\Controllers\Controller;
 use App\Models\PlatformSetting;
 use App\Models\SiteSlide;
@@ -22,6 +24,8 @@ class WebsiteController extends Controller
         return view('admin.website', [
             'slides' => SiteSlide::orderBy('sort_order')->orderBy('id')->get(),
             'logo' => PlatformSetting::read('site_logo'),
+            'logoWhite' => PlatformSetting::read('site_logo_white'),
+            'icons' => gk_brand_icons(url('/').'/', PlatformSetting::read('site_icon_v')),
             'banner' => [
                 'on' => PlatformSetting::read('banner_on') === '1',
                 'text' => PlatformSetting::read('banner_text'),
@@ -38,6 +42,10 @@ class WebsiteController extends Controller
         $d = $request->validate([
             'logo' => ['nullable', ...self::IMAGE],
             'remove_logo' => ['nullable', 'boolean'],
+            'logo_white' => ['nullable', ...self::IMAGE],
+            'remove_logo_white' => ['nullable', 'boolean'],
+            'icon' => ['nullable', ...self::IMAGE],
+            'remove_icon' => ['nullable', 'boolean'],
             'banner_text' => ['nullable', 'string', 'max:200'],
             'banner_label' => ['nullable', 'string', 'max:40'],
             'banner_url' => self::LINK,
@@ -50,13 +58,32 @@ class WebsiteController extends Controller
             $this->deleteFile(PlatformSetting::read('site_logo'));
             PlatformSetting::write('site_logo', '');
         }
+        if ($request->hasFile('logo_white')) {
+            $this->deleteFile(PlatformSetting::read('site_logo_white'));
+            PlatformSetting::write('site_logo_white', $request->file('logo_white')->store('site', 'public'));
+        } elseif ($request->boolean('remove_logo_white')) {
+            $this->deleteFile(PlatformSetting::read('site_logo_white'));
+            PlatformSetting::write('site_logo_white', '');
+        }
+        $iconDir = storage_path('app/public/site/brand');
+        if ($request->hasFile('icon')) {
+            try {
+                gk_brand_make_icons($request->file('icon')->getRealPath(), $iconDir);
+            } catch (\RuntimeException $e) {
+                return back()->withErrors(['icon' => $e->getMessage()]);
+            }
+            PlatformSetting::write('site_icon_v', (string) time());
+        } elseif ($request->boolean('remove_icon')) {
+            \Illuminate\Support\Facades\File::deleteDirectory($iconDir);
+            PlatformSetting::write('site_icon_v', '');
+        }
         PlatformSetting::write('banner_on', $request->boolean('banner_on') && trim((string) ($d['banner_text'] ?? '')) !== '' ? '1' : '0');
         foreach (['banner_text', 'banner_label', 'banner_url', 'banner_style'] as $k) {
             PlatformSetting::write($k, trim((string) ($d[$k] ?? '')));
         }
         Cache::forget('gk.settings');
 
-        return back()->with('ok', 'Logo and banner saved. The website shows them now.');
+        return back()->with('ok', 'Logo, icon and banner saved. Every page uses them now (browsers may keep the old tab icon for a few minutes).');
     }
 
     public function store(Request $request): RedirectResponse

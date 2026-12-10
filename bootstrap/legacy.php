@@ -30,6 +30,7 @@ return new class
         'download',
         'sitemap.xml',
         'robots.txt',
+        'site.webmanifest',
         'restaurant-pos', 'bar-pos', 'cafe-pos', 'fast-food-pos', 'hotel-pos', 'pizzeria-pos', 'fine-dining-pos', 'street-food-pos',
         'up',
         'build',

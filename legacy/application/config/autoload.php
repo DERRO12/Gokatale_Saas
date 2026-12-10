@@ -89,7 +89,7 @@ $autoload['drivers'] = array();
 |
 |	$autoload['helper'] = array('url', 'file');
 */
-$autoload['helper'] = array('url','file','form','my_helper','language','zatca_helper');
+$autoload['helper'] = array('url','file','form','my_helper','language','zatca_helper','gk_brand');
 
 /*
 | -------------------------------------------------------------------

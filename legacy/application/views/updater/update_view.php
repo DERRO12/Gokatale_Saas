@@ -9,7 +9,7 @@ if($wl){
         $footer = $wl->footer;
     }
     if($wl->system_logo){
-        $system_logo = base_url()."images/".$wl->system_logo;
+        $system_logo = ($wl->system_logo === "gokatale-logo.svg" && gk_logo_url() ? gk_logo_url() : base_url()."images/".$wl->system_logo);
     }
 }
 //get company information
@@ -21,7 +21,7 @@ $getCompanyInfo = getCompanyInfo();
 <meta charset="utf-8">
 <title>Update Status || <?php echo escape_output($site_name)?></title>
     <!-- Favicon -->
-<link rel="shortcut icon" href="<?php echo base_url(); ?>images/favicon.ico" type="image/x-icon">
+<link rel="shortcut icon" href="<?php echo gk_icons()["ico"]; ?>" type="image/x-icon">
 
     <!-- jQuery 3 -->
     <script src="<?php echo base_url(); ?>assets/bower_components/jquery/dist/jquery.min.js"></script>

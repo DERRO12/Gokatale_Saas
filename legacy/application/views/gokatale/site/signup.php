@@ -1,7 +1,7 @@
 <?php $this->load->view('gokatale/site/_head', array('title' => 'Start your free trial | ' . gk_setting('platform_name', 'Gokatale POS'))); $o = $old; $v = function ($k) use ($o) { return isset($o[$k]) ? gk_e($o[$k]) : ''; }; ?>
 <div class="gk-auth">
   <aside class="gk-auth-side">
-    <a class="gk-logo" href="<?php echo base_url(); ?>"><span class="gk-logo-mark">G</span> <?php echo gk_e(gk_setting('platform_name', 'Gokatale POS')); ?></a>
+    <a class="gk-logo" href="<?php echo base_url(); ?>"><?php echo gk_brand_mark(gk_icons()); ?> <?php echo gk_e(gk_setting('platform_name', 'Gokatale POS')); ?></a>
     <div>
       <h2>Your restaurant, running smoothly by tonight.</h2>
       <ul style="padding-left:18px;line-height:2">

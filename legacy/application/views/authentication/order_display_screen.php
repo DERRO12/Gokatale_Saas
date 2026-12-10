@@ -14,7 +14,7 @@ if($wl){
         $footer = $wl->footer;
     }
     if($wl->system_logo){
-        $system_logo = base_url()."images/".$wl->system_logo;
+        $system_logo = ($wl->system_logo === "gokatale-logo.svg" && gk_logo_url() ? gk_logo_url() : base_url()."images/".$wl->system_logo);
     }
 }
 //get company information
@@ -46,7 +46,7 @@ $getCompanyInfo = getCompanyInfo();
     <link rel="stylesheet" href="<?php echo base_url(); ?>frequent_changing/css/login.css">
     <!-- Favicon -->
 
-    <link rel="icon" href="<?php echo base_url(); ?>images/favicon.ico" type="image/x-icon">
+    <link rel="icon" href="<?php echo gk_icons()["ico"]; ?>" type="image/x-icon">
     
     <link rel="stylesheet" href="<?php echo base_url(); ?>frequent_changing/css/custom_tooltip.css">
     <!-- Google Font -->

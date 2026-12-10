@@ -3,7 +3,7 @@
 @section('content')
 <div class="gk-auth">
   <aside class="gk-auth-side">
-    <a class="gk-logo" href="{{ route('home') }}"><span class="gk-logo-mark">G</span> {{ $platform['name'] }}</a>
+    <a class="gk-logo" href="{{ route('home') }}">{!! gk_brand_logo($platform['icons'], $platform['logo_white_url'], $platform['name'], 40) !!}</a>
     <div>
       <h2>Your restaurant, running smoothly by tonight.</h2>
       <ul style="padding-left:18px;line-height:2">

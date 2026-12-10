@@ -33,12 +33,12 @@
             $footer = $wl->footer;
         }
         if($wl->system_logo){
-            $system_logo = base_url()."images/".$wl->system_logo;
+            $system_logo = ($wl->system_logo === "gokatale-logo.svg" && gk_logo_url() ? gk_logo_url() : base_url()."images/".$wl->system_logo);
         }
         if($wl->favicon){
-            $favicon = base_url()."images/".$wl->favicon;
+            $favicon = ($wl->favicon === "gokatale-icon.svg" ? gk_icons()["ico"] : base_url()."images/".$wl->favicon);
         }else{
-            $favicon = base_url()."images/favicon.ico";
+            $favicon = gk_icons()["ico"];
         }
     }
     $mode = "APPLICATION_lcl"; 

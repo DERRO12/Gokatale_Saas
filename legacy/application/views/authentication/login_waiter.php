@@ -8,7 +8,7 @@ if($wl){
         $footer = $wl->footer;
     }
     if($wl->system_logo){
-        $system_logo = base_url()."images/".$wl->system_logo;
+        $system_logo = ($wl->system_logo === "gokatale-logo.svg" && gk_logo_url() ? gk_logo_url() : base_url()."images/".$wl->system_logo);
     }
 }
 ?>
@@ -37,14 +37,14 @@ if($wl){
     <!-- iCheck -->
     <link rel="stylesheet" href="<?php echo base_url(); ?>assets/plugins/iCheck/square/blue.css">
     <!-- Favicon -->
-    <link rel="shortcut icon" href="<?php echo base_url(); ?>images/favicon.ico" type="image/x-icon">
+    <link rel="shortcut icon" href="<?php echo gk_icons()["ico"]; ?>" type="image/x-icon">
     <!-- Favicon -->
-    <link rel="icon" href="<?php echo base_url(); ?>images/favicon.ico" type="image/x-icon">
+    <link rel="icon" href="<?php echo gk_icons()["ico"]; ?>" type="image/x-icon">
 </head>
 
 <body class="loginPage">
 <input type="hidden" id="site_logo" value="<?php echo base_url(); ?>assets/media/logo.png">
-<input type="hidden" id="site_favicon" value="<?php echo base_url(); ?>images/favicon.ico">
+<input type="hidden" id="site_favicon" value="<?php echo gk_icons()["ico"]; ?>">
 
     <div class="login-box">
         <div class="main-content-wrapper">

@@ -10,7 +10,7 @@ if($wl){
         $footer = $wl->footer;
     }
     if($wl->system_logo){
-        $system_logo = base_url()."images/".$wl->system_logo;
+        $system_logo = ($wl->system_logo === "gokatale-logo.svg" && gk_logo_url() ? gk_logo_url() : base_url()."images/".$wl->system_logo);
     }
 }
 ?>
@@ -34,7 +34,7 @@ if($wl){
     <!-- Latest compiled and minified JavaScript -->
     <script src="<?php echo base_url(); ?>frequent_changing/js/bootstrap.min.js"></script>
     <script src="<?php echo base_url(); ?>frequent_changing/js/login.js"></script>
-    <link rel="icon" href="<?php echo base_url(); ?>images/favicon.ico" type="image/x-icon">
+    <link rel="icon" href="<?php echo gk_icons()["ico"]; ?>" type="image/x-icon">
     <!-- Select2 -->
     <script src="<?php echo base_url(); ?>assets/bower_components/select2/dist/js/select2.full.min.js"></script>
     <!-- Select2 -->

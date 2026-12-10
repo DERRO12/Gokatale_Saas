@@ -12,12 +12,12 @@ if($wl){
         $footer = $wl->footer;
     }
     if($wl->system_logo){
-        $system_logo = base_url()."images/".$wl->system_logo;
+        $system_logo = ($wl->system_logo === "gokatale-logo.svg" && gk_logo_url() ? gk_logo_url() : base_url()."images/".$wl->system_logo);
     }
     if(isset($wl->favicon) && $wl->favicon){
-        $favicon = base_url()."images/".$wl->favicon;
+        $favicon = ($wl->favicon === "gokatale-icon.svg" ? gk_icons()["ico"] : base_url()."images/".$wl->favicon);
     }else{
-        $favicon = base_url()."images/favicon.ico";
+        $favicon = gk_icons()["ico"];
     }
 }
 $company = getMainCompany();
@@ -34,7 +34,7 @@ $company = getMainCompany();
     <meta name="robots" content="index, follow">
     <meta name="theme-color" content="#065f46">
     <link rel="manifest" href="<?php echo base_url('site.webmanifest'); ?>">
-    <link rel="apple-touch-icon" href="<?php echo base_url('assets/gokatale/icon-180.png'); ?>">
+    <link rel="apple-touch-icon" href="<?php echo gk_icons()["180"]; ?>">
     <!-- Tell the browser to be responsive to screen width -->
     <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
 
@@ -65,7 +65,7 @@ $company = getMainCompany();
 ?>
 <div class="gkl">
   <aside class="gkl-brand" aria-hidden="true">
-    <a class="gkl-logo" href="<?php echo base_url(); ?>"><span class="gkl-mark">G</span><span><?php echo escape_output($gk_brand); ?></span></a>
+    <a class="gkl-logo" href="<?php echo base_url(); ?>"><?php echo gk_brand_logo(gk_icons(), gk_logo_url(true), $gk_brand, 40); ?></a>
     <div class="gkl-hero">
       <p class="gkl-kicker">Restaurant point of sale</p>
       <h2>Every order, table and shilling, <em>in one place.</em></h2>
@@ -82,7 +82,7 @@ $company = getMainCompany();
 
   <main class="gkl-panel">
     <div class="gkl-card">
-      <a class="gkl-logo gkl-logo-sm" href="<?php echo base_url(); ?>"><span class="gkl-mark">G</span><span><?php echo escape_output($gk_brand); ?></span></a>
+      <a class="gkl-logo gkl-logo-sm" href="<?php echo base_url(); ?>"><?php echo gk_brand_logo(gk_icons(), gk_logo_url(false), $gk_brand, 38); ?></a>
       <p class="gkl-greet" id="gkl-greet">Welcome back</p>
       <h1>Sign in to your restaurant</h1>
 

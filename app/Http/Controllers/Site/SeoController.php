@@ -64,6 +64,25 @@ class SeoController extends Controller
         return response($xml."</urlset>\n", 200, ['Content-Type' => 'application/xml; charset=UTF-8', 'Cache-Control' => 'public, max-age=3600']);
     }
 
+    /** Home-screen app details; the icons follow Super admin, Website. */
+    public function manifest(): \Illuminate\Http\JsonResponse
+    {
+        require_once resource_path("gk/brand.php");
+        $i = gk_brand_icons(url("/")."/", \App\Models\PlatformSetting::read("site_icon_v"));
+        $name = \App\Models\PlatformSetting::read("platform_name") ?: "Gokatale POS";
+
+        return response()->json([
+            "name" => $name, "short_name" => trim(preg_replace("/\\s*POS$/i", "", $name)) ?: $name,
+            "description" => "Restaurant POS for Uganda: tables, kitchen, stock, mobile money and reports.",
+            "start_url" => "/Authentication/index", "display" => "standalone",
+            "background_color" => "#f2f5f3", "theme_color" => "#065f46",
+            "icons" => [
+                ["src" => $i["192"], "sizes" => "192x192", "type" => "image/png"],
+                ["src" => $i["512"], "sizes" => "512x512", "type" => "image/png", "purpose" => "any maskable"],
+            ],
+        ], 200, ["Content-Type" => "application/manifest+json", "Cache-Control" => "public, max-age=3600"], JSON_UNESCAPED_SLASHES);
+    }
+
     public function robots(): Response
     {
         // The public site is open; the restaurant back office, POS, admin and APIs are private and not for search results.

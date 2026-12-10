@@ -10,7 +10,7 @@ if($wl){
         $footer = $wl->footer;
     }
     if($wl->system_logo){
-        $system_logo = base_url()."images/".$wl->system_logo;
+        $system_logo = ($wl->system_logo === "gokatale-logo.svg" && gk_logo_url() ? gk_logo_url() : base_url()."images/".$wl->system_logo);
     }
 }
 ?>
@@ -36,7 +36,7 @@ if($wl){
     <script src="<?php echo base_url(); ?>frequent_changing/js/login.js"></script>
     <link rel="stylesheet" href="<?php echo base_url(); ?>frequent_changing/kitchen_panel/css/custom_kitchen_panel.css">
     <link rel="stylesheet" href="<?php echo base_url(); ?>frequent_changing/css/login_new.css">
-    <link rel="icon" href="<?php echo base_url(); ?>images/favicon.ico" type="image/x-icon">
+    <link rel="icon" href="<?php echo gk_icons()["ico"]; ?>" type="image/x-icon">
 </head>
 <body>
 <div class="container">

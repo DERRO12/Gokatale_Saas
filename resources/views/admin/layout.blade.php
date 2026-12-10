@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>{{ $title ?? 'Admin' }} | {{ $platform['name'] }} Admin</title>
-<link rel="icon" href="{{ url('images/gokatale-icon.svg') }}">
+<link rel="icon" href="{{ $platform['icons']['ico'] }}">
 <link rel="stylesheet" href="{{ asset('assets/gokatale/gk.css') }}">
 @stack('head')
 </head>
 <body class="gk">
 <div class="gk-admin">
   <aside class="gk-side">
-    <a class="gk-logo" href="{{ route('admin.dashboard') }}"><span class="gk-logo-mark">G</span> Admin</a>
+    <a class="gk-logo" href="{{ route('admin.dashboard') }}">{!! gk_brand_logo($platform['icons'], $platform['logo_white_url'], $platform['name'], 34, 'Admin') !!}</a>
     <div class="sep">Platform</div>
     @foreach ([
         'Overview' => ['admin.dashboard', 'admin.dashboard'],

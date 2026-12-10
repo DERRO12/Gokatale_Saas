@@ -5,6 +5,8 @@ namespace App\View\Composers;
 use App\Models\PlatformSetting;
 use Illuminate\View\View;
 
+require_once resource_path('gk/brand.php');
+
 /** Gives the website and admin layouts the platform's name, contacts and currency. */
 class PlatformComposer
 {
@@ -17,6 +19,8 @@ class PlatformComposer
             'support_phone' => PlatformSetting::read('support_phone'),
             'whatsapp' => preg_replace('/\D/', '', (string) PlatformSetting::read('support_whatsapp')),
             'login_url' => url('Authentication/index'),   // restaurant login is still in legacy/
+            'icons' => gk_brand_icons(url('/').'/', PlatformSetting::read('site_icon_v')),
+            'logo_white_url' => ($lw = PlatformSetting::read('site_logo_white')) ? asset('storage/'.$lw) : null,
             'logo_url' => ($logo = PlatformSetting::read('site_logo')) ? asset('storage/'.$logo) : null,
             'banner' => PlatformSetting::read('banner_on') === '1' ? [
                 'text' => PlatformSetting::read('banner_text'), 'label' => PlatformSetting::read('banner_label'),

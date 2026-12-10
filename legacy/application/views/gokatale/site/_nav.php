@@ -1,6 +1,6 @@
 <nav class="gk-nav">
   <div class="gk-wrap">
-    <a class="gk-logo" href="<?php echo base_url(); ?>"><span class="gk-logo-mark">G</span> <?php echo gk_e(gk_setting('platform_name', 'Gokatale POS')); ?></a>
+    <a class="gk-logo" href="<?php echo base_url(); ?>"><?php echo gk_brand_mark(gk_icons()); ?> <?php echo gk_e(gk_setting('platform_name', 'Gokatale POS')); ?></a>
     <div class="gk-nav-links">
       <a href="<?php echo base_url(); ?>#features">Features</a>
       <a href="<?php echo base_url(); ?>#apps">Apps</a>

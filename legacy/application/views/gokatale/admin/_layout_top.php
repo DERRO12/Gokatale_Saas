@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?php echo gk_e($title); ?> | <?php echo gk_e(gk_setting('platform_name', 'Gokatale POS')); ?> Admin</title>
-<link rel="icon" href="<?php echo base_url('images/gokatale-icon.svg'); ?>">
+<link rel="icon" href="<?php echo gk_icons()['ico']; ?>">
 <link rel="stylesheet" href="<?php echo base_url('assets/gokatale/gk.css'); ?>">
 </head>
 <body class="gk">
 <div class="gk-admin">
   <aside class="gk-side">
-    <a class="gk-logo" href="<?php echo base_url('superadmin'); ?>"><span class="gk-logo-mark">G</span> Admin</a>
+    <a class="gk-logo" href="<?php echo base_url('superadmin'); ?>"><?php echo gk_brand_mark(gk_icons()); ?> Admin</a>
     <?php $nav = array(
         'Overview' => array('superadmin', 'dashboard'),
         'Restaurants' => array('superadmin/restaurants', 'restaurants'),

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ $title ?? 'Back office' }} | {{ $platform['name'] }}</title>
-<link rel="icon" href="{{ url('images/gokatale-icon.svg') }}">
+<link rel="icon" href="{{ $platform['icons']['ico'] }}">
 <link rel="stylesheet" href="{{ asset('assets/gokatale/gk.css') }}">
 <link rel="stylesheet" href="{{ asset('assets/gokatale/gk-dash.css') }}?v={{ @filemtime(public_path('assets/gokatale/gk-dash.css')) }}">
 <link rel="stylesheet" href="{{ asset('assets/gokatale/gk-sidenav.css') }}?v={{ @filemtime(public_path('assets/gokatale/gk-sidenav.css')) }}">

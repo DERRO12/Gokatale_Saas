@@ -10,7 +10,7 @@
   $ogImage = asset('assets/gokatale/og-image.png');
   $ld = [
     ['@context' => 'https://schema.org', '@type' => 'Organization', '@id' => url('/') . '#org', 'name' => $siteName, 'url' => url('/'),
-     'logo' => $platform['logo_url'] ?: asset('assets/gokatale/icon-512.png'), 'sameAs' => $platform['social'],
+     'logo' => $platform['logo_url'] ?: $platform['icons']['512'], 'sameAs' => $platform['social'],
      'address' => ['@type' => 'PostalAddress', 'addressLocality' => $platform['address'], 'addressCountry' => 'UG']]
      + array_filter(['email' => $platform['support_email'], 'telephone' => $platform['support_phone']]),
     ['@context' => 'https://schema.org', '@type' => 'WebSite', '@id' => url('/') . '#site', 'name' => $siteName, 'url' => url('/'), 'publisher' => ['@id' => url('/') . '#org'], 'inLanguage' => 'en'],
@@ -48,9 +48,9 @@
 <meta name="twitter:title" content="{{ $metaTitle }}">
 <meta name="twitter:description" content="{{ $metaDesc }}">
 <meta name="twitter:image" content="{{ $ogImage }}">
-<link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
-<link rel="icon" type="image/png" sizes="192x192" href="{{ asset('assets/gokatale/icon-192.png') }}">
-<link rel="apple-touch-icon" href="{{ asset('assets/gokatale/icon-180.png') }}">
+<link rel="icon" href="{{ $platform['icons']['ico'] }}" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="{{ $platform['icons']['192'] }}">
+<link rel="apple-touch-icon" href="{{ $platform['icons']['180'] }}">
 <link rel="manifest" href="{{ asset('site.webmanifest') }}">
 <link rel="sitemap" type="application/xml" href="{{ url('sitemap.xml') }}">
 @foreach ($ld as $block)
@@ -68,7 +68,7 @@
 @endif
 <nav class="gk-nav">
   <div class="gk-wrap">
-    <a class="gk-logo" href="{{ route('home') }}" aria-label="{{ $platform['name'] }} home">@if ($platform['logo_url'])<img class="gk-logo-img" src="{{ $platform['logo_url'] }}" alt="{{ $platform['name'] }}" height="40">@else<span class="gk-logo-mark">G</span> {{ $platform['name'] }}@endif</a>
+    <a class="gk-logo" href="{{ route('home') }}" aria-label="{{ $platform['name'] }} home">{!! gk_brand_logo($platform['icons'], $platform['logo_url'], $platform['name'], 46) !!}</a>
     <div class="gk-nav-links">
       <a href="{{ route('home') }}#features">Features</a>
       <a href="{{ route('download') }}">Download</a>

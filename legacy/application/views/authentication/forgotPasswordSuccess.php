@@ -10,7 +10,7 @@ if($wl){
         $footer = $wl->footer;
     }
     if($wl->system_logo){
-        $system_logo = base_url()."images/".$wl->system_logo;
+        $system_logo = ($wl->system_logo === "gokatale-logo.svg" && gk_logo_url() ? gk_logo_url() : base_url()."images/".$wl->system_logo);
     }
 }
 ?>
@@ -40,9 +40,9 @@ if($wl){
     <link rel="stylesheet" href="<?php echo base_url(); ?>assets/dist/css/custom/login.css">
 
     <!-- Favicon -->
-    <link rel="shortcut icon" href="<?php echo base_url(); ?>images/favicon.ico" type="image/x-icon">
+    <link rel="shortcut icon" href="<?php echo gk_icons()["ico"]; ?>" type="image/x-icon">
     <!-- Favicon -->
-    <link rel="icon" href="<?php echo base_url(); ?>images/favicon.ico" type="image/x-icon">
+    <link rel="icon" href="<?php echo gk_icons()["ico"]; ?>" type="image/x-icon">
 
 </head>
 <!-- ADD THE CLASS sidebar-collapse TO HIDE THE SIDEBAR PRIOR TO LOADING THE SITE -->

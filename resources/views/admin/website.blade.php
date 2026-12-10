@@ -4,8 +4,10 @@
 <style>
 .gkw-sec{margin-bottom:28px}
 .gkw-sec>h2{font-size:18px;margin:0 0 4px}.gkw-sec>p.gk-help{margin:0 0 14px}
-.gkw-logo{display:flex;align-items:center;gap:16px;padding:14px;border:1px dashed var(--gk-line);border-radius:12px;background:#fafcfb;margin-bottom:12px}
-.gkw-logo img{max-height:56px;max-width:220px}
+.gkw-brand{display:grid;gap:10px;margin-bottom:8px}
+.gkw-logo{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;padding:12px 14px;border:1px dashed var(--gk-line);border-radius:12px;background:#fafcfb}
+.gkw-logo.dark{background:#13201c;color:#fff}.gkw-logo small{display:block;font-size:12px;opacity:.75;font-weight:400}
+.gkw-logo img{max-height:48px;max-width:200px}.gkw-logo input[type=file]{grid-column:1/-1}.gkw-logo label{grid-column:1/-1;font-weight:500;font-size:13px}
 .gkw-banner-preview{border-radius:10px;padding:10px 14px;font-size:14px;text-align:center;margin:8px 0 14px}
 .gkw-banner-preview.brand{background:#0b7a4b;color:#fff}.gkw-banner-preview.accent{background:#f2a516;color:#2a1b00}.gkw-banner-preview.dark{background:#13201c;color:#fff}
 .gkw-slides{display:grid;gap:14px}
@@ -24,15 +26,20 @@
 
 <div class="gk-grid-2" style="align-items:start">
   <form class="gk-card gkw-sec" method="post" action="{{ route('admin.website.brand') }}" enctype="multipart/form-data">@csrf
-    <h2>Logo</h2>
-    <p class="gk-help">Shown at the top of the website. A wide PNG or WebP with a clear background works best (about 360 × 90).</p>
-    <div class="gkw-logo">
-      @if ($logo)<img src="{{ asset('storage/'.$logo) }}" alt="Current logo">
-        <label style="font-weight:500"><input type="checkbox" name="remove_logo" value="1"> Remove and use the letter logo</label>
-      @else<span class="gk-logo-mark" style="width:44px;height:44px">G</span><span class="gk-help">No logo uploaded; the letter logo is used.</span>@endif
+    <h2>Logo and icon</h2>
+    <p class="gk-help">Whatever you upload here replaces the Gokatale logo everywhere: the website menu, sign-up, the login pages, Super admin, browser tabs, phone home screens and Google. Empty boxes keep the built-in Gokatale logo.</p>
+    <div class="gkw-brand">
+      <div class="gkw-logo"><div><b>Main logo</b><small>For white backgrounds: website menu, small screens. Wide PNG, about 360 × 90.</small></div>
+        @if ($logo)<img src="{{ asset('storage/'.$logo) }}" alt="Current logo"><label><input type="checkbox" name="remove_logo" value="1"> Remove</label>@else<span class="gk-help">Built-in logo</span>@endif
+        <input type="file" name="logo" accept=".jpg,.jpeg,.png,.webp"></div>
+      <div class="gkw-logo dark"><div><b>Logo for dark backgrounds</b><small>Usually a white version: login pages, sign-up, Super admin menu.</small></div>
+        @if ($logoWhite)<img src="{{ asset('storage/'.$logoWhite) }}" alt="Current white logo"><label><input type="checkbox" name="remove_logo_white" value="1"> Remove</label>@else<span class="gk-help" style="color:#cbd6d1">Built-in logo</span>@endif
+        <input type="file" name="logo_white" accept=".jpg,.jpeg,.png,.webp"></div>
+      <div class="gkw-logo"><div><b>Icon (square)</b><small>Browser tab, phone home screen, small marks. A square PNG, at least 512 × 512; the middle square is used.</small></div>
+        <img src="{{ $icons['192'] }}" alt="Current icon" style="width:48px;height:48px;border-radius:12px">
+        @if ($icons['custom'])<label><input type="checkbox" name="remove_icon" value="1"> Back to the built-in icon</label>@endif
+        <input type="file" name="icon" accept=".jpg,.jpeg,.png,.webp"></div>
     </div>
-    <div class="gk-field"><label>Upload a new logo (JPG, PNG or WebP, up to 5 MB)</label><input type="file" name="logo" accept=".jpg,.jpeg,.png,.webp"></div>
-
     <h2 style="margin-top:22px">Banner strip</h2>
     <p class="gk-help">A thin strip above the website menu, for offers and news. For example: "December offer: 2 months free on yearly plans".</p>
     <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin-bottom:10px"><input type="checkbox" name="banner_on" value="1" @checked($banner['on'])> Show the banner</label>
@@ -47,7 +54,7 @@
       </select>
     </div>
     <div class="gkw-banner-preview {{ $banner['style'] }}" id="gkw-bp"><span>{{ $banner['text'] ?: 'Your banner text' }}</span> <b>{{ $banner['label'] ? '→ '.$banner['label'] : '' }}</b></div>
-    <button class="gk-btn gk-btn-primary">Save logo and banner</button>
+    <button class="gk-btn gk-btn-primary">Save logo, icon and banner</button>
   </form>
 
   <form class="gk-card gkw-sec" method="post" action="{{ route('admin.website.slides.store') }}" enctype="multipart/form-data">@csrf
