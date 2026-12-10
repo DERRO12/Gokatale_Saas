@@ -16,7 +16,7 @@
   $tenant = app(\App\Support\Tenant::class);
 @endphp
 @if ($tenant->supportSession)
-  <div class="gk-support-bar">Support mode: signed in as {{ $tenant->user->full_name }} of this restaurant. Changes you make are real. <a href="{{ url('Authentication/logOut') }}">End support session</a></div>
+  <div class="gk-support-bar">Support mode: signed in as {{ $tenant->user->full_name }} of this {{ $tenant->isRetail() ? 'business' : 'restaurant' }}. Changes you make are real. <a href="{{ url('Authentication/logOut') }}">End support session</a></div>
 @endif
 <div class="gk-shell">
   @php
@@ -63,5 +63,6 @@
 <script src="{{ asset('assets/gokatale/gk-sidenav.js') }}?v={{ @filemtime(public_path('assets/gokatale/gk-sidenav.js')) }}"></script>
 <script src="{{ asset('assets/gokatale/gk-welcome.js') }}?v={{ @filemtime(public_path('assets/gokatale/gk-welcome.js')) }}" defer></script>
 @stack('scripts')
+@if ($tenant->isRetail())<script src="{{ asset('assets/gokatale/gk-retail.js') }}?v={{ @filemtime(public_path('assets/gokatale/gk-retail.js')) }}"></script>@endif
 </body>
 </html>

@@ -1342,7 +1342,7 @@ foreach ($notifications as $single_notification){
                                         <?php echo lang('hold'); ?></button>
 
                                     <button data-type="1" class="<?php echo escape_output(isset($is_online_order) && $is_online_order=="Yes"?'self_order_skip':'')?> <?php echo escape_output(isset($is_self_order) && $is_self_order=="Yes"?'self_order_skip':'')?> placeOrderSound place_order_operation no-need-for-waiter <?php echo isset($place_order_tooltip) && $place_order_tooltip=="show"?"btn_tip":'' ?>"   data-tippy-content="<?php echo lang('place_order_tooltip_txt'); ?>"><i
-                                            class="fas fa-utensils"></i> <span
+                                            class="fas <?php echo !empty($gk_retail) ? "fa-cash-register" : "fa-utensils"; ?>"></i> <span
                                            ><?php echo !empty($gk_retail) ? 'Bill and pay' : lang('direct_invoice'); ?></span></button>
 
                                     <button data-type="2" class="placeOrderSound place_order_operation <?php echo isset($place_order_tooltip) && $place_order_tooltip=="show"?"btn_tip":'' ?>"  data-tippy-content="<?php echo lang('place_order_tooltip_txt'); ?>"><i
@@ -4890,6 +4890,7 @@ endif;
 <script>window.GK_WELCOME = { tour: 'sale', mark: <?php echo json_encode(base_url('Authentication/welcomeSeen')); ?>, user: <?php echo json_encode((string) $this->session->userdata('full_name')); ?> };</script>
 <?php endif; ?>
 <script src="<?php echo base_url('assets/gokatale/tour.js'); ?>" defer></script>
+<?php if ($gk_retail): ?><script src="<?php echo base_url('assets/gokatale/gk-retail.js'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-retail.js'); ?>"></script><?php endif; ?>
 </body>
 
 </html>

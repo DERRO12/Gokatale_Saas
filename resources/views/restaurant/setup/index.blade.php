@@ -30,8 +30,9 @@
 
   <div>
     <div class="gk-card" style="margin-bottom:16px">
-      <h3 style="font-size:16px">Your menu</h3>
-      <p class="gk-help">{{ number_format($itemCount) }} items on your menu.</p>
+      @php($gkShop = app(\App\Support\Tenant::class)->isRetail())
+      <h3 style="font-size:16px">{{ $gkShop ? 'Your items' : 'Your menu' }}</h3>
+      <p class="gk-help">{{ number_format($itemCount) }} items {{ $gkShop ? 'in your shop' : 'on your menu' }}.</p>
       @if ($canImport)
         <a class="gk-btn gk-btn-primary gk-btn-block" href="{{ route('setup.import') }}">Import my products</a>
         <p class="gk-help" style="margin-top:8px">Paste your price list from Excel or WhatsApp, or upload a CSV file.</p>
@@ -39,10 +40,10 @@
     </div>
     @if ($canAddItems)
     <form class="gk-card" method="post" action="{{ route('setup.starter') }}">@csrf
-      <h3 style="font-size:16px">Add a starter menu</h3>
-      <p class="gk-help">Ready-made items with usual prices, a kitchen and tables. Edit or delete any of them later.</p>
+      <h3 style="font-size:16px">{{ $gkShop ? 'Add starter items' : 'Add a starter menu' }}</h3>
+      <p class="gk-help">{{ $gkShop ? 'Ready-made items with usual prices.' : 'Ready-made items with usual prices, a kitchen and tables.' }} Edit or delete any of them later.</p>
       <div class="gk-field"><label for="business_type">Kind of business</label>
-        <select id="business_type" name="business_type">
+        <select id="business_type" name="business_type" data-gk-keep>
           @foreach ($types as $k => $label)<option value="{{ $k }}" @selected($k === $guessedType)>{{ $label }}</option>@endforeach
         </select>
       </div>

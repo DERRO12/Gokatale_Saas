@@ -77,10 +77,9 @@ if (!function_exists('gk_sidenav_items')) {
             'manage/ingredients', 'manage/ingredient-categories', 'Production/productions', 'Report/serviceDeliveryChargeReport',
             'Report/kitchenPerformanceReport', 'Report/consumptionReport', 'Report/productionReport', 'manage/tables',
             'manage/delivery-partners', 'setting/selfOrderEnableDisable', 'setting/orderReceivingUserSelfOrder', 'setting/tableQrcodeGenerator'];
-        $rename = ['Menu' => 'Products', 'Items and prices' => 'Products and prices', 'Item details (photos, recipes)' => 'Product details (photos, barcodes)',
+        $rename = ['Menu' => 'Items', 'Items and prices' => 'Items and prices', 'Item details (photos, recipes)' => 'Item details (photos, barcodes)',
             'Purchases' => 'Stock in', 'New purchase' => 'Receive stock (new purchase)', 'Stock corrections' => 'Stock in / out corrections',
-            'Waste' => 'Damaged or expired', 'Best-selling items' => 'Best-selling products', 'Item analysis' => 'Product analysis',
-            'Restaurant details' => 'Shop details', 'Items sold online' => 'Products sold online'];
+            'Waste' => 'Damaged or expired', 'Restaurant details' => 'Business settings'];
         $out = [];
         foreach ($groups as $group => $items) {
             $rows = [];
@@ -93,7 +92,7 @@ if (!function_exists('gk_sidenav_items')) {
                 $it[0] = $rename[$it[0]] ?? $it[0];
                 $rows[] = $it;
             }
-            $out[$group === 'Menu & stock' ? 'Products & stock' : $group] = $rows;
+            $out[$group === 'Menu & stock' ? 'Items & stock' : $group] = $rows;
         }
 
         return $out;

@@ -1,27 +1,59 @@
-/* Retail shops and supermarkets: the stock and product pages come from a restaurant system, so
-   rename restaurant words to shop words and, on the product form, hide fields a shop never uses
-   (take-away and delivery prices follow the selling price). Loaded only for retail businesses. */
+/* Shops and supermarkets: the pages come from a restaurant system, so this swaps restaurant words
+   for shop words (menu → items, ingredients → stock items, restaurant → business), hides fields a
+   shop never uses and, on the item form, makes take-away and delivery prices follow the selling
+   price. Loaded only when the outlet in use is a shop (gk_is_retail / Tenant::isRetail). */
 (function () {
-  var words = [
-    [/^Add Food Menu$/i, 'Add product'], [/^Edit Food Menu$/i, 'Edit product'], [/^Food Menus?$/i, 'Products'],
-    [/^Food Menu Type$/i, 'Product type'], [/^Ingredients?$/i, 'Products'], [/^Ingredient\s*\(Code\)$/i, 'Product (code)'],
-    [/^Ingredient Category$/i, 'Stock category'], [/^Sale Price \(Dine In\)$/i, 'Selling price'], [/^Purchase Price$/i, 'Buying price'],
-    [/^Low Quantity$/i, 'Warn me when stock is below'], [/^Add Purchase$/i, 'Receive stock'], [/^Edit Purchase$/i, 'Edit stock received'],
-    [/^Purchases?$/i, 'Stock received'], [/^Food Menu Sales$/i, 'Product sales'], [/^Consumption Report$/i, 'Products sold']
+  // Longest phrases first. [pattern, replacement]; strings are matched case-sensitively.
+  var P = [
+    ['Here is how your restaurant is doing.', 'Here is how your business is doing.'],
+    ['Dine in, take away, delivery', 'Sales by type'],
+    ['Categories are the tabs on the POS, for example Food, Drinks, Snacks.', 'Categories are the tabs on the POS, for example Groceries, Drinks, Household.'],
+    ['Name or Code or Category or VEG or BEV or BAR', 'Name, code, barcode or category'],
+    ['Food Menu Sale By Category', 'Sales by category'], ['Food Menu Wise Sales', 'Sales by item'],
+    ['Total Food Sales', 'Total item sales'], ['Food Sales Report', 'Item sales report'],
+    ['Food Menu Barcode', 'Item barcodes'], ['Food Menu Tooltip', 'Item tooltip'], ['Food Menu Category', 'Item category'],
+    ['Food Menu Stock', 'Item stock'], ['Food Menu Type', 'Item type'], ['Upload Food Menu', 'Upload items'],
+    ['Available Online Foods', 'Items sold online'], ['Pre-Made Food', 'Pre-packed items'],
+    ['Add Food Menu', 'Add item'], ['Edit Food Menu', 'Edit item'], ['Food Menus', 'Items'], ['Food Menu', 'Item'],
+    ['food menu', 'item'], ['Food menu', 'Item'], ['All Menu', 'All items'],
+    ['Search menu items', 'Search items'], ['Menu items', 'Items'], ['Menu categories', 'Item categories'], ['Menu item', 'Item'],
+    ['Sale Price (Dine In)', 'Selling price'], ['Dine-in Service Charge', 'Service charge'], ['Purchase Price', 'Buying price'],
+    ['Ingredient Count', 'Stock count'], ['Ingredient categories', 'Stock categories'], ['Ingredient Category', 'Stock category'],
+    ['Ingredient Units', 'Units'], ['Upload Ingredient', 'Upload stock items'], ['Ingredients used', 'Stock used'],
+    ['Ingredients', 'Stock items'], ['Ingredient', 'Stock item'], ['ingredients', 'stock items'], ['ingredient', 'stock item'],
+    ['Low Quantity', 'Warn me when stock is below'], ['Add Purchase', 'Receive stock'], ['Edit Purchase', 'Edit stock received'],
+    ['Modifier Wise Sales', 'Sales of extras'], ['Total Modifier Sales', 'Total extras sales'],
+    ['Waiter Tips Report', 'Tips report'], ['Waiter Tip', 'Tip'], ['Waiter:', 'Served by:'],
+    ['Restaurant details', 'Business settings'], ['Restaurant Setting', 'Business settings'], ['Restaurant Name', 'Business name'],
+    ['of this restaurant', 'of this business'], ['your restaurant', 'your business'], ['the restaurant', 'the business'],
+    ['Consumption Report', 'Items sold'], ['Import my products', 'Import my items'], ['Import products', 'Import items'], ['Foods', 'items']
   ];
+  var EXACT = { 'Menu': 'Items', 'Your menu': 'Your items', 'Waiter': 'Served by', 'Purchases': 'Stock received', 'Purchase': 'Stock received',
+    'Kitchen screens': 'Kitchen screens (restaurants)', 'Tables and areas': 'Tables (restaurants)' };
+  // Rows a shop never needs: hidden with their form group.
+  var HIDE_LABEL = /^(Kitchens?|KOT Print.*|Upload Recipe|Pre-Made Food|Veg Item|Beverage Item|Calories?)\s*\*?$/i;
+
+  function word(t) {
+    var core = t.replace(/^[\s✓✗]+|[\s*:]+$/g, '');
+    if (EXACT[core]) return t.replace(core, EXACT[core]);
+    for (var i = 0; i < P.length; i++) if (t.indexOf(P[i][0]) !== -1) t = t.split(P[i][0]).join(P[i][1]);
+    return t;
+  }
   function swap(root) {
-    var els = (root || document).querySelectorAll('.content-wrapper h1, .content-wrapper h2, .content-wrapper h3, .content-wrapper label, .content-wrapper th, .content-wrapper .box-title, .content-wrapper option, .gk-tb-title');
-    for (var i = 0; i < els.length; i++) {
-      var el = els[i];
-      for (var n = el.firstChild; n; n = n.nextSibling) {
-        if (n.nodeType !== 3) continue;
-        var t = n.nodeValue.trim().replace(/\s*\*$/, '');
-        if (!t) continue;
-        for (var w = 0; w < words.length; w++) {
-          if (words[w][0].test(t)) { n.nodeValue = n.nodeValue.replace(t, words[w][1]); break; }
-        }
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n, list = [];
+    while ((n = w.nextNode())) list.push(n);
+    list.forEach(function (n) {
+      var el = n.parentElement; if (!el || /^(SCRIPT|STYLE|TEXTAREA)$/.test(el.tagName) || el.isContentEditable || el.closest('input,textarea,[data-gk-keep]')) return;
+      var v = n.nodeValue; if (!v.trim() || v.length > 300) return;
+      var nv = word(v); if (nv !== v) n.nodeValue = nv;
+      if (HIDE_LABEL.test(v.trim()) && /^(LABEL|A|BUTTON)$/.test(el.tagName)) {
+        var box = el.closest('.form-group, .col-md-4, .col-md-6, .col-sm-12, .col-lg-4, li'); if (box && !box.closest('#gk-sidenav')) box.style.display = 'none';
+        else if (el.tagName !== 'LABEL') el.style.display = 'none';
       }
-    }
+    });
+    (root.querySelectorAll ? root : document).querySelectorAll('input[placeholder], textarea[placeholder]').forEach(function (e) { var v = word(e.placeholder); if (v !== e.placeholder) e.placeholder = v; });
+    (root.querySelectorAll ? root : document).querySelectorAll('option').forEach(function (o) { if (/^(Chef|Waiter)$/.test(o.text.trim()) && !o.selected) o.remove(); });
+    if (root === document.body) document.title = word(document.title);
   }
   function productForm() {
     var sale = document.querySelector('input[name="sale_price"]');
@@ -46,6 +78,15 @@
       }
     }
   }
-  function run() { swap(); productForm(); }
+  var busy = false;
+  function run() {
+    swap(document.body); productForm();
+    // Tables, popups and lists that load later (DataTables, ajax) get the same words.
+    new MutationObserver(function (ms) {
+      if (busy) return; busy = true;
+      ms.forEach(function (m) { m.addedNodes.forEach(function (nd) { if (nd.nodeType === 1) swap(nd); else if (nd.nodeType === 3 && nd.parentElement) swap(nd.parentElement); }); });
+      busy = false;
+    }).observe(document.body, { childList: true, subtree: true });
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();

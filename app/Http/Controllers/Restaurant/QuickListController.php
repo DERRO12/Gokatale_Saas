@@ -136,7 +136,12 @@ class QuickListController extends Controller
     {
         $t = app(Tenant::class);
         $tabs = [];
+        $shop = $t->isRetail();
         foreach (QuickLists::hub() as $group => $keys) {
+            if ($shop) {   // a shop has no tables, ingredients or delivery riders
+                $keys = array_values(array_diff($keys, ['tables', 'ingredients', 'ingredient-categories', 'delivery-partners']));
+                $group = ['Menu' => 'Items', 'Floor' => 'Tills'][$group] ?? $group;
+            }
             foreach ($keys as $k) {
                 $c = QuickLists::get($k);
                 if ($c && $t->can('view', $c['module'])) {
