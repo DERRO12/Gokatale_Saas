@@ -10,6 +10,7 @@
 # Keeps .env, uploads and the database; applies new migrations. Never stops, edits or restarts other
 # sites: it only adds its own nginx site and reloads nginx and PHP-FPM.
 set -euo pipefail
+export COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_NO_INTERACTION=1   # no hidden "run as root?" question
 
 HOST="${1:-}"
 REPO="${GK_REPO:-https://github.com/DERRO12/Gokatale_Saas.git}"
@@ -55,7 +56,7 @@ if ! command -v composer >/dev/null; then
   "php$PHPV" "$tmpc/setup.php" --quiet --install-dir=/usr/local/bin --filename=composer
   rm -rf "$tmpc"
 fi
-composer --version 2>/dev/null | head -1
+composer --version --no-interaction 2>/dev/null | head -1
 
 say "Code from GitHub ($BRANCH)"
 if [ -d "$APP/.git" ]; then
