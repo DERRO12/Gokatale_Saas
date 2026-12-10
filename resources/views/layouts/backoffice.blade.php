@@ -32,6 +32,7 @@
       'can' => function ($k) use ($tenant) { $i = strrpos($k, '-'); return $tenant->can(substr($k, 0, $i), substr($k, $i + 1)); },
       'url' => fn ($p) => url($p),
       'path' => request()->path(),
+      'welcome' => ! (int) ($tenant->user->gk_welcome_seen ?? 1),
   ]) !!}
   <div class="gk-shell-main">
     <header class="gk-bar">
@@ -50,6 +51,7 @@
   </div>
 </div>
 <script src="{{ asset('assets/gokatale/gk-sidenav.js') }}?v={{ @filemtime(public_path('assets/gokatale/gk-sidenav.js')) }}"></script>
+<script src="{{ asset('assets/gokatale/gk-welcome.js') }}?v={{ @filemtime(public_path('assets/gokatale/gk-welcome.js')) }}" defer></script>
 @stack('scripts')
 </body>
 </html>

@@ -16,8 +16,10 @@ $gk_v = function ($f) { return @filemtime(FCPATH . '../public/assets/gokatale/' 
     'can' => function ($k) use ($gk_access) { return in_array($k, $gk_access, true); },
     'url' => function ($p) { return base_url($p); },
     'path' => $this->uri->uri_string(),
+    'welcome' => !(int) $this->db->select('gk_welcome_seen')->where('id', (int) $this->session->userdata('user_id'))->get('tbl_users')->row('gk_welcome_seen'),
 )); ?>
 <script src="<?php echo base_url('assets/gokatale/gk-sidenav.js'); ?>?v=<?php echo $gk_v('gk-sidenav.js'); ?>"></script>
+<script src="<?php echo base_url('assets/gokatale/gk-welcome.js'); ?>?v=<?php echo $gk_v('gk-welcome.js'); ?>" defer></script>
 <script>
 (function () {
   var b = document.body, s = document.getElementById('gk-sidenav');

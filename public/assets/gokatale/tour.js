@@ -31,9 +31,14 @@
     ]
   };
 
-  var name = new URLSearchParams(location.search).get('gk_tour');
+  var W = window.GK_WELCOME || null;
+  var name = new URLSearchParams(location.search).get('gk_tour') || (W && W.tour);
   var steps = name && TOURS[name];
   if (!steps) return;
+  if (W && W.tour === name) {
+    // First login straight onto the till: greet, then show the till tips once.
+    steps = [{ sel: [], text: 'Welcome' + (W.user ? ', ' + W.user.split(' ')[0] : '') + '! This is your till. Here are three quick tips to make your first sale.' }].concat(steps);
+  }
 
   var css = document.createElement('style');
   css.textContent =
@@ -93,7 +98,10 @@
     tip.querySelector('.gk-tour-skip').onclick = end;
   }
 
-  function end() { ring.remove(); tip.remove(); }
+  function end() {
+    ring.remove(); tip.remove();
+    if (W && W.mark) { try { fetch(W.mark, { method: 'POST', credentials: 'same-origin' }); } catch (e) {} }
+  }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(show, 400); });
   else setTimeout(show, 400);

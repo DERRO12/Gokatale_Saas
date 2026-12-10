@@ -4855,6 +4855,9 @@ endif;
     <script src="<?php echo base_url(); ?>frequent_changing/js/register_details.js"></script>   
     <script src="<?php echo base_url(); ?>assets/plugins/slick-slider/slick.min.js"></script>
     <script src="<?php echo base_url(); ?>frequent_changing/js/new_ui_design.js"></script>   
+<?php if (!(int) $this->db->select('gk_welcome_seen')->where('id', (int) $this->session->userdata('user_id'))->get('tbl_users')->row('gk_welcome_seen')): ?>
+<script>window.GK_WELCOME = { tour: 'sale', mark: <?php echo json_encode(base_url('Authentication/welcomeSeen')); ?>, user: <?php echo json_encode((string) $this->session->userdata('full_name')); ?> };</script>
+<?php endif; ?>
 <script src="<?php echo base_url('assets/gokatale/tour.js'); ?>" defer></script>
 </body>
 

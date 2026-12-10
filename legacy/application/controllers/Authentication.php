@@ -1153,6 +1153,16 @@ class Authentication extends Cl_Controller {
         redirect('Outlet/outlets');
     }
 
+    /** Gokatale: the welcome tour was finished or skipped; do not start it again for this user. */
+    public function welcomeSeen() {
+        $uid = (int) $this->session->userdata('user_id');
+        $cid = (int) $this->session->userdata('company_id');
+        if ($uid && $this->input->method() === 'post') {
+            $this->db->where('id', $uid)->where('company_id', $cid)->update('tbl_users', array('gk_welcome_seen' => 1));
+        }
+        $this->output->set_content_type('application/json')->set_output('{"ok":true}');
+    }
+
     public function logOut() {
         $this->trackUserSessionLogout();
         //update attendance

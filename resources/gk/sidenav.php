@@ -78,7 +78,9 @@ if (!function_exists('gk_sidenav_items')) {
         $icon = fn ($d, $cls = '') => '<svg class="' . $cls . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' . $d . '"/></svg>';
         $chev = 'M9 18l6-6-6-6';
 
-        $h = '<aside class="gk-sidenav" id="gk-sidenav" data-pulse="' . $e($url('overview/pulse')) . '">';
+        $h = '<aside class="gk-sidenav" id="gk-sidenav" data-pulse="' . $e($url('overview/pulse')) . '" data-welcome-mark="' . $e($url('Authentication/welcomeSeen')) . '"'
+            . (!empty($c['admin']) ? ' data-welcome-setup="' . $e($url('setup')) . '"' : '')
+            . (!empty($c['welcome']) ? ' data-welcome="1"' : '') . ' data-welcome-user="' . $e($c['user'] ?? '') . '">';
         $h .= '<div class="gk-sn-head"><a class="gk-sidenav-brand" href="' . $e($url('overview')) . '" title="' . $e($name) . '"><span class="gk-logo-mark">' . $e($initial) . '</span><span class="gk-sn-names"><b>' . $e($name) . '</b>';
         if (!empty($c['outlet']) && strcasecmp(trim($c['outlet']), $name) !== 0) $h .= '<small>' . $e($c['outlet']) . '</small>';
         $h .= '</span></a><button type="button" class="gk-sn-collapse" title="Collapse menu" aria-label="Collapse menu">' . $icon('M15 18l-6-6 6-6') . '</button></div>';
@@ -107,6 +109,7 @@ if (!function_exists('gk_sidenav_items')) {
         }
         $h .= '</nav><div class="gk-sidenav-foot">';
         if (!empty($c['admin'])) $h .= '<a href="' . $e($url('setup')) . '" class="gk-sn-link' . ($seg === 'setup' ? ' on' : '') . '" data-label="Getting started">' . $icon('M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11') . '<span>Getting started</span></a>';
+        $h .= '<button type="button" class="gk-sn-link gk-sn-tour" data-gk-welcome-replay data-label="Show me around">' . $icon('M12 22a10 10 0 100-20 10 10 0 000 20zM9.1 9a3 3 0 015.8 1c0 2-3 3-3 3M12 17h.01') . '<span>Show me around</span></button>';
         $h .= '<div class="gk-sn-user"><span class="gk-sn-avatar">' . $e(function_exists('mb_substr') ? mb_strtoupper(mb_substr((string) ($c['user'] ?? '?'), 0, 1)) : '?') . '</span><span class="gk-sn-names"><b>' . $e($c['user'] ?? '') . '</b><small>' . $e($c['role'] ?? '') . '</small></span>';
         $h .= '<a href="' . $e($url('Authentication/logOut')) . '" class="gk-sn-out" title="Log out" aria-label="Log out">' . $icon('M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9') . '</a></div>';
         $h .= '</div></aside><div class="gk-more-scrim" id="gk-more-scrim"></div>';

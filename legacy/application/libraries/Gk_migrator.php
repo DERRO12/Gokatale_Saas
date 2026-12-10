@@ -475,4 +475,9 @@ class Gk_migrator {
             gk_seed_role_templates($c->id);
         }
     }
+
+    /** Each user sees the welcome tour of everything they can use once, on their first login. */
+    public function m20261210_1_welcome_tour() {
+        $this->addColumn('tbl_users', 'gk_welcome_seen', "TINYINT(1) NOT NULL DEFAULT 0");
+    }
 }
