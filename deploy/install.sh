@@ -41,7 +41,9 @@ FIRST=0
 say "Unpacking the app to $APP"
 mkdir -p "$APP"
 tmp=$(mktemp -d)
-tar -xzf "$TARBALL" -C "$tmp"
+# Unpack; a stray bad file name must not stop the install, so check the essentials instead of tar's exit code.
+tar -xzf "$TARBALL" -C "$tmp" || echo "Note: some files could not be unpacked (see above); continuing."
+[ -f "$tmp/artisan" ] && [ -f "$tmp/legacy/index.php" ] && [ -f "$tmp/public/index.php" ] || { echo "The app package looks incomplete."; exit 1; }
 # production libraries come in their own package (built with composer --no-dev)
 VENDOR="$(dirname "$0")/gokatale-vendor.tar.gz"
 [ -f "$VENDOR" ] && tar -xzf "$VENDOR" -C "$tmp"
