@@ -518,7 +518,7 @@ foreach ($notifications as $single_notification){
         if($wl->system_logo){
             $system_logo = ($wl->system_logo === "gokatale-logo.svg" && gk_logo_url() ? gk_logo_url() : base_url()."images/".$wl->system_logo);
         }else{
-            $system_logo = base_url()."images/logo.png";
+            $system_logo = (gk_logo_url() ?: base_url()."images/gokatale-logo.svg");
         }
         if(isset($wl->favicon) && $wl->favicon){
             $favicon = ($wl->favicon === "gokatale-icon.svg" ? gk_icons()["ico"] : base_url()."images/".$wl->favicon);
@@ -2663,7 +2663,7 @@ foreach ($notifications as $single_notification){
 
             <div class="main-content show_bill_modal_content">
                 <header>
-                    <img src="<?=base_url()?>images/logo.png" />
+                    <img src="<?php echo escape_output($system_logo); ?>" alt="" style="max-height:60px" />
                     <h3 class="title"></h3>
                     <p> <?php echo lang('Bill_No'); ?>: <span id="b_bill_no"></span></p>
                 </header>
@@ -4809,7 +4809,7 @@ endif;
     /*This variable could not be escaped because this is building object*/
     window.kitchens = [<?php echo ($kitchens_objects);?>];
     </script>
-    <script type="text/javascript" src="<?php echo base_url(); ?>frequent_changing/js/pos_script_v7.3.js?v=7.6.21-gk4"></script>
+    <script type="text/javascript" src="<?php echo base_url(); ?>frequent_changing/js/pos_script_v7.3.js?v=7.6.21-gk5"></script>
     <script src="<?php echo base_url(); ?>assets/POS/js/media.js"></script>
     <script type="text/javascript" src="<?php echo base_url(); ?>assets/plugins/notify/jquery.notifyBar.js"></script>
     <script type="text/javascript">

@@ -2981,7 +2981,7 @@
           }else{
               let outlet_id = $("#outlet_id_indexdb").val();
               let order_no_outlet_update = sale_no+''+outlet_id;
-              let object_kot = JSON.parse(localStorage['kot_invoice']);
+              let object_kot = JSON.parse(localStorage['kot_invoice'] || '{}') || {};
               
               let row_selected = object_kot[order_no_outlet_update];
             
@@ -3010,7 +3010,7 @@
       function update_kot_print(order_info, sale_no){
           let outlet_id = $("#outlet_id_indexdb").val();
           let order_no_outlet_update = sale_no+''+outlet_id;
-          let object_kot = JSON.parse(localStorage['kot_invoice']);
+          let object_kot = JSON.parse(localStorage['kot_invoice'] || '{}') || {};
   
           let row_selected = object_kot[order_no_outlet_update];
         
@@ -3023,7 +3023,8 @@
       function remove_kot_invoice(sale_no){
         let outlet_id = $("#outlet_id_indexdb").val();
         let order_no_outlet_update = sale_no + '' + outlet_id;
-        let object_kot = JSON.parse(localStorage['kot_invoice']); // Parse the stored object
+        let object_kot = {};
+        try { object_kot = JSON.parse(localStorage['kot_invoice'] || '{}') || {}; } catch (e) { object_kot = {}; } // Gokatale: missing on a till that pulled the order from the server
         if (object_kot[order_no_outlet_update] !== '' && object_kot[order_no_outlet_update] !== undefined) {
             // Remove the key from the object
             delete object_kot[order_no_outlet_update];

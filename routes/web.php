@@ -53,7 +53,7 @@ Route::get('overview/pulse', function () {
     $outlets = $t->outletId ? [$t->outletId] : ($t->outletIds() ?: [0]);
     $q = fn () => \Illuminate\Support\Facades\DB::table('tbl_sales')->where('company_id', $t->company->id)
         ->whereIn('outlet_id', $outlets)->where('del_status', 'Live');
-    $open = $q()->whereIn('order_status', [1, 2])->where('sale_date', '>=', now()->subDay()->toDateString())->count();
+    $open = \App\Services\DashboardStats::openOrders($t->company->id, $outlets)->count();
     $today = (float) $q()->where('order_status', 3)->where('sale_date', now()->toDateString())->sum('total_payable');
     $canSeeMoney = $t->can('view', 1);
 

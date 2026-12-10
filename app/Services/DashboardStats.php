@@ -27,6 +27,19 @@ class DashboardStats
             ->where('s.del_status', 'Live');
     }
 
+    /**
+     * Orders placed at the POS and not paid yet. The POS keeps them in tbl_kitchen_sales until
+     * they are invoiced, so tbl_sales alone shows none.
+     */
+    public static function openOrders(int $companyId, array $outletIds): Builder
+    {
+        return DB::table('tbl_kitchen_sales as k')->where('k.company_id', $companyId)->whereIn('k.outlet_id', $outletIds)
+            ->where('k.del_status', 'Live')->whereIn('k.order_status', [1, 2])
+            ->where('k.sale_date', '>=', CarbonImmutable::today()->subDays(2)->toDateString())
+            ->whereNotExists(fn ($q) => $q->from('tbl_sales as s')->whereColumn('s.sale_no', 'k.sale_no')
+                ->whereColumn('s.company_id', 'k.company_id')->where('s.order_status', 3));
+    }
+
     private function closed(): Builder
     {
         return $this->sales()->where('s.order_status', 3);
@@ -70,8 +83,8 @@ class DashboardStats
             'profit' => ['value' => $now->revenue - $now->tax - $cost - $expenses, 'cost' => $cost, 'expenses' => $expenses],
             'discounts' => (float) $now->discounts,
             'customers' => (int) $now->customers,
-            'running' => $this->sales()->whereIn('s.order_status', [1, 2])->where('s.sale_date', '>=', $this->today->subDay()->toDateString())
-                ->selectRaw('COUNT(*) n, COALESCE(SUM(s.total_payable),0) v')->first(),
+            'running' => self::openOrders($this->companyId, $this->outletIds ?: [0])
+                ->selectRaw('COUNT(*) n, COALESCE(SUM(k.total_payable),0) v')->first(),
             'compare_label' => $label,
         ];
     }

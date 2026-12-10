@@ -2918,7 +2918,7 @@
 
     } )();
 
-    let effect = $.effects;
+    var effect = $.effects;
 
 
     /*!
@@ -3861,7 +3861,7 @@
 
 
 
-    let effect;
+    var effect;
     if ( $.uiBackCompat !== false ) {
         effect = $.effects.define( "transfer", function( options, done ) {
             $( this ).transfer( options, done );

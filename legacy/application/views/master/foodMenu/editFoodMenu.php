@@ -791,7 +791,7 @@ $ingredient_id_container .= "]";
                 </div>
                 <div class="modal-body">
                     <p class="text-center">
-                        <img class="img-responsive" src="<?= base_url() . "images" . $food_menu_details->photo ?>"
+                        <img class="img-responsive" src="<?= !empty($food_menu_details->photo) ? base_url() . "images/" . $food_menu_details->photo : "" ?>"
                             alt="Photo">
                     </p>
 
