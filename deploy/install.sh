@@ -2,7 +2,7 @@
 # Gokatale POS: install or update from GitHub on an Ubuntu server that already has nginx, PHP 8.3-FPM and MySQL.
 #
 # First install (on the VPS):
-#   curl -fsSL https://raw.githubusercontent.com/DERRO12/Gokatale_Saas/laravel/deploy/install.sh -o install-gokatale.sh
+#   curl -4 -fsSL https://raw.githubusercontent.com/DERRO12/Gokatale_Saas/laravel/deploy/install.sh -o install-gokatale.sh
 #   sudo bash install-gokatale.sh gokatale.tech
 # Every update after that (pulls the latest code from GitHub):
 #   sudo gokatale-update
@@ -51,8 +51,8 @@ free -m | awk '/Mem:/{print "Memory free (MB): "$7}'
 say "Composer (PHP package tool)"
 if ! command -v composer >/dev/null; then
   tmpc=$(mktemp -d)
-  expected=$(curl -fsSL https://composer.github.io/installer.sig)
-  curl -fsSL https://getcomposer.org/installer -o "$tmpc/setup.php"
+  expected=$(curl -4 -fsSL https://composer.github.io/installer.sig)
+  curl -4 -fsSL https://getcomposer.org/installer -o "$tmpc/setup.php"
   actual=$("php$PHPV" -r "echo hash_file('sha384', '$tmpc/setup.php');")
   [ "$expected" = "$actual" ] || { echo "Composer installer checksum did not match; stopping."; rm -rf "$tmpc"; exit 1; }
   "php$PHPV" "$tmpc/setup.php" --quiet --install-dir=/usr/local/bin --filename=composer
@@ -63,7 +63,7 @@ composer --version --no-interaction 2>/dev/null | head -1
 say "Code from GitHub ($BRANCH)"
 if [ -d "$APP/.git" ]; then
   git config --global --add safe.directory "$APP" 2>/dev/null || true
-  git -C "$APP" fetch --depth 50 origin "$BRANCH"
+  git -C "$APP" fetch --ipv4 --depth 50 origin "$BRANCH"
   git -C "$APP" reset --hard "origin/$BRANCH"
 else
   if [ -d "$APP" ] && [ -n "$(ls -A "$APP" 2>/dev/null)" ]; then
@@ -71,7 +71,7 @@ else
     echo "Moving the earlier copy aside to $old"
     mv "$APP" "$old"
   fi
-  git clone --depth 50 --branch "$BRANCH" "$REPO" "$APP"
+  git clone --ipv4 --depth 50 --branch "$BRANCH" "$REPO" "$APP"
   git config --global --add safe.directory "$APP" 2>/dev/null || true
   # keep settings and uploads from an earlier copy, if there was one
   if [ -n "${old:-}" ]; then
@@ -234,7 +234,7 @@ cat > /usr/local/bin/gokatale-update <<'UPD'
 # Pulls the latest Gokatale code from GitHub and applies it (runs a copy, since the update replaces the script).
 set -e
 [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
-tmp=$(mktemp); curl -fsSL "https://raw.githubusercontent.com/DERRO12/Gokatale_Saas/${GK_BRANCH:-laravel}/deploy/install.sh" -o "$tmp" \
+tmp=$(mktemp); curl -4 -fsSL --max-time 60 "https://raw.githubusercontent.com/DERRO12/Gokatale_Saas/${GK_BRANCH:-laravel}/deploy/install.sh" -o "$tmp" \
   || cp /var/www/gokatale/deploy/install.sh "$tmp"
 bash "$tmp" "$@"; rm -f "$tmp"
 UPD
