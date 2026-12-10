@@ -138,11 +138,18 @@ run() { sudo -u www-data env $(envs | xargs) "php$PHPV" "$@"; }
 run artisan package:discover >/dev/null
 
 # Base schema: load it when the restaurant tables are missing. A half-made database from an earlier failed
-# run (only gk_ platform tables, no restaurant tables) holds no data, so those leftovers are cleared first.
+# run (an import that stopped partway) holds no restaurants or users, so those leftovers are cleared first.
 tables_in() { mysql -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$DB' AND table_name LIKE '$1'"; }
 if [ "$(tables_in 'tbl\_outlets')" = 0 ]; then
-  if [ "$(tables_in 'tbl\_%')" != 0 ]; then
-    echo "The database has restaurant tables but no tbl_outlets; stopping so nothing is lost."; exit 1
+  # A schema import that stopped partway leaves empty tables. Only clear them when no restaurant or user exists.
+  data=0
+  for t in tbl_companies tbl_users; do
+    if [ "$(tables_in "$t")" != 0 ]; then
+      n=$(mysql -N "$DB" -e "SELECT COUNT(*) FROM \`$t\`"); data=$((data + n))
+    fi
+  done
+  if [ "$data" != 0 ]; then
+    echo "The database has restaurants or users but no tbl_outlets; stopping so nothing is lost."; exit 1
   fi
   for t in $(mysql -N -e "SELECT table_name FROM information_schema.tables WHERE table_schema='$DB'"); do
     echo "Clearing leftover table from an earlier run: $t"
