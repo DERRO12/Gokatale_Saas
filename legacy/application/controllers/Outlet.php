@@ -164,6 +164,8 @@ class Outlet extends Cl_Controller {
             if ($this->form_validation->run() == TRUE) {
                 $outlet_info = array();
                 $outlet_info['outlet_name'] =htmlspecialcharscustom($this->input->post($this->security->xss_clean('outlet_name')));
+                // Gokatale: a restaurant company can run a supermarket outlet and the other way round.
+                $outlet_info['gk_business_type'] = $this->input->post('gk_business_type') === 'retail' ? 'retail' : 'restaurant';
                 $c_address =htmlspecialcharscustom($this->input->post($this->security->xss_clean('address'))); #clean the address
                 $outlet_info['address'] = preg_replace("/[\n\r]/"," ",$c_address); #remove new line from address
                 $outlet_info['phone'] =htmlspecialcharscustom($this->input->post($this->security->xss_clean('phone')));

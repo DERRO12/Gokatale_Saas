@@ -99,7 +99,7 @@ class SetupController extends Controller
             return redirect()->route('setup.import');
         }
         $menu = new MenuWriter($this->tenant()->company->id, $this->tenant()->user->id);
-        $retail = $this->tenant()->company->gk_business_type === 'retail';
+        $retail = $this->tenant()->isRetail();
         $added = DB::transaction(function () use ($menu, $rows, $setup, $retail) {
             $n = 0;
             $categories = [];

@@ -507,4 +507,9 @@ class Gk_migrator {
     public function m20261210_4_plan_features() {
         $this->addColumn('tbl_pricing_plans', 'gk_features', "TEXT NULL");
     }
+
+    /** Each outlet can be a different kind of business (a restaurant company can open a supermarket). NULL = the company's type. */
+    public function m20261210_5_outlet_business_type() {
+        $this->addColumn('tbl_outlets', 'gk_business_type', "VARCHAR(30) NULL");
+    }
 }

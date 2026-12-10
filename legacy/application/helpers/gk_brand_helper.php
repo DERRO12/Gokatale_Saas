@@ -33,7 +33,21 @@ if (!function_exists('gk_logo_url')) {
 if (!function_exists('gk_is_retail')) {
     /** True for retail shops and supermarkets: direct billing, stocked products, no kitchen. */
     function gk_is_retail() {
+        $CI =& get_instance();
+        $oid = (int) $CI->session->userdata('outlet_id');
+        if ($oid) {
+            $t = $CI->db->select('gk_business_type')->where('id', $oid)->get('tbl_outlets')->row('gk_business_type');
+            if ($t) return $t === 'retail';
+        }
+        return gk_is_retail_company();
+    }
+    /** The business type the company signed up with; outlets without their own type follow it. */
+    function gk_is_retail_company() {
         $c = getCompanyInfo();
         return $c && isset($c->gk_business_type) && $c->gk_business_type === 'retail';
+    }
+    function gk_outlet_business_type($outlet) {
+        if ($outlet && !empty($outlet->gk_business_type)) return $outlet->gk_business_type;
+        return gk_is_retail_company() ? 'retail' : 'restaurant';
     }
 }

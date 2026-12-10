@@ -32,6 +32,14 @@ class Tenant
         return $this->user->isAdmin() || in_array("$function-$module", $this->access, true);
     }
 
+    /** Shop or supermarket: the current outlet's type, else the type the company signed up with. */
+    public function isRetail(): bool
+    {
+        $t = $this->outletId ? \Illuminate\Support\Facades\DB::table('tbl_outlets')->where('id', $this->outletId)->value('gk_business_type') : null;
+
+        return ($t ?: $this->company->gk_business_type) === 'retail';
+    }
+
     public function outletIds(): array
     {
         return $this->user->outletIds();

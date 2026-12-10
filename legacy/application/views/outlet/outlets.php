@@ -85,6 +85,7 @@
                         ?>
                         <p class="outlet_code"><?php echo lang('outlet_code'); ?>
                             : <?php echo escape_output($value->outlet_code); ?></p>
+                        <p class="outlet_code"><b><?php echo gk_outlet_business_type($value) === 'retail' ? 'Shop or supermarket' : 'Restaurant'; ?></b></p>
                         <?php
                     }
                     ?>
