@@ -135,7 +135,8 @@ chown root:www-data .env; chmod 640 .env
 envs() { grep -E '^(DB_|GK_|APP_URL=)' "$APP/.env" | tr -d '"'; }
 run() { sudo -u www-data env $(envs | xargs) "php$PHPV" "$@"; }
 
-[ "$FIRST" = 1 ] && run artisan key:generate --force
+# A key is needed for sessions and cookies; make one if .env has none (also after an interrupted first run).
+grep -qE "^APP_KEY=.+" .env || run artisan key:generate --force
 run artisan package:discover >/dev/null
 
 # Base schema: load it when the restaurant tables are missing. A half-made database from an earlier failed
@@ -228,12 +229,17 @@ say "Local check"
 code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $HOST" http://127.0.0.1/up || true)
 echo "Health check on this server: HTTP $code (200 means the app is running)"
 
-if [ "$FIRST" = 1 ]; then
+# Ask for a super-admin whenever there is no real one yet (the seed's placeholder admin does not count).
+if [ "$(mysql -N "$DB" -e "SELECT COUNT(*) FROM tbl_users WHERE is_super_admin=1 AND del_status='Live' AND email_address<>'admin@gokatale.local'")" = 0 ]; then
   say "Create your super-admin login (the password is not shown while you type)"
   read -rp "Super-admin email: " SA_EMAIL
   read -rsp "Super-admin password (8+ characters): " SA_PASS; echo
   sudo -u www-data env $(envs | xargs) GK_SA_EMAIL="$SA_EMAIL" GK_SA_PASSWORD="$SA_PASS" "php$PHPV" legacy/index.php gk_cli superadmin - -
   unset SA_PASS
+fi
+# Once a real super-admin exists, switch off the seed's placeholder admin, whose password ships in the code.
+if [ "$(mysql -N "$DB" -e "SELECT COUNT(*) FROM tbl_users WHERE is_super_admin=1 AND del_status='Live' AND email_address<>'admin@gokatale.local'")" != 0 ]; then
+  mysql "$DB" -e "UPDATE tbl_users SET will_login='No', active_status='Inactive', del_status='Deleted' WHERE email_address='admin@gokatale.local' AND del_status='Live'"
 fi
 
 say "Done: https://$HOST  (updates later: sudo gokatale-update)"
