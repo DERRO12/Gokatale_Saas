@@ -25,6 +25,7 @@ return new class
         'setup',
         'overview',
         'support',
+        'upgrade',
         'manage',
         'welcome',
         'download',

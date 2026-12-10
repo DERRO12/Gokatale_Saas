@@ -18,10 +18,17 @@ class Tenant
         public readonly ?int $outletId,
         private readonly array $access,
         public readonly bool $supportSession = false,
+        /** @var list<int> modules the plan leaves out */
+        public readonly array $blocked = [],
+        public readonly bool $noApps = false,
     ) {}
 
     public function can(string $function, int|string $module): bool
     {
+        if (in_array((int) $module, $this->blocked, true)) {
+            return false;   // not in the restaurant's plan, for the owner too
+        }
+
         return $this->user->isAdmin() || in_array("$function-$module", $this->access, true);
     }
 

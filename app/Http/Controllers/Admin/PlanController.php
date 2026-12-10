@@ -19,7 +19,9 @@ class PlanController extends Controller
             $p->restaurants = Company::tenants()->where('plan_id', $p->id)->count();
         });
 
-        return view('admin.plans', compact('plans'));
+        require_once resource_path('gk/plan_features.php');
+
+        return view('admin.plans', ['plans' => $plans, 'features' => gk_plan_features()]);
     }
 
     public function save(Request $request): RedirectResponse
@@ -34,7 +36,12 @@ class PlanController extends Controller
             'number_of_maximum_invoices' => ['required', 'integer', 'min:0'],
             'trail_days' => ['required', 'integer', 'min:0', 'max:365'],
             'description' => ['nullable', 'string', 'max:255'],
+            'features' => ['nullable', 'array'],
+            'features.*' => ['string'],
         ]);
+        require_once resource_path('gk/plan_features.php');
+        $all = array_keys(gk_plan_features());
+        $picked = array_values(array_intersect($all, $d['features'] ?? []));
         $values = [
             'plan_name' => $d['plan_name'],
             'monthly_cost' => $d['monthly_cost'],
@@ -46,6 +53,8 @@ class PlanController extends Controller
             'free_trial_status' => $d['trail_days'] > 0 ? 'Yes' : 'No',
             'is_recommended' => $request->boolean('is_recommended') ? 'Yes' : 'No',
             'description' => (string) ($d['description'] ?? ''),
+            // Every feature ticked is stored as NULL, so features added later reach full plans by themselves.
+            'gk_features' => count($picked) === count($all) ? null : json_encode($picked),
             'price_interval' => 'monthly',
             'payment_type' => 1,
             'del_status' => $request->boolean('archive') ? 'Deleted' : 'Live',

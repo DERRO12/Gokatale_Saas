@@ -120,11 +120,18 @@ if (!function_exists('gk_sidenav_items')) {
         $h .= '<div class="gk-sn-today" hidden><span><i class="gk-sn-dot"></i>Today</span><b data-gk-pulse="today">…</b></div>';
         $h .= '<button type="button" class="gk-sn-search" data-gk-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span>Find a page…</span><kbd>Ctrl K</kbd></button>';
         $h .= '<nav>';
+        $blockedMods = array_map('intval', (array) ($c['blocked'] ?? array()));
+        $canInner = $can;
+        $can = function ($k) use ($canInner, $blockedMods) {
+            $p = strrpos((string) $k, '-');
+            if ($blockedMods && $p !== false && in_array((int) substr($k, $p + 1), $blockedMods, true)) return false;
+            return $canInner($k);
+        };
         foreach ((!empty($c['retail']) ? gk_sidenav_retail(gk_sidenav_items()) : gk_sidenav_items()) as $group => $items) {
             $rows = '';
             foreach ($items as [$label, $href, $key, $d, $match, $kids]) {
                 if (!$can($key)) continue;
-                $kids = array_values(array_filter($kids, fn ($k) => $can($k[2])));
+                $kids = array_values(array_filter($kids, fn ($k) => $can($k[2]) && !(!empty($c['no_apps']) && $k[1] === 'download')));
                 $on = in_array($seg, $match, true) || strtolower($href) === $path || (bool) array_filter($kids, fn ($k) => strtolower($k[1]) === $path);
                 $badge = $label === 'Help and support' && !empty($c['support_new']) ? '<em class="gk-sn-badge" title="New replies from support">' . (int) $c['support_new'] . '</em>' : ($label === 'POS' ? '<em class="gk-sn-badge" data-gk-pulse="open" hidden title="Open orders"></em>' : '');
                 $rows .= '<div class="gk-sn-item' . ($on ? ' open' : '') . '">';
@@ -159,7 +166,13 @@ if (!function_exists('gk_sidenav_items')) {
     {
         $e = fn ($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
         $url = $c['url'];
-        $can = fn ($k) => !empty($c['admin']) || ($c['can'])($k);
+        $blockedMods = array_map('intval', (array) ($c['blocked'] ?? array()));
+        $can = function ($k) use ($c, $blockedMods) {
+            if ($k === '') return true;
+            $p = strrpos($k, '-');
+            if ($blockedMods && $p !== false && in_array((int) substr($k, $p + 1), $blockedMods, true)) return false;
+            return !empty($c['admin']) || ($c['can'])($k);
+        };
         $user = (string) ($c['user'] ?? '');
         $ini = function_exists('mb_substr') ? mb_strtoupper(mb_substr($user, 0, 1)) : strtoupper(substr($user, 0, 1));
         $h = '<header class="gk-topbar" id="gk-topbar">';
@@ -175,7 +188,7 @@ if (!function_exists('gk_sidenav_items')) {
             ['update-298', 'download', 'Get the apps'],
             ['', 'support', 'Help and support'],
         ];
-        foreach ($links as [$k, $p, $l]) if ($can($k)) $h .= '<a href="' . $e($url($p)) . '">' . $e($l) . '</a>';
+        foreach ($links as [$k, $p, $l]) if ($can($k) && !($p === 'download' && !empty($c['no_apps']))) $h .= '<a href="' . $e($url($p)) . '">' . $e($l) . '</a>';
         if (!empty($c['languages']) && count($c['languages']) > 1) {
             $h .= '<div class="gk-tb-langs"><small>Language</small>';
             foreach ($c['languages'] as $l) $h .= '<a href="' . $e($url('Authentication/setlanguage/' . $l)) . '"' . ($l === ($c['language'] ?? '') ? ' class="on"' : '') . '>' . $e(ucfirst($l)) . '</a>';

@@ -78,3 +78,6 @@ Route::middleware('restaurant')->prefix('manage')->name('manage.')->controller(\
     Route::put('{list}/{id}', 'update')->whereNumber('id')->name('update');
     Route::delete('{list}/{id}', 'destroy')->whereNumber('id')->name('destroy');
 });
+
+// A feature the restaurant's plan does not include: what it is and which plans have it.
+Route::middleware('restaurant')->get('upgrade', [\App\Http\Controllers\Restaurant\UpgradeController::class, 'show'])->name('upgrade');

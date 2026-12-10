@@ -4,6 +4,10 @@ require_once FCPATH . '../resources/gk/sidenav.php';
 $gk_role = (string) $this->session->userdata('role');
 $gk_access = (array) $this->session->userdata('function_access');
 $gk_company = getCompanyInfo();
+require_once FCPATH . '../resources/gk/plan_features.php';
+$gk_blocked = (array) $this->session->userdata('gk_blocked_modules');
+$gk_no_apps = $gk_company && !empty($gk_company->plan_id) && (int) $gk_company->id !== 1
+    && !gk_plan_has($this->db->select('gk_features')->where('id', (int) $gk_company->plan_id)->get('tbl_pricing_plans')->row('gk_features'), 'apps');
 $gk_v = function ($f) { return @filemtime(FCPATH . '../public/assets/gokatale/' . $f); };
 ?>
 <link rel="stylesheet" href="<?php echo base_url('assets/gokatale/gk-sidenav.css'); ?>?v=<?php echo $gk_v('gk-sidenav.css'); ?>">
@@ -16,6 +20,8 @@ $gk_v = function ($f) { return @filemtime(FCPATH . '../public/assets/gokatale/' 
     'can' => function ($k) use ($gk_access) { return in_array($k, $gk_access, true); },
     'url' => function ($p) { return base_url($p); },
     'path' => $this->uri->uri_string(),
+    'blocked' => $gk_blocked,
+    'no_apps' => $gk_no_apps,
     'retail' => $gk_company && isset($gk_company->gk_business_type) && $gk_company->gk_business_type === 'retail',
     'support_new' => (int) $this->db->where('company_id', (int) $this->session->userdata('company_id'))->where('status', 'answered')->count_all_results('gk_support_tickets'),
     'welcome' => !(int) $this->db->select('gk_welcome_seen')->where('id', (int) $this->session->userdata('user_id'))->get('tbl_users')->row('gk_welcome_seen'),
@@ -29,6 +35,8 @@ $GLOBALS['gk_topbar_html'] = gk_topbar_render(array(
     'url' => function ($p) { return base_url($p); },
     'languages' => array_map('basename', glob(APPPATH . 'language/*', GLOB_ONLYDIR) ?: array()),
     'language' => (string) $this->session->userdata('language'),
+    'blocked' => $gk_blocked,
+    'no_apps' => $gk_no_apps,
 )); ?>
 <script src="<?php echo base_url('assets/gokatale/gk-sidenav.js'); ?>?v=<?php echo $gk_v('gk-sidenav.js'); ?>"></script>
 <script src="<?php echo base_url('assets/gokatale/gk-welcome.js'); ?>?v=<?php echo $gk_v('gk-welcome.js'); ?>" defer></script>

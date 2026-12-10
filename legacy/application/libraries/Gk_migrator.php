@@ -502,4 +502,9 @@ class Gk_migrator {
     public function m20261210_3_business_type() {
         $this->addColumn('tbl_companies', 'gk_business_type', "VARCHAR(30) NOT NULL DEFAULT 'restaurant'");
     }
+
+    /** Features each plan includes (JSON list of keys from resources/gk/plan_features.php); NULL = all. */
+    public function m20261210_4_plan_features() {
+        $this->addColumn('tbl_pricing_plans', 'gk_features', "TEXT NULL");
+    }
 }

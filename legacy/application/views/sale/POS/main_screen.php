@@ -682,7 +682,8 @@ foreach ($notifications as $single_notification){
 </head>
 
 <?php $gk_retail = isset($getCompanyInfo->gk_business_type) && $getCompanyInfo->gk_business_type === 'retail' && $is_self_order != 'Yes' && $is_online_order != 'Yes'; ?>
-<body class="<?php echo $gk_retail ? 'gk-retail' : ''; ?>">
+<?php $gk_bl = (array) $this->session->userdata('gk_blocked_modules'); ?>
+<body class="<?php echo $gk_retail ? 'gk-retail' : ''; ?><?php echo in_array(280, $gk_bl, true) ? ' gk-no-tables' : ''; ?><?php echo in_array(98, $gk_bl, true) ? ' gk-no-kitchen' : ''; ?><?php echo in_array(118, $gk_bl, true) ? ' gk-no-promo' : ''; ?>">
     <?php $this->view('sale/POS/hidden_input_html'); ?>
 
     <?php
@@ -4151,6 +4152,7 @@ foreach ($notifications as $single_notification){
             'url' => function ($p) { return base_url($p); },
             'path' => 'POSChecker/posAndWaiterMiddleman',
             'retail' => !empty($gk_retail),
+            'blocked' => (array) $this->session->userdata('gk_blocked_modules'),
             'support_new' => (int) $this->db->where('company_id', (int) $this->session->userdata('company_id'))->where('status', 'answered')->count_all_results('gk_support_tickets'),
             'welcome' => false,
         )); ?>

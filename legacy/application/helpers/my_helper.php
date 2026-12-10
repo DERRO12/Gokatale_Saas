@@ -4878,6 +4878,10 @@
             if($is_online_order=="Yes" || $is_self_order=="Yes"){
                 return false;
             }
+            // Gokatale: modules the restaurant's plan leaves out are closed to everyone, the owner too.
+            if (in_array((int) $controller, (array) $CI->session->userdata('gk_blocked_modules'), true)) {
+                return false;
+            }
             if($role=="Admin"){
                 return true;
             }else{

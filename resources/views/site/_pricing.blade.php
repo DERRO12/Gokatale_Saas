@@ -23,6 +23,14 @@
           <li>{{ (int) $p->number_of_maximum_outlets }} {{ Str::plural('outlet', (int) $p->number_of_maximum_outlets) }}</li>
           <li>Up to {{ (int) $p->number_of_maximum_users }} staff accounts</li>
           <li>{{ (int) $p->number_of_maximum_invoices ? number_format($p->number_of_maximum_invoices) . ' sales a month' : 'Unlimited sales' }}</li>
+          @php(require_once resource_path('gk/plan_features.php'))
+          @php($gkOn = gk_plan_feature_keys($p->gk_features))
+          @if (count($gkOn) === count(gk_plan_features()))
+          <li><b>Every feature</b>: kitchen screens, stock, purchases, profit reports, online orders, apps and more</li>
+          @else
+          <li>POS, sales, menu, customers and daily reports</li>
+          @foreach ($gkOn as $k)<li>{{ gk_plan_features()[$k][0] }}</li>@endforeach
+          @endif
           @foreach (array_filter(array_map('trim', explode(',', (string) $p->description))) as $line)
           <li>{{ ucfirst($line) }}</li>
           @endforeach

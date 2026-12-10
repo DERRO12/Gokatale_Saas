@@ -60,9 +60,29 @@ class Gk_tenant_guard {
                 ->where("(ra.del_status='Live' OR ra.del_status IS NULL)", null, false)
                 ->get()->result();
         }
+        // Features the restaurant's plan leaves out are taken out of everyone's rights, the owner's too.
+        require_once FCPATH . '../resources/gk/plan_features.php';
+        $blocked = array();
+        if ($company && (int) $company->id !== 1 && !empty($company->plan_id)) {
+            $plan = $CI->db->select('gk_features')->where('id', (int) $company->plan_id)->get('tbl_pricing_plans')->row();
+            $blocked = gk_plan_blocked_modules($plan ? $plan->gk_features : null);
+        }
         $access = array();
         foreach ($rows as $r) {
-            $access[] = $r->function_name . '-' . $r->parent_id;
+            if (!in_array((int) $r->parent_id, $blocked, true)) $access[] = $r->function_name . '-' . $r->parent_id;
+        }
+        $CI->session->set_userdata('gk_blocked_modules', $blocked);
+        // A page of a left-out feature, opened by its address: explain instead of showing it.
+        $module = $blocked ? gk_plan_path_module($CI->uri->uri_string()) : 0;
+        if ($module && in_array($module, $blocked, true)) {
+            $feature = gk_plan_feature_of_module($module);
+            if ($CI->input->is_ajax_request()) {
+                http_response_code(403);
+                header('Content-Type: application/json');
+                echo json_encode(array('status' => false, 'message' => 'This feature is not in your plan.'));
+                exit;
+            }
+            redirect('upgrade?feature=' . urlencode((string) $feature));
         }
         $CI->session->set_userdata(array(
             'function_access' => $access,

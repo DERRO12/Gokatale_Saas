@@ -127,6 +127,10 @@ class Api_v1 extends Cl_Controller {
         if (!$sub['can_use']) {
             return $this->fail('Your subscription has ended. Please renew to continue.', 402, array('subscription' => $sub));
         }
+        require_once FCPATH . '../resources/gk/plan_features.php';
+        if (!empty($company->plan_id) && !gk_plan_has($this->db->select('gk_features')->where('id', (int) $company->plan_id)->get('tbl_pricing_plans')->row('gk_features'), 'apps')) {
+            return $this->fail('The Windows and phone apps are not in your plan. Upgrade your plan to use them.', 403);
+        }
         $outlets = gk_user_outlet_ids($user);
         $outlet_id = (int) $this->in('outlet_id', 0);
         if (!in_array($outlet_id, $outlets, true)) $outlet_id = $user->outlet_id && in_array((int) $user->outlet_id, $outlets, true) ? (int) $user->outlet_id : ($outlets ? $outlets[0] : 0);

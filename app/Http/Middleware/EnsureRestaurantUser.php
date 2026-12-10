@@ -42,8 +42,20 @@ class EnsureRestaurantUser
             ->where(fn ($q) => $q->where('ra.del_status', 'Live')->orWhereNull('ra.del_status'))
             ->get(['a.function_name', 'a.parent_id'])->map(fn ($r) => $r->function_name.'-'.$r->parent_id)->all();
 
+        require_once resource_path('gk/plan_features.php');
+        $features = $company->isPlatform() || ! $company->plan_id ? null
+            : DB::table('tbl_pricing_plans')->where('id', $company->plan_id)->value('gk_features');
+        $blocked = $company->isPlatform() ? [] : gk_plan_blocked_modules($features);
+        $module = $blocked ? gk_plan_path_module($request->path()) : 0;
+        if ($module && in_array($module, $blocked, true)) {
+            return $request->expectsJson()
+                ? response()->json(['message' => 'This feature is not in your plan.'], 403)
+                : redirect('upgrade?feature='.urlencode((string) gk_plan_feature_of_module($module)));
+        }
+
         Auth::setUser($user);
-        app()->instance(Tenant::class, new Tenant($company, $user, isset($s['outlet_id']) ? (int) $s['outlet_id'] : null, $access, $support));
+        app()->instance(Tenant::class, new Tenant($company, $user, isset($s['outlet_id']) ? (int) $s['outlet_id'] : null, $access, $support,
+            $blocked, ! $company->isPlatform() && ! gk_plan_has($features, 'apps')));
 
         return $next($request);
     }

@@ -7,9 +7,9 @@
       <h2 style="margin:0 0 4px;font-size:20px">Ask for help</h2>
       <p class="gk-help" style="margin:0 0 16px">Tell us what happened and what you expected. Our team replies on this page, and you can add a screenshot.</p>
       <form method="post" action="{{ route('support.store') }}" enctype="multipart/form-data">@csrf
-        <div class="gk-field"><label>Subject</label><input type="text" name="subject" maxlength="190" required value="{{ old('subject') }}" placeholder="For example: receipt printer is not printing"></div>
+        <div class="gk-field"><label>Subject</label><input type="text" name="subject" maxlength="190" required value="{{ old('subject', request('subject')) }}" placeholder="For example: receipt printer is not printing"></div>
         <div class="gk-sup-two">
-          <div class="gk-field"><label>Topic</label><select name="category">@foreach ($categories as $k => $l)<option value="{{ $k }}" @selected(old('category') === $k)>{{ $l }}</option>@endforeach</select></div>
+          <div class="gk-field"><label>Topic</label><select name="category">@foreach ($categories as $k => $l)<option value="{{ $k }}" @selected(old('category', request('category')) === $k)>{{ $l }}</option>@endforeach</select></div>
           <div class="gk-field"><label>How urgent?</label><select name="priority">
             <option value="low" @selected(old('priority') === 'low')>Low: when you can</option>
             <option value="normal" @selected(old('priority', 'normal') === 'normal')>Normal</option>
