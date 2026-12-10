@@ -138,6 +138,7 @@ run() { sudo -u www-data env $(envs | xargs) "php$PHPV" "$@"; }
 # A key is needed for sessions and cookies; make one if .env has none (also after an interrupted first run).
 if ! grep -qE "^APP_KEY=.+" .env; then
   "php$PHPV" artisan key:generate --force   # as root: only root may write .env
+  chown -R www-data:www-data storage bootstrap/cache
   chown root:www-data .env; chmod 640 .env
 fi
 run artisan package:discover >/dev/null
