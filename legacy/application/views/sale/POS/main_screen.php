@@ -4127,7 +4127,35 @@ foreach ($notifications as $single_notification){
     </div>
 
     <!-- Pos Screen Sidebar  -->
-    <aside id="pos__sidebar">
+<?php
+    // Gokatale: the POS menu button opens the same sidebar as every back-office page (shop or
+    // restaurant version by business type). Self-order and online-order screens keep the old one.
+    $gk_pos_nav = $is_self_order != 'Yes' && $is_online_order != 'Yes';
+    if ($gk_pos_nav) {
+        require_once FCPATH . '../resources/gk/sidenav.php';
+        $gk_role = (string) $this->session->userdata('role');
+        $gk_access = (array) $this->session->userdata('function_access');
+        $gk_v = function ($f) { return @filemtime(FCPATH . '../public/assets/gokatale/' . $f); };
+    }
+    ?>
+    <aside id="pos__sidebar" class="<?php echo $gk_pos_nav ? 'gk-pos-nav' : ''; ?>">
+        <?php if ($gk_pos_nav): ?>
+        <link rel="stylesheet" href="<?php echo base_url('assets/gokatale/gk-sidenav.css'); ?>?v=<?php echo $gk_v('gk-sidenav.css'); ?>">
+        <?php echo gk_sidenav_render(array(
+            'name' => !empty($getCompanyInfo->business_name) ? $getCompanyInfo->business_name : '',
+            'outlet' => $this->session->userdata('outlet_name'),
+            'user' => $this->session->userdata('full_name'),
+            'role' => $gk_role == 'Admin' ? 'Owner' : ($this->session->userdata('designation') ?: $gk_role),
+            'admin' => $gk_role == 'Admin',
+            'can' => function ($k) use ($gk_access) { return in_array($k, $gk_access, true); },
+            'url' => function ($p) { return base_url($p); },
+            'path' => 'POSChecker/posAndWaiterMiddleman',
+            'retail' => !empty($gk_retail),
+            'support_new' => (int) $this->db->where('company_id', (int) $this->session->userdata('company_id'))->where('status', 'answered')->count_all_results('gk_support_tickets'),
+            'welcome' => false,
+        )); ?>
+        <script src="<?php echo base_url('assets/gokatale/gk-sidenav.js'); ?>?v=<?php echo $gk_v('gk-sidenav.js'); ?>"></script>
+        <?php endif; ?>
         <div class="brand__logo">
             <img src="<?php echo escape_output($system_logo); ?>">
         </div>

@@ -132,3 +132,10 @@ body.gk-retail .place_order_operation[data-type="1"] { background: #0f7a4d !impo
 body.gk-retail li:has(> .veg_bev_item), body.gk-retail li:has(> #combo_item),
 body.gk-retail li:has(> .reservation_list), body.gk-retail li:has(> #notification_button),
 body.gk-retail li:has(> #pull_others_device_orders) { display: none !important; }
+
+/* The POS menu button opens the shared back-office sidebar instead of the old POS menu. */
+aside#pos__sidebar.gk-pos-nav { width: 248px; padding: 0; background: #053d2e; z-index: 10050; }
+aside#pos__sidebar.gk-pos-nav > .brand__logo, aside#pos__sidebar.gk-pos-nav > .pos__menu__list,
+aside#pos__sidebar.gk-pos-nav .gk-sn-tour, aside#pos__sidebar.gk-pos-nav .gk-sn-collapse { display: none !important; }
+aside#pos__sidebar.gk-pos-nav .gk-sidenav { position: static !important; transform: none !important; width: 248px !important; height: 100% !important; box-shadow: none; }
+html.gk-sn-mini aside#pos__sidebar.gk-pos-nav .gk-sidenav { width: 248px !important; }
