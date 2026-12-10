@@ -36,8 +36,10 @@ command -v "php$PHPV" >/dev/null || { echo "php$PHPV not found"; exit 1; }
 command -v nginx >/dev/null || { echo "nginx not found"; exit 1; }
 command -v git >/dev/null || { echo "git not found. Install it:  sudo apt-get install -y git"; exit 1; }
 missing=""
+# Read the module list once: grep -q on a pipe can stop php early, and with pipefail that looked like a missing module.
+mods="$("php$PHPV" -m 2>/dev/null | tr "[:upper:]" "[:lower:]")"
 for m in mysqli pdo_mysql mbstring xml curl gd zip bcmath intl fileinfo tokenizer ctype openssl; do
-  "php$PHPV" -m | grep -qi "^$m$" || missing="$missing $m"
+  grep -qx "$m" <<< "$mods" || missing="$missing $m"
 done
 if [ -n "$missing" ]; then
   echo "PHP is missing:$missing"
