@@ -67,6 +67,9 @@ class Gk_tenant_guard {
             $plan = $CI->db->select('gk_features')->where('id', (int) $company->plan_id)->get('tbl_pricing_plans')->row();
             $blocked = gk_plan_blocked_modules($plan ? $plan->gk_features : null);
         }
+        // Platform-only tools: the software updater, licence uninstall and plugin installer change
+        // the whole server, so restaurants never get them, whatever their plan.
+        if ($company && (int) $company->id !== 1) $blocked = array_values(array_unique(array_merge($blocked, array(60, 62, 316))));
         $access = array();
         foreach ($rows as $r) {
             if (!in_array((int) $r->parent_id, $blocked, true)) $access[] = $r->function_name . '-' . $r->parent_id;
