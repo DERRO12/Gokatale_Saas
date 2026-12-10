@@ -27,7 +27,10 @@ $gk_v = function ($f) { return @filemtime(FCPATH . '../public/assets/gokatale/' 
     'welcome' => !(int) $this->db->select('gk_welcome_seen')->where('id', (int) $this->session->userdata('user_id'))->get('tbl_users')->row('gk_welcome_seen'),
 )); ?>
 <?php
+$gk_chip = $gk_company ? gk_plan_chip($gk_company->plan_id ? $this->db->select('plan_name')->where('id', (int) $gk_company->plan_id)->get('tbl_pricing_plans')->row('plan_name') : null, gk_subscription_state($gk_company)) : array('', false);
 $GLOBALS['gk_topbar_html'] = gk_topbar_render(array(
+    'plan_chip' => $gk_chip[0],
+    'plan_warn' => $gk_chip[1],
     'user' => $this->session->userdata('full_name'),
     'role' => $gk_role == 'Admin' ? 'Owner' : ($this->session->userdata('designation') ?: $gk_role),
     'admin' => $gk_role == 'Admin',

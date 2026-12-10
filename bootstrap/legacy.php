@@ -26,6 +26,7 @@ return new class
         'overview',
         'support',
         'upgrade',
+        'plan',
         'manage',
         'welcome',
         'download',

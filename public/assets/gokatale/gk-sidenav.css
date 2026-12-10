@@ -99,3 +99,6 @@ body.gk-has-sidenav .main-header{display:none!important}
 body.gk-has-sidenav .content-wrapper{padding-top:0!important}
 body.gk-has-sidenav .gk-topbar{margin-left:var(--gk-sn-w);transition:margin-left .18s ease}
 @media (max-width:860px){body.gk-has-sidenav .gk-topbar{margin-left:0}}
+.gk-tb-plan{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;background:#e8f7ef;color:#0b5d3a!important;font-weight:600;font-size:13px;text-decoration:none!important;white-space:nowrap}
+.gk-tb-plan.warn{background:#fef3c7;color:#92400e!important}
+@media (max-width:860px){.gk-tb-plan{display:none}}

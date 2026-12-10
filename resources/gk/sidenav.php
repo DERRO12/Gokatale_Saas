@@ -60,7 +60,7 @@ if (!function_exists('gk_sidenav_items')) {
                     ['Online orders on or off', 'setting/onlineOrderEnableDisable', 'all_setting-358'], ['Who receives online orders', 'setting/orderReceivingUserOnlineOrder', 'all_setting-358'], ['Self ordering on or off', 'setting/selfOrderEnableDisable', 'all_setting-358'], ['Who receives self orders', 'setting/orderReceivingUserSelfOrder', 'all_setting-358'], ['Table QR codes', 'setting/tableQrcodeGenerator', 'all_setting-358'], ['Items sold online', 'Frontend/availableOnlineFoods', 'all_setting-358'], ['Website look', 'Frontend/websiteWhiteLabel', 'all_setting-358'], ['Website banner', 'Frontend/bannerSection', 'all_setting-358'], ['Website photos', 'Frontend/photos', 'all_setting-358'], ['About us', 'Frontend/aboutUsContent', 'all_setting-358'], ['Map location', 'Frontend/googleMap', 'all_setting-358'], ['Social media links', 'Frontend/socialMedia', 'all_setting-358'], ['Online payments', 'Frontend/paymentSetting', 'all_setting-358'], ['Website messages', 'Frontend/contactList', 'all_setting-358'], ['SMS', 'Short_message_service/smsService', 'view-321'], ['Email', 'Frontend/emailSetting', 'all_setting-358'], ['WhatsApp', 'Frontend/whatsappSetting', 'all_setting-358'],
                 ]],
                 ['My account', 'Authentication/changeProfile', 'update-298', 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z', ['authentication'], [
-                    ['My profile', 'Authentication/changeProfile', 'update-298'], ['Change password', 'Authentication/changePassword', 'update-300'], ['Change PIN', 'Authentication/changePin', 'update-330'], ['Security question', 'Authentication/securityQuestion', 'update-302'], ['Get the apps (Windows, Android)', 'download', 'update-298'],
+                    ['My profile', 'Authentication/changeProfile', 'update-298'], ['My plan and billing', 'plan', 'owner'], ['Change password', 'Authentication/changePassword', 'update-300'], ['Change PIN', 'Authentication/changePin', 'update-330'], ['Security question', 'Authentication/securityQuestion', 'update-302'], ['Get the apps (Windows, Android)', 'download', 'update-298'],
                 ]],
                 ['Help and support', 'support', '', 'M12 22a10 10 0 100-20 10 10 0 000 20zM9.1 9a3 3 0 015.8 1c0 2-3 3-3 3M12 17h.01', ['support'], []],
             ],
@@ -162,6 +162,20 @@ if (!function_exists('gk_sidenav_items')) {
      * Open POS, and the account menu (profile, password, check in, language, log out).
      * Same $c as gk_sidenav_render, plus 'title', 'languages' (list) and 'language'.
      */
+    /** Short plan text for the owner's top bar, e.g. "Starter · trial, 9 days left"; warn when it needs paying. */
+    function gk_plan_chip(?string $planName, array $state): array
+    {
+        $s = $state['status'] ?? '';
+        $d = $state['days_left'] ?? null;
+        if ($s === 'platform' || $s === '') return array('', false);
+        $name = $planName ?: 'Plan';
+        if ($s === 'trial') return array($name . ' · trial, ' . (int) $d . ' ' . ((int) $d === 1 ? 'day' : 'days') . ' left', $d !== null && $d <= 3);
+        if ($s === 'grace') return array($name . ' · payment overdue', true);
+        if ($s === 'active' && $d !== null && $d <= 7) return array($name . ' · renew in ' . (int) $d . ' ' . ((int) $d === 1 ? 'day' : 'days'), true);
+
+        return array($name, false);
+    }
+
     function gk_topbar_render(array $c): string
     {
         $e = fn ($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
@@ -178,10 +192,13 @@ if (!function_exists('gk_sidenav_items')) {
         $h = '<header class="gk-topbar" id="gk-topbar">';
         $h .= '<button class="gk-tb-burger" type="button" aria-label="Menu" data-gk-burger>&#9776;</button>';
         $h .= '<div class="gk-tb-title" id="gk-tb-title">' . $e($c['title'] ?? '') . '</div><div class="gk-tb-right">';
+        if (!empty($c['admin']) && !empty($c['plan_chip'])) $h .= '<a href="' . $e($url('plan')) . '" class="gk-tb-plan' . (!empty($c['plan_warn']) ? ' warn' : '') . '" title="My plan and billing">' . $e($c['plan_chip']) . '</a>';
         if ($can('pos_1-73')) $h .= '<a href="' . $e($url('POSChecker/posAndWaiterMiddleman')) . '" class="gk-tb-pos">Open POS</a>';
+
         $h .= '<div class="gk-tb-acct"><button type="button" class="gk-tb-me" aria-haspopup="true" aria-expanded="false"><span class="gk-tb-avatar">' . $e($ini ?: '?') . '</span><span class="gk-tb-names"><b>' . $e($user) . '</b><small>' . $e($c['role'] ?? '') . '</small></span></button><div class="gk-tb-menu" hidden>';
         $links = [
             ['update-298', 'Authentication/changeProfile', 'My profile'],
+            ['owner', 'plan', 'My plan and billing'],
             ['update-300', 'Authentication/changePassword', 'Change password'],
             ['view-310', 'authentication/checkInOut', 'Check in / check out'],
             ['pos_21-73', 'Register/registerDetails', 'Register details'],

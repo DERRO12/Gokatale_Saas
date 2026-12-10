@@ -81,3 +81,9 @@ Route::middleware('restaurant')->prefix('manage')->name('manage.')->controller(\
 
 // A feature the restaurant's plan does not include: what it is and which plans have it.
 Route::middleware('restaurant')->get('upgrade', [\App\Http\Controllers\Restaurant\UpgradeController::class, 'show'])->name('upgrade');
+
+// The owner's plan: status, usage, modules, other plans, how to pay, payments.
+Route::middleware('restaurant')->controller(\App\Http\Controllers\Restaurant\MyPlanController::class)->group(function () {
+    Route::get('plan', 'show')->name('plan.show');
+    Route::post('plan/request', 'request')->middleware('throttle:10,1')->name('plan.request');
+});

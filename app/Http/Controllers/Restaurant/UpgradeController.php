@@ -11,8 +11,11 @@ use Illuminate\View\View;
 /** Shown when a restaurant opens a feature its plan leaves out. */
 class UpgradeController extends Controller
 {
-    public function show(Request $request, Tenant $tenant): View
+    public function show(Request $request, Tenant $tenant): View|\Illuminate\Http\RedirectResponse
     {
+        if ($tenant->user->isAdmin()) {
+            return redirect()->route('plan.show', ['feature' => $request->query('feature', '')]);   // owners pick a plan there
+        }
         require_once resource_path('gk/plan_features.php');
         $features = gk_plan_features();
         $key = (string) $request->query('feature', '');

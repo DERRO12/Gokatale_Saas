@@ -40,6 +40,8 @@
   ]) !!}
   <div class="gk-shell-main">
     {!! gk_topbar_render([
+        'plan_chip' => ($gkChip = gk_plan_chip(optional(\App\Models\Plan::find($tenant->company->plan_id))->plan_name, app(\App\Services\SubscriptionService::class)->state($tenant->company)))[0],
+        'plan_warn' => $gkChip[1],
         'title' => $title ?? '',
         'user' => $tenant->user->full_name,
         'role' => $tenant->user->isAdmin() ? 'Owner' : ($tenant->user->designation ?: $tenant->user->role),
