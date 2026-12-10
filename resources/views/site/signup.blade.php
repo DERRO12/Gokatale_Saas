@@ -1,4 +1,4 @@
-@extends('layouts.site', ['title' => 'Start your free trial | ' . $platform['name'], 'bare' => true])
+@extends('layouts.site', ['title' => 'Start your free trial | ' . $platform['name'], 'description' => 'Create your restaurant account in 2 minutes. Free trial, no card needed. Menu, tables and till set up for your kind of business.', 'bare' => true])
 
 @section('content')
 <div class="gk-auth">

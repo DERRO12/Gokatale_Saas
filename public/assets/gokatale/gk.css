@@ -279,3 +279,16 @@ body.gk { font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif
 .gk-row-off td { background: #fbf7f6; } .gk-row-off td b { color: var(--gk-muted); }
 .gk-acct { border-radius: 10px; padding: 10px 12px; font-size: 13px; margin: 0 0 12px; }
 .gk-acct.on { background: var(--gk-brand-soft); color: var(--gk-brand-dark); } .gk-acct.off { background: #fbe4df; color: #7c2d12; }
+
+/* Footer links (SEO: every public page is one click from every other) */
+.gk-footer .gk-foot-links{display:grid;grid-template-columns:2fr 1fr;gap:28px;padding-bottom:22px;margin-bottom:22px;border-bottom:1px solid var(--gk-line)}
+.gk-foot-links nav{display:flex;flex-wrap:wrap;gap:8px 18px;align-content:flex-start}
+.gk-foot-links b{flex-basis:100%;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--gk-ink)}
+.gk-foot-links a{font-size:14px;color:var(--gk-ink-2)}
+@media (max-width:760px){.gk-footer .gk-foot-links{grid-template-columns:1fr}}
+/* Business landing pages */
+.gk-crumbs{font-size:13px;color:var(--gk-ink-2);margin-bottom:14px}.gk-crumbs a{color:var(--gk-ink-2)}
+.gk-other-types{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.gk-other-types a{padding:8px 14px;border:1px solid var(--gk-line);border-radius:999px;background:#fff;color:var(--gk-ink);font-size:14px;text-decoration:none}
+.gk-other-types a:hover{border-color:var(--gk-brand);color:var(--gk-brand)}
+.gk-hero .gk-crumbs,.gk-hero .gk-crumbs a{color:rgba(255,255,255,.72)}

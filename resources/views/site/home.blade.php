@@ -95,76 +95,17 @@
   </div>
 </section>
 
-<section class="gk-section" id="pricing">
-  <div class="gk-wrap">
-    <div class="gk-section-head">
-      <h2>Simple monthly pricing</h2>
-      <p>Every plan starts with a free trial. Pay monthly or yearly by mobile money or card.</p>
-    </div>
-    <div style="text-align:center">
-      <div class="gk-toggle" role="tablist">
-        <button type="button" class="on" data-int="monthly">Monthly</button>
-        <button type="button" data-int="yearly">Yearly (save more)</button>
-      </div>
-    </div>
-    <div class="gk-pricing">
-      @foreach ($plans as $p)
-      <div class="gk-plan {{ $p->is_recommended === 'Yes' ? 'featured' : '' }}">
-        @if ($p->is_recommended === 'Yes')<span class="tag">Most popular</span>@endif
-        <h3>{{ $p->plan_name }}</h3>
-        <div class="gk-price" data-monthly="{{ number_format((float) $p->monthly_cost) }}" data-yearly="{{ number_format((float) ($p->price_for_month2 ?: $p->monthly_cost)) }}">
-          {{ $platform['currency'] }} <span>{{ number_format((float) $p->monthly_cost) }}</span><small> / month</small>
-        </div>
-        <div class="gk-help">{{ (int) $p->trail_days }}-day free trial</div>
-        <ul>
-          <li>{{ (int) $p->number_of_maximum_outlets }} {{ Str::plural('outlet', (int) $p->number_of_maximum_outlets) }}</li>
-          <li>Up to {{ (int) $p->number_of_maximum_users }} staff accounts</li>
-          <li>{{ (int) $p->number_of_maximum_invoices ? number_format($p->number_of_maximum_invoices) . ' sales a month' : 'Unlimited sales' }}</li>
-          @foreach (array_filter(array_map('trim', explode(',', (string) $p->description))) as $line)
-          <li>{{ ucfirst($line) }}</li>
-          @endforeach
-        </ul>
-        <a class="gk-btn {{ $p->is_recommended === 'Yes' ? 'gk-btn-primary' : 'gk-btn-ghost' }} gk-btn-block" href="{{ route('signup', ['plan' => $p->id]) }}">Start free trial</a>
-      </div>
-      @endforeach
-    </div>
-  </div>
-</section>
+@include('site._pricing')
 
 <section class="gk-section alt" id="faq">
   <div class="gk-wrap">
     <div class="gk-section-head"><h2>Questions restaurants ask us</h2></div>
     <div class="gk-faq">
-      <details><summary>Do I need special hardware?</summary><p>No. Gokatale runs on any Windows PC, laptop, tablet or phone with a browser. It works with standard 58mm and 80mm thermal receipt printers and cash drawers.</p></details>
-      <details><summary>What happens when the internet goes off?</summary><p>The Windows till app keeps taking orders and printing receipts offline. It sends the sales to the cloud as soon as you are back online.</p></details>
-      <details><summary>How do I pay for my subscription?</summary><p>By mobile money or card, monthly or yearly. You get a reminder before your plan renews, and a few days of grace if a payment is late.</p></details>
-      <details><summary>Can I move my menu from another system?</summary><p>Yes. Import your menu items and ingredients from Excel, or send them to us and our team will help you set up.</p></details>
-      <details><summary>How do I get help?</summary><p>Open a support ticket from inside the system or chat with us on WhatsApp. We reply during business hours, and faster on Enterprise.</p></details>
+      @foreach (config('gokatale_seo.home_faq') as [$q, $a])<details><summary>{{ $q }}</summary><p>{{ $a }}</p></details>
+      @endforeach
     </div>
   </div>
 </section>
 
-<section class="gk-section">
-  <div class="gk-wrap">
-    <div class="gk-cta-band">
-      <div><h2>Ready for a calmer service?</h2><p>Create your restaurant account and take your first order today.</p></div>
-      <div style="display:flex;gap:12px;flex-wrap:wrap">
-        <a class="gk-btn gk-btn-accent" href="{{ route('signup') }}">Start free trial</a>
-        @if ($platform['whatsapp'])<a class="gk-btn gk-btn-ghost" style="color:#fff!important;border-color:#43524c" href="https://wa.me/{{ $platform['whatsapp'] }}" target="_blank" rel="noopener">Talk to us on WhatsApp</a>@endif
-      </div>
-    </div>
-  </div>
-</section>
-
-@push('scripts')
-<script>
-document.querySelectorAll('.gk-toggle button').forEach(function (b) {
-  b.addEventListener('click', function () {
-    document.querySelectorAll('.gk-toggle button').forEach(function (x) { x.classList.toggle('on', x === b); });
-    var k = b.getAttribute('data-int');
-    document.querySelectorAll('.gk-price').forEach(function (p) { p.querySelector('span').textContent = p.getAttribute('data-' + k); });
-  });
-});
-</script>
-@endpush
+@include('site._cta')
 @endsection

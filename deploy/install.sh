@@ -187,6 +187,13 @@ server {
     access_log /var/log/nginx/gokatale.access.log;
     error_log  /var/log/nginx/gokatale.error.log warn;
 
+    # Speed (a search ranking factor): compress text, keep one address (no www).
+    if (\$host = www.$HOST) { return 301 https://$HOST\$request_uri; }
+    gzip on; gzip_vary on; gzip_comp_level 5; gzip_min_length 512;
+    gzip_types text/css application/javascript text/javascript application/json application/xml text/xml image/svg+xml text/plain application/manifest+json;
+    location = /favicon.ico { expires 30d; access_log off; try_files \$uri =404; }
+    location = /site.webmanifest { expires 7d; default_type application/manifest+json; try_files \$uri =404; }
+
     location ~ /\.(?!well-known) { deny all; }
     location ~* \.(sql|gz|log|env)$ { deny all; }
 

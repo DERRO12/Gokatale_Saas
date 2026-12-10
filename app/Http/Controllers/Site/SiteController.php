@@ -20,7 +20,13 @@ class SiteController extends Controller
 {
     public function home(): View
     {
-        return view('site.home', ['plans' => $this->plans()]);
+        $plans = $this->plans();
+        $name = PlatformSetting::read('platform_name');
+
+        return view('site.home', ['plans' => $plans, 'schema' => [
+            SeoController::softwareSchema($plans, $name, PlatformSetting::read('currency'), 'Restaurant POS software for Uganda: orders, kitchen, stock, mobile money and reports.'),
+            SeoController::faqSchema(config('gokatale_seo.home_faq')),
+        ]]);
     }
 
     /** Download page for the Windows till and the Android app; buttons show once a release is uploaded in Super admin, App versions. */

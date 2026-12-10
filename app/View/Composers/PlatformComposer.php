@@ -17,6 +17,12 @@ class PlatformComposer
             'support_phone' => PlatformSetting::read('support_phone'),
             'whatsapp' => preg_replace('/\D/', '', (string) PlatformSetting::read('support_whatsapp')),
             'login_url' => url('Authentication/index'),   // restaurant login is still in legacy/
+            'seo_title' => PlatformSetting::read('seo_title'),
+            'seo_description' => PlatformSetting::read('seo_description'),
+            'google_verify' => PlatformSetting::read('google_site_verification'),
+            'bing_verify' => PlatformSetting::read('bing_site_verification'),
+            'address' => PlatformSetting::read('business_address') ?: config('gokatale_seo.city').', '.config('gokatale_seo.country'),
+            'social' => array_values(array_filter(array_map(fn ($k) => PlatformSetting::read('social_'.$k), ['facebook', 'instagram', 'x', 'tiktok', 'youtube', 'linkedin']))),
         ]);
     }
 }

@@ -1,18 +1,62 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="en">
 <head>
+@php
+  // Search and share details. Pages pass title, description, noindex, schema (extra JSON-LD) and crumbs.
+  $siteName = $platform['name'];
+  $metaTitle = $title ?? ($platform['seo_title'] ?: 'Restaurant POS Software in Uganda | ' . $siteName);
+  $metaDesc = $description ?? ($platform['seo_description'] ?: $siteName . ' is restaurant POS software for Uganda: orders by table, kitchen tickets, stock, mobile money and daily profit reports, for restaurants, bars, cafés and hotels. Works offline. Free trial.');
+  $canonical = url()->current();
+  $ogImage = asset('assets/gokatale/og-image.png');
+  $ld = [
+    ['@context' => 'https://schema.org', '@type' => 'Organization', '@id' => url('/') . '#org', 'name' => $siteName, 'url' => url('/'),
+     'logo' => asset('assets/gokatale/icon-512.png'), 'sameAs' => $platform['social'],
+     'address' => ['@type' => 'PostalAddress', 'addressLocality' => $platform['address'], 'addressCountry' => 'UG']]
+     + array_filter(['email' => $platform['support_email'], 'telephone' => $platform['support_phone']]),
+    ['@context' => 'https://schema.org', '@type' => 'WebSite', '@id' => url('/') . '#site', 'name' => $siteName, 'url' => url('/'), 'publisher' => ['@id' => url('/') . '#org'], 'inLanguage' => 'en'],
+  ];
+  if (! empty($crumbs)) {
+    $items = [['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => url('/')]];
+    foreach ($crumbs as $n => [$label, $href]) { $items[] = ['@type' => 'ListItem', 'position' => $n + 2, 'name' => $label, 'item' => $href]; }
+    $ld[] = ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $items];
+  }
+  foreach ($schema ?? [] as $s) { $ld[] = $s; }
+@endphp
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ $title ?? $platform['name'] . ' | Restaurant POS and management' }}</title>
-<meta name="description" content="{{ $platform['name'] }} runs your restaurant: point of sale, kitchen display, tables, inventory, reports and an offline Windows till. Mobile money ready. Start a free trial.">
+<title>{{ $metaTitle }}</title>
+<meta name="description" content="{{ $metaDesc }}">
+<meta name="robots" content="{{ ($noindex ?? false) ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1' }}">
+<link rel="canonical" href="{{ $canonical }}">
 <meta name="theme-color" content="#065f46">
+<meta name="application-name" content="{{ $siteName }}">
+<meta name="geo.region" content="UG">
+<meta name="geo.placename" content="{{ $platform['address'] }}">
+@if ($platform['google_verify'])<meta name="google-site-verification" content="{{ $platform['google_verify'] }}">@endif
+@if ($platform['bing_verify'])<meta name="msvalidate.01" content="{{ $platform['bing_verify'] }}">@endif
 <meta property="og:type" content="website">
-<meta property="og:title" content="{{ $platform['name'] }}: restaurant POS and management">
-<meta property="og:description" content="POS, kitchen display, inventory and reports for restaurants, cafes and bars. Works offline. Free trial.">
-<meta property="og:url" content="{{ url('/') }}">
-<link rel="canonical" href="{{ url()->current() }}">
-<script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'SoftwareApplication', 'name' => $platform['name'], 'applicationCategory' => 'BusinessApplication', 'operatingSystem' => 'Web, Windows, Android', 'description' => 'Restaurant point of sale, kitchen display, inventory and reports.', 'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => $platform['currency'], 'description' => 'Free trial']], JSON_UNESCAPED_SLASHES) !!}</script>
-<link rel="stylesheet" href="{{ asset('assets/gokatale/gk.css') }}">
+<meta property="og:site_name" content="{{ $siteName }}">
+<meta property="og:locale" content="en_UG">
+<meta property="og:title" content="{{ $metaTitle }}">
+<meta property="og:description" content="{{ $metaDesc }}">
+<meta property="og:url" content="{{ $canonical }}">
+<meta property="og:image" content="{{ $ogImage }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ $siteName }} restaurant POS">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ $metaTitle }}">
+<meta name="twitter:description" content="{{ $metaDesc }}">
+<meta name="twitter:image" content="{{ $ogImage }}">
+<link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="{{ asset('assets/gokatale/icon-192.png') }}">
+<link rel="apple-touch-icon" href="{{ asset('assets/gokatale/icon-180.png') }}">
+<link rel="manifest" href="{{ asset('site.webmanifest') }}">
+<link rel="sitemap" type="application/xml" href="{{ url('sitemap.xml') }}">
+@foreach ($ld as $block)
+<script type="application/ld+json">{!! json_encode($block, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+@endforeach
+<link rel="stylesheet" href="{{ asset('assets/gokatale/gk.css') }}?v={{ @filemtime(public_path('assets/gokatale/gk.css')) }}">
 </head>
 <body class="gk">
 @unless ($bare ?? false)
@@ -35,6 +79,15 @@
 
 @unless ($bare ?? false)
 <footer class="gk-footer">
+  <div class="gk-wrap gk-foot-links">
+    <nav aria-label="POS for your business"><b>POS for your business</b>
+      @foreach (config('gokatale_seo.pages') as $s => $p)<a href="{{ url($s) }}">{{ $p['title'] }}</a>@endforeach
+    </nav>
+    <nav aria-label="{{ $platform['name'] }}"><b>{{ $platform['name'] }}</b>
+      <a href="{{ route('home') }}#features">Features</a><a href="{{ route('home') }}#pricing">Pricing</a><a href="{{ route('download') }}">Download the apps</a><a href="{{ route('signup') }}">Start a free trial</a><a href="{{ $platform['login_url'] }}">Log in</a>
+      @foreach ($platform['social'] as $link)<a href="{{ $link }}" rel="noopener me" target="_blank">{{ ucfirst(preg_replace('/^(www\.)?([^.]+).*/', '$2', parse_url($link, PHP_URL_HOST) ?: $link)) }}</a>@endforeach
+    </nav>
+  </div>
   <div class="gk-wrap">
     <div>&copy; {{ date('Y') }} {{ $platform['name'] }}. Restaurant software made for busy kitchens.</div>
     <div>

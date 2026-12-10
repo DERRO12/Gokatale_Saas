@@ -18,6 +18,15 @@ Route::controller(SiteController::class)->group(function () {
     Route::get('/download/{platform}', 'downloadFile')->whereIn('platform', ['windows', 'android'])->name('download.file');
 });
 
+// Search engines: a landing page per kind of business (config/gokatale_seo.php), the sitemap and robots.txt.
+Route::controller(\App\Http\Controllers\Site\SeoController::class)->group(function () {
+    Route::get('sitemap.xml', 'sitemap')->name('sitemap');
+    Route::get('robots.txt', 'robots')->name('robots');
+    foreach (array_keys(config('gokatale_seo.pages')) as $slug) {
+        Route::get($slug, 'businessPage')->defaults('slug', $slug)->name('seo.'.$slug);
+    }
+});
+
 /*
  * Restaurant back office pages built in Laravel. They share the back office login (legacy
  * session) and check the same rights as Restora: see App\Http\Middleware\EnsureRestaurantUser.

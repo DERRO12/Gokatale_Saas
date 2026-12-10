@@ -1,4 +1,4 @@
-@extends('layouts.site', ['title' => 'Welcome | ' . $platform['name']])
+@extends('layouts.site', ['title' => 'Welcome | ' . $platform['name'], 'noindex' => true])
 
 @section('content')
 <section class="gk-section">

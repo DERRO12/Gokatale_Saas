@@ -1,4 +1,4 @@
-@extends('layouts.site', ['title' => 'Download the apps | ' . $platform['name']])
+@extends('layouts.site', ['title' => 'Download the POS apps for Windows and Android | ' . $platform['name'], 'description' => 'Download the ' . $platform['name'] . ' Windows till app (works offline) and the Android app. Same menu, sales and reports as the browser.', 'crumbs' => [['Download', route('download')]]])
 
 @section('content')
 <section class="gk-section">

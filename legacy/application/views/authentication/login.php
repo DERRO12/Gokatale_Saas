@@ -28,7 +28,13 @@ $company = getMainCompany();
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <title><?php echo escape_output($site_name); ?></title>
+    <title>Log in | <?php echo escape_output($site_name); ?></title>
+    <meta name="description" content="Log in to <?php echo escape_output($site_name); ?>, restaurant POS software for Uganda. Owners use email and password; staff use the restaurant code and PIN.">
+    <link rel="canonical" href="<?php echo base_url('Authentication/index'); ?>">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#065f46">
+    <link rel="manifest" href="<?php echo base_url('site.webmanifest'); ?>">
+    <link rel="apple-touch-icon" href="<?php echo base_url('assets/gokatale/icon-180.png'); ?>">
     <!-- Tell the browser to be responsive to screen width -->
     <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
 

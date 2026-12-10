@@ -1,4 +1,4 @@
-@extends('layouts.site')
+@extends('layouts.site', ['noindex' => true])
 
 @section('content')
 <section class="gk-section"><div class="gk-wrap" style="max-width:560px;text-align:center">

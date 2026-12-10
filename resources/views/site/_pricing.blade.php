@@ -1,0 +1,49 @@
+<section class="gk-section" id="pricing">
+  <div class="gk-wrap">
+    <div class="gk-section-head">
+      <h2>Simple monthly pricing</h2>
+      <p>Every plan starts with a free trial. Pay monthly or yearly by mobile money or card.</p>
+    </div>
+    <div style="text-align:center">
+      <div class="gk-toggle" role="tablist">
+        <button type="button" class="on" data-int="monthly">Monthly</button>
+        <button type="button" data-int="yearly">Yearly (save more)</button>
+      </div>
+    </div>
+    <div class="gk-pricing">
+      @foreach ($plans as $p)
+      <div class="gk-plan {{ $p->is_recommended === 'Yes' ? 'featured' : '' }}">
+        @if ($p->is_recommended === 'Yes')<span class="tag">Most popular</span>@endif
+        <h3>{{ $p->plan_name }}</h3>
+        <div class="gk-price" data-monthly="{{ number_format((float) $p->monthly_cost) }}" data-yearly="{{ number_format((float) ($p->price_for_month2 ?: $p->monthly_cost)) }}">
+          {{ $platform['currency'] }} <span>{{ number_format((float) $p->monthly_cost) }}</span><small> / month</small>
+        </div>
+        <div class="gk-help">{{ (int) $p->trail_days }}-day free trial</div>
+        <ul>
+          <li>{{ (int) $p->number_of_maximum_outlets }} {{ Str::plural('outlet', (int) $p->number_of_maximum_outlets) }}</li>
+          <li>Up to {{ (int) $p->number_of_maximum_users }} staff accounts</li>
+          <li>{{ (int) $p->number_of_maximum_invoices ? number_format($p->number_of_maximum_invoices) . ' sales a month' : 'Unlimited sales' }}</li>
+          @foreach (array_filter(array_map('trim', explode(',', (string) $p->description))) as $line)
+          <li>{{ ucfirst($line) }}</li>
+          @endforeach
+        </ul>
+        <a class="gk-btn {{ $p->is_recommended === 'Yes' ? 'gk-btn-primary' : 'gk-btn-ghost' }} gk-btn-block" href="{{ route('signup', ['plan' => $p->id]) }}">Start free trial</a>
+      </div>
+      @endforeach
+    </div>
+  </div>
+</section>
+
+@once
+@push('scripts')
+<script>
+document.querySelectorAll('.gk-toggle button').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('.gk-toggle button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    var k = b.getAttribute('data-int');
+    document.querySelectorAll('.gk-price').forEach(function (p) { p.querySelector('span').textContent = p.getAttribute('data-' + k); });
+  });
+});
+</script>
+@endpush
+@endonce
