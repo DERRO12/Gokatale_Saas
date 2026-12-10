@@ -3,7 +3,7 @@
 @section('content')
 <div class="gk-card" style="max-width:760px">
   <h2 style="margin:0 0 6px;font-size:21px">{{ $feature ? $feature[0] : 'This page' }} is not in your plan</h2>
-  @if ($feature)<p style="margin:0 0 12px;color:#334">{{ $feature[1] }}</p>@endif
+  @if ($feature)<p style="margin:0 0 12px;color:#334">Part of {{ $group }}.</p>@endif
   <p class="gk-help" style="margin:0 0 16px">You are on the <b>{{ $current?->plan_name ?? 'current' }}</b> plan. To use this, move to a plan that includes it. Your sales, menu and settings stay as they are.</p>
 
   @if ($plans->isNotEmpty())
@@ -26,7 +26,7 @@
   </div>
 
   @if ($included)
-  <p class="gk-help" style="margin:18px 0 0">Your plan includes the POS, sales, menu, customers, staff, settings and daily reports, plus: {{ implode(', ', $included) }}.</p>
+  <details style="margin:18px 0 0"><summary class="gk-help" style="cursor:pointer">What your plan includes</summary><p class="gk-help">The POS, plus: {{ implode(', ', $included) }}.</p></details>
   @endif
 </div>
 @endsection

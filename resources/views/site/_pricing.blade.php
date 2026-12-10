@@ -28,8 +28,12 @@
           @if (count($gkOn) === count(gk_plan_features()))
           <li><b>Every feature</b>: kitchen screens, stock, purchases, profit reports, online orders, apps and more</li>
           @else
-          <li>POS, sales, menu, customers and daily reports</li>
-          @foreach ($gkOn as $k)<li>{{ gk_plan_features()[$k][0] }}</li>@endforeach
+          @foreach (gk_plan_catalog() as $gkGroup => $gkEntries)
+          @php($gkIn = array_intersect(array_keys($gkEntries), $gkOn))
+          @if (count($gkIn) === count($gkEntries))<li>{{ $gkGroup }}</li>
+          @elseif ($gkIn)<li>{{ $gkGroup }}: {{ implode(', ', array_map(fn ($k) => $gkEntries[$k][0], $gkIn)) }}</li>
+          @endif
+          @endforeach
           @endif
           @foreach (array_filter(array_map('trim', explode(',', (string) $p->description))) as $line)
           <li>{{ ucfirst($line) }}</li>

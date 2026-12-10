@@ -1,36 +1,85 @@
 <?php
 /**
- * Gokatale: the features a subscription plan can include or leave out. Shared by Laravel and the
- * legacy app (like sidenav.php). Each feature is a set of Restora modules (tbl_access ids where
- * parent_id = 0); a module a plan does not include is taken out of every user's rights, the
- * owner's too, so its menu items, pages and buttons disappear. The POS, sales, menu, customers,
- * staff, settings and the daily reports are in every plan.
+ * Gokatale: what a subscription plan can include. Shared by Laravel and the legacy app.
  *
- * A plan stores the keys it includes in tbl_pricing_plans.gk_features as JSON; NULL means all.
+ * Every module in the back-office menu can be ticked on or off for a plan, one by one, grouped
+ * like the menu (resources/gk/sidenav.php). A module is a Restora module (tbl_access id with
+ * parent_id 0); one a plan leaves out is taken out of every user's rights, the owner's too, so
+ * its menu items, pages and buttons disappear. Only the POS itself and the user's own account
+ * pages are always on. "Windows and phone apps" is a separate switch.
+ *
+ * A plan stores the keys it includes in tbl_pricing_plans.gk_features as JSON ("m<module id>" and
+ * "apps"); NULL means everything, so modules added later reach full plans by themselves.
  */
 
 if (!function_exists('gk_plan_features')) {
-    function gk_plan_features(): array
+    /** Modules always on: the POS and the user's own profile, password, PIN and security question. */
+    function gk_plan_core_modules(): array
+    {
+        return array(73, 298, 300, 330, 302);
+    }
+
+    /** Modules with no menu page of their own go with the menu module they belong to. */
+    function gk_plan_followers(): array
     {
         return array(
-            'kitchen' => array('Kitchen and waiter screens', 'Orders show on kitchen and bar screens; waiters take orders on a phone.', array(98, 104, 362)),
-            'tables' => array('Tables and dining areas', 'Dine-in orders by table, table plan and table QR codes.', array(275, 280)),
-            'modifiers' => array('Modifiers (extras)', 'Add-ons like extra cheese or no onions, with their own prices.', array(223)),
-            'stock' => array('Stock and ingredients', 'Stock levels, low-stock alerts, recipes, corrections, waste, transfers and production.', array(129, 131, 137, 112, 207, 212, 217, 169, 171, 173, 193, 307, 346, 325, 340, 337)),
-            'purchases' => array('Purchases and suppliers', 'Receive stock from suppliers, supplier balances and payments.', array(106, 244, 147, 181, 183, 189)),
-            'expenses' => array('Expenses', 'Record rent, salaries and other costs, with an expense report.', array(142, 255, 191)),
-            'credit' => array('Customer credit', 'Sell now and let regular customers pay later, with statements.', array(151, 185, 187)),
-            'promotions' => array('Promotions and loyalty points', 'Discounts, happy hours and loyalty points for customers.', array(118, 203, 205)),
-            'attendance' => array('Staff attendance', 'Check in and check out, with an attendance report.', array(155, 179, 310)),
-            'reports' => array('Profit and advanced reports', 'Profit and loss, item analysis, tax, sales by category, tips and the activity log.', array(175, 163, 167, 197, 195, 199, 201, 332, 370)),
-            'online' => array('Online orders and website', 'Own ordering website, online and self orders, reservations.', array(358, 64, 364, 366, 368)),
-            'messages' => array('SMS messages', 'Send SMS to customers.', array(321)),
-            'delivery' => array('Delivery partners and other currencies', 'Delivery companies with their own prices, and taking other currencies.', array(270, 55)),
-            'apps' => array('Windows and phone apps', 'Sell from the Windows till and the Android app, even offline.', array()),
+            155 => array(310),               // attendance: check in / out
+            358 => array(64, 364, 366, 368, 49), // online and website: self order, online order, reservations, website look
+            175 => array(199),               // profit and loss: tips report
+            142 => array(191),               // expenses: expense report
+            165 => array(177),               // sales by date: the second daily sale report
+            161 => array(159),               // daily summary: register report
+            6 => array(31, 34, 35),          // restaurant details: settings, printers
+            280 => array(275),               // tables: dining areas
         );
     }
 
-    /** The feature keys a plan includes; null (not set) means every feature. */
+    /**
+     * Groups of tickable entries, in menu order:
+     *   group label => [ key => [label, [module ids]] ]
+     */
+    function gk_plan_catalog(): array
+    {
+        if (!function_exists('gk_sidenav_items')) require_once __DIR__ . '/sidenav.php';
+        $core = gk_plan_core_modules();
+        $follow = gk_plan_followers();
+        $seen = array();
+        $groups = array();
+        foreach (gk_sidenav_items() as $group => $items) {
+            foreach ($items as $it) {
+                $own = gk_plan_key_module((string) $it[2]);
+                $pages = $it[5] ? $it[5] : array(array($it[0], $it[1], $it[2]));
+                $count = array();
+                foreach ($pages as $k) { $m = gk_plan_key_module((string) $k[2]); $count[$m] = ($count[$m] ?? 0) + 1; }
+                foreach ($pages as $k) {
+                    $m = gk_plan_key_module((string) $k[2]);
+                    if ($m <= 0 || in_array($m, $core, true) || isset($seen[$m])) continue;
+                    $seen[$m] = true;
+                    $label = ($m === $own && $count[$m] > 1) ? $it[0] : $k[0];
+                    $mods = array_merge(array($m), $follow[$m] ?? array());
+                    $groups[$it[0]]['m' . $m] = array($label, $mods);
+                }
+            }
+        }
+        $groups['Apps']['apps'] = array('Windows and phone apps', array());
+
+        return $groups;
+    }
+
+    /** Every entry, flat: key => [label, group, modules]. */
+    function gk_plan_features(): array
+    {
+        static $flat = null;
+        if ($flat !== null) return $flat;
+        $flat = array();
+        foreach (gk_plan_catalog() as $group => $entries) {
+            foreach ($entries as $key => $e) $flat[$key] = array($e[0], $group, $e[1]);
+        }
+
+        return $flat;
+    }
+
+    /** The keys a plan includes; null (not set) means every one. */
     function gk_plan_feature_keys($json): array
     {
         $all = array_keys(gk_plan_features());
@@ -48,16 +97,17 @@ if (!function_exists('gk_plan_features')) {
     /** Module ids the plan leaves out. */
     function gk_plan_blocked_modules($json): array
     {
+        if ($json === null || $json === '') return array();
         $on = gk_plan_feature_keys($json);
         $out = array();
         foreach (gk_plan_features() as $key => $f) {
             if (!in_array($key, $on, true)) $out = array_merge($out, $f[2]);
         }
 
-        return array_values(array_unique(array_map('intval', $out)));
+        return array_values(array_diff(array_unique(array_map('intval', $out)), gk_plan_core_modules()));
     }
 
-    /** The feature a module belongs to, for the "not in your plan" page. */
+    /** The entry a module belongs to, for the "not in your plan" page. */
     function gk_plan_feature_of_module(int $module): ?string
     {
         foreach (gk_plan_features() as $key => $f) {
@@ -101,7 +151,8 @@ if (!function_exists('gk_plan_features')) {
         $prefix = array('kitchen/' => 98, 'waiter/' => 104, 'purchase/' => 106, 'supplierpayment/' => 147, 'expense/' => 142,
             'waste/' => 137, 'transfer/' => 112, 'inventory_adjustment/' => 131, 'production/' => 340, 'premadefood/' => 325,
             'promotion/' => 118, 'attendance/' => 155, 'customer_due_receive/' => 151, 'modifier/' => 223, 'frontend/' => 358,
-            'short_message_service/' => 321, 'multiplecurrency/' => 55);
+            'short_message_service/' => 321, 'multiplecurrency/' => 55, 'user/' => 291, 'role/' => 285, 'outlet/' => 67,
+            'foodmenu/' => 234, 'foodmenucategory/' => 229, 'ingredient/' => 217, 'supplier/' => 244, 'customer/' => 249);
         foreach ($prefix as $p => $m) {
             if (strpos($path . '/', $p) === 0) return $m;
         }

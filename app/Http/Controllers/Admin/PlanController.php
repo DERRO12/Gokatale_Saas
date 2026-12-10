@@ -21,7 +21,7 @@ class PlanController extends Controller
 
         require_once resource_path('gk/plan_features.php');
 
-        return view('admin.plans', ['plans' => $plans, 'features' => gk_plan_features()]);
+        return view('admin.plans', ['plans' => $plans, 'catalog' => gk_plan_catalog(), 'total' => count(gk_plan_features())]);
     }
 
     public function save(Request $request): RedirectResponse

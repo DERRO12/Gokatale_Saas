@@ -1,7 +1,7 @@
 @extends('admin.layout', ['title' => 'Plans'])
 
 @section('content')
-<style>.gk-plan-feats{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin:4px 0}.gk-plan-feats label{display:flex;gap:7px;align-items:flex-start;font-weight:500;font-size:13px;line-height:1.3}.gk-plan-feats input{margin-top:2px}@media(max-width:700px){.gk-plan-feats{grid-template-columns:1fr}}</style>
+<style>.gk-plan-box summary{cursor:pointer;padding:8px 0}.gk-plan-groups{display:grid;grid-template-columns:1fr 1fr;gap:10px}.gk-plan-groups fieldset{border:1px solid #dfe7e3;border-radius:10px;padding:6px 10px 8px;margin:0}.gk-plan-groups legend{padding:0 4px;font-weight:700;font-size:13px}.gk-plan-groups label{display:flex;gap:7px;align-items:flex-start;font-weight:500;font-size:13px;line-height:1.3;margin:3px 0}.gk-plan-groups input{margin-top:2px}@media(max-width:700px){.gk-plan-groups{grid-template-columns:1fr}}</style>
 <p class="gk-help" style="margin-top:-10px">Prices show on the marketing site. "Yearly price per month" is what a restaurant pays per month when billed yearly. Separate selling points with commas. Set max sales to 0 for unlimited.</p>
 <div class="gk-grid-2">
 @foreach ($plans->concat([new \App\Models\Plan(['plan_name' => '', 'number_of_maximum_users' => 5, 'number_of_maximum_outlets' => 1, 'number_of_maximum_invoices' => 0, 'trail_days' => 14, 'is_recommended' => 'No'])]) as $p)
@@ -22,14 +22,21 @@
       <div class="gk-field"><label>Trial days</label><input type="number" name="trail_days" value="{{ (int) $p->trail_days }}"></div>
     </div>
     @php($on = gk_plan_feature_keys($p->id ? $p->gk_features : null))
-    <div class="gk-field"><label>Features in this plan</label>
-      <div class="gk-plan-feats">
-        @foreach ($features as $key => $f)
-        <label title="{{ $f[1] }}"><input type="checkbox" name="features[]" value="{{ $key }}" @checked(in_array($key, $on, true))> {{ $f[0] }}</label>
+    <details class="gk-field gk-plan-box">
+      <summary><b>Modules in this plan</b> <span class="gk-help" data-gk-count>({{ count($on) }} of {{ $total }} ticked)</span></summary>
+      <div class="gk-help" style="margin:6px 0 8px">Tick every module this plan gives access to. Restaurants on it only see ticked modules, the owner too. The POS screen and each user's own profile are always included.
+        <a href="#" data-gk-all="1">Tick all</a> &middot; <a href="#" data-gk-all="0">Untick all</a></div>
+      <div class="gk-plan-groups">
+        @foreach ($catalog as $group => $entries)
+        <fieldset>
+          <legend><label><input type="checkbox" data-gk-group> {{ $group }}</label></legend>
+          @foreach ($entries as $key => $e)
+          <label><input type="checkbox" name="features[]" value="{{ $key }}" @checked(in_array($key, $on, true))> {{ $e[0] }}</label>
+          @endforeach
+        </fieldset>
         @endforeach
       </div>
-      <div class="gk-help">The POS, sales, menu, customers, staff, settings and daily reports are in every plan. Restaurants on this plan do not see unticked features.</div>
-    </div>
+    </details>
     <div class="gk-field"><label>Selling points</label><textarea name="description" rows="2">{{ $p->description }}</textarea></div>
     <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="is_recommended" value="1" @checked($p->is_recommended === 'Yes')> Highlight as most popular</label>
     <div style="display:flex;gap:8px;margin-top:14px">
@@ -39,4 +46,23 @@
   </form>
 @endforeach
 </div>
+<script>
+document.querySelectorAll('.gk-plan-box').forEach(function (box) {
+  var items = function (root) { return [].slice.call(root.querySelectorAll('input[name="features[]"]')); };
+  function sync() {
+    box.querySelectorAll('fieldset').forEach(function (fs) {
+      var all = items(fs), on = all.filter(function (i) { return i.checked; }).length, g = fs.querySelector('[data-gk-group]');
+      g.checked = on === all.length; g.indeterminate = on > 0 && on < all.length;
+    });
+    var on = items(box).filter(function (i) { return i.checked; }).length;
+    box.querySelector('[data-gk-count]').textContent = '(' + on + ' of ' + items(box).length + ' ticked)';
+  }
+  box.addEventListener('change', function (e) {
+    if (e.target.hasAttribute('data-gk-group')) items(e.target.closest('fieldset')).forEach(function (i) { i.checked = e.target.checked; });
+    sync();
+  });
+  box.querySelectorAll('[data-gk-all]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); items(box).forEach(function (i) { i.checked = a.getAttribute('data-gk-all') === '1'; }); sync(); }); });
+  sync();
+});
+</script>
 @endsection

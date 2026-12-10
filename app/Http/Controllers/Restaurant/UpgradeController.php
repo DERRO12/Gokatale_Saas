@@ -27,6 +27,7 @@ class UpgradeController extends Controller
             'whatsapp' => preg_replace('/\D/', '', (string) \App\Models\PlatformSetting::read('support_whatsapp')),
             'business' => $tenant->company->business_name,
             'included' => $current ? array_map(fn ($k) => $features[$k][0], gk_plan_feature_keys($current->gk_features)) : [],
+            'group' => $feature[1] ?? null,
         ]);
     }
 }
