@@ -700,15 +700,19 @@
       }
   
       let db;
+      // Gokatale: the order buttons wait until the local order store is open (see gk-pos.css),
+      // so an order tapped in the first second after the POS opens is not lost to an error.
+      document.body.classList.add('gk-db-wait');
       let request = window.indexedDB.open("irestora_plus", 1);
   
       request.onsuccess = function(event) {
           db = request.result;
+          document.body.classList.remove('gk-db-wait');
           displayOrderList();
       }
   
       request.onerror = function(event) {
-  
+          document.body.classList.remove('gk-db-wait');
       };
       request.onupgradeneeded = function(event) {
           let db = event.target.result;
@@ -2044,6 +2048,7 @@
       // record whose next_retry_at is still in the future so one stuck order can't block
       // every other order queued behind it.
       function getNextOfflineRecentSale(callback) {
+          if (!db) { callback(null); return; }   // store not open yet: the next sync tick tries again
           let objectStore = db.transaction(['recent_sales'], "readonly").objectStore("recent_sales");
           let request = objectStore.openCursor();
           let now = Date.now();

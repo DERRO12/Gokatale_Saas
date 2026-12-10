@@ -143,3 +143,6 @@ html.gk-sn-mini aside#pos__sidebar.gk-pos-nav .gk-sidenav { width: 248px !import
 /* Features the restaurant's plan leaves out. */
 body.gk-no-tables .table_button, body.gk-no-promo li:has(> .get_prom_details),
 body.gk-no-kitchen li:has(> #notification_button) { display: none !important; }
+
+/* Until the POS's local order store is open (a moment after the page loads). */
+body.gk-db-wait .place_order_operation, body.gk-db-wait #finalize_order_button, body.gk-db-wait #hold_sale { pointer-events: none; opacity: .55; }
