@@ -10,7 +10,7 @@
   $ogImage = asset('assets/gokatale/og-image.png');
   $ld = [
     ['@context' => 'https://schema.org', '@type' => 'Organization', '@id' => url('/') . '#org', 'name' => $siteName, 'url' => url('/'),
-     'logo' => asset('assets/gokatale/icon-512.png'), 'sameAs' => $platform['social'],
+     'logo' => $platform['logo_url'] ?: asset('assets/gokatale/icon-512.png'), 'sameAs' => $platform['social'],
      'address' => ['@type' => 'PostalAddress', 'addressLocality' => $platform['address'], 'addressCountry' => 'UG']]
      + array_filter(['email' => $platform['support_email'], 'telephone' => $platform['support_phone']]),
     ['@context' => 'https://schema.org', '@type' => 'WebSite', '@id' => url('/') . '#site', 'name' => $siteName, 'url' => url('/'), 'publisher' => ['@id' => url('/') . '#org'], 'inLanguage' => 'en'],
@@ -60,9 +60,15 @@
 </head>
 <body class="gk">
 @unless ($bare ?? false)
+@if ($platform['banner'])
+<div class="gk-topbanner {{ $platform['banner']['style'] }}">
+  <span>{{ $platform['banner']['text'] }}</span>
+  @if ($platform['banner']['label'] && $platform['banner']['url'])<a href="{{ $platform['banner']['url'] }}">{{ $platform['banner']['label'] }} &rarr;</a>@endif
+</div>
+@endif
 <nav class="gk-nav">
   <div class="gk-wrap">
-    <a class="gk-logo" href="{{ route('home') }}"><span class="gk-logo-mark">G</span> {{ $platform['name'] }}</a>
+    <a class="gk-logo" href="{{ route('home') }}" aria-label="{{ $platform['name'] }} home">@if ($platform['logo_url'])<img class="gk-logo-img" src="{{ $platform['logo_url'] }}" alt="{{ $platform['name'] }}" height="40">@else<span class="gk-logo-mark">G</span> {{ $platform['name'] }}@endif</a>
     <div class="gk-nav-links">
       <a href="{{ route('home') }}#features">Features</a>
       <a href="{{ route('download') }}">Download</a>

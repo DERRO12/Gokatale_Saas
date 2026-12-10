@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\ReleaseController;
 use App\Http\Controllers\Admin\RestaurantController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\TicketController;
+use App\Http\Controllers\Admin\WebsiteController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -60,6 +61,15 @@ Route::middleware(['auth', 'super-admin'])->group(function () {
 
     Route::get('messages', [MessageController::class, 'index'])->name('messages.index');
     Route::post('messages', [MessageController::class, 'send'])->middleware('throttle:10,1')->name('messages.send');
+
+    Route::controller(WebsiteController::class)->prefix('website')->name('website.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('brand', 'brand')->name('brand');
+        Route::post('slides', 'store')->name('slides.store');
+        Route::post('slides/{slide}', 'update')->name('slides.update');
+        Route::post('slides/{slide}/{dir}', 'move')->whereIn('dir', ['up', 'down'])->name('slides.move');
+        Route::delete('slides/{slide}', 'destroy')->name('slides.destroy');
+    });
 
     Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::post('settings/test-email', [SettingsController::class, 'testEmail'])->name('settings.test-email');

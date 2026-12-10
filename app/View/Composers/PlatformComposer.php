@@ -17,6 +17,11 @@ class PlatformComposer
             'support_phone' => PlatformSetting::read('support_phone'),
             'whatsapp' => preg_replace('/\D/', '', (string) PlatformSetting::read('support_whatsapp')),
             'login_url' => url('Authentication/index'),   // restaurant login is still in legacy/
+            'logo_url' => ($logo = PlatformSetting::read('site_logo')) ? asset('storage/'.$logo) : null,
+            'banner' => PlatformSetting::read('banner_on') === '1' ? [
+                'text' => PlatformSetting::read('banner_text'), 'label' => PlatformSetting::read('banner_label'),
+                'url' => \App\Models\SiteSlide::link(PlatformSetting::read('banner_url')), 'style' => PlatformSetting::read('banner_style') ?: 'brand',
+            ] : null,
             'seo_title' => PlatformSetting::read('seo_title'),
             'seo_description' => PlatformSetting::read('seo_description'),
             'google_verify' => PlatformSetting::read('google_site_verification'),

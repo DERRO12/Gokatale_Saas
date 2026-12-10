@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\PlatformSetting;
+use App\Models\SiteSlide;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+
+/** The public website's look: logo, the banner strip above the menu, and the home page hero slides. */
+class WebsiteController extends Controller
+{
+    private const IMAGE = ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
+    private const LINK = ['nullable', 'string', 'max:255', 'regex:#^(https?://|/|\#|mailto:|tel:|[A-Za-z0-9])#'];
+
+    public function index(): View
+    {
+        return view('admin.website', [
+            'slides' => SiteSlide::orderBy('sort_order')->orderBy('id')->get(),
+            'logo' => PlatformSetting::read('site_logo'),
+            'banner' => [
+                'on' => PlatformSetting::read('banner_on') === '1',
+                'text' => PlatformSetting::read('banner_text'),
+                'label' => PlatformSetting::read('banner_label'),
+                'url' => PlatformSetting::read('banner_url'),
+                'style' => PlatformSetting::read('banner_style') ?: 'brand',
+            ],
+            'uploadLimit' => ini_get('upload_max_filesize'),
+        ]);
+    }
+
+    public function brand(Request $request): RedirectResponse
+    {
+        $d = $request->validate([
+            'logo' => ['nullable', ...self::IMAGE],
+            'remove_logo' => ['nullable', 'boolean'],
+            'banner_text' => ['nullable', 'string', 'max:200'],
+            'banner_label' => ['nullable', 'string', 'max:40'],
+            'banner_url' => self::LINK,
+            'banner_style' => ['required', 'in:brand,accent,dark'],
+        ]);
+        if ($request->hasFile('logo')) {
+            $this->deleteFile(PlatformSetting::read('site_logo'));
+            PlatformSetting::write('site_logo', $request->file('logo')->store('site', 'public'));
+        } elseif ($request->boolean('remove_logo')) {
+            $this->deleteFile(PlatformSetting::read('site_logo'));
+            PlatformSetting::write('site_logo', '');
+        }
+        PlatformSetting::write('banner_on', $request->boolean('banner_on') && trim((string) ($d['banner_text'] ?? '')) !== '' ? '1' : '0');
+        foreach (['banner_text', 'banner_label', 'banner_url', 'banner_style'] as $k) {
+            PlatformSetting::write($k, trim((string) ($d[$k] ?? '')));
+        }
+        Cache::forget('gk.settings');
+
+        return back()->with('ok', 'Logo and banner saved. The website shows them now.');
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $d = $this->validated($request, true);
+        $d['sort_order'] = (int) SiteSlide::max('sort_order') + 1;
+        $d['image_path'] = $request->file('image')?->store('site/slides', 'public');
+        SiteSlide::create($d + ['is_active' => true]);
+
+        return back()->with('ok', 'Slide added to the home page.');
+    }
+
+    public function update(Request $request, SiteSlide $slide): RedirectResponse
+    {
+        $d = $this->validated($request, false);
+        if ($request->hasFile('image')) {
+            $this->deleteFile($slide->image_path);
+            $d['image_path'] = $request->file('image')->store('site/slides', 'public');
+        } elseif ($request->boolean('remove_image')) {
+            $this->deleteFile($slide->image_path);
+            $d['image_path'] = null;
+        }
+        $slide->update($d + ['is_active' => $request->boolean('is_active')]);
+
+        return back()->with('ok', 'Slide saved.');
+    }
+
+    public function move(SiteSlide $slide, string $dir): RedirectResponse
+    {
+        $list = SiteSlide::orderBy('sort_order')->orderBy('id')->get()->values();
+        $i = $list->search(fn ($s) => $s->id === $slide->id);
+        $j = $dir === 'up' ? $i - 1 : $i + 1;
+        if ($i !== false && isset($list[$j])) {
+            [$list[$i], $list[$j]] = [$list[$j], $list[$i]];
+        }
+        foreach ($list as $n => $s) {
+            $s->forceFill(['sort_order' => $n + 1])->save();
+        }
+
+        return back();
+    }
+
+    public function destroy(SiteSlide $slide): RedirectResponse
+    {
+        $this->deleteFile($slide->image_path);
+        $slide->delete();
+
+        return back()->with('ok', 'Slide deleted.');
+    }
+
+    private function validated(Request $request, bool $new): array
+    {
+        $d = $request->validate([
+            'title' => ['required', 'string', 'max:160'],
+            'subtitle' => ['nullable', 'string', 'max:400'],
+            'image' => ['nullable', ...self::IMAGE],
+            'btn1_label' => ['nullable', 'string', 'max:40', 'required_with:btn1_url'],
+            'btn1_url' => [...self::LINK, 'required_with:btn1_label'],
+            'btn2_label' => ['nullable', 'string', 'max:40', 'required_with:btn2_url'],
+            'btn2_url' => [...self::LINK, 'required_with:btn2_label'],
+        ], ['btn1_url.required_with' => 'Add where the first button goes.', 'btn2_url.required_with' => 'Add where the second button goes.']);
+        unset($d['image']);
+
+        return $d;
+    }
+
+    private function deleteFile(?string $path): void
+    {
+        if ($path && str_starts_with($path, 'site/')) {
+            Storage::disk('public')->delete($path);
+        }
+    }
+}

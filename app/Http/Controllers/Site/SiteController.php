@@ -23,7 +23,7 @@ class SiteController extends Controller
         $plans = $this->plans();
         $name = PlatformSetting::read('platform_name');
 
-        return view('site.home', ['plans' => $plans, 'schema' => [
+        return view('site.home', ['plans' => $plans, 'slides' => \App\Models\SiteSlide::where('is_active', 1)->orderBy('sort_order')->orderBy('id')->get(), 'schema' => [
             SeoController::softwareSchema($plans, $name, PlatformSetting::read('currency'), 'Restaurant POS software for Uganda: orders, kitchen, stock, mobile money and reports.'),
             SeoController::faqSchema(config('gokatale_seo.home_faq')),
         ]]);

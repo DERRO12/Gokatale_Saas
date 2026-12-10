@@ -2,6 +2,9 @@
 
 @section('content')
 
+@if ($slides->isNotEmpty())
+@include('site._slider')
+@else
 <header class="gk-hero">
   <div class="gk-wrap">
     <div>
@@ -41,6 +44,7 @@
     </div>
   </div>
 </header>
+@endif
 
 <section class="gk-section" id="features">
   <div class="gk-wrap">

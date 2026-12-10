@@ -24,6 +24,11 @@ $public = realpath(__DIR__.'/public');
 if ($path !== '/' && $isStatic($file = realpath($public.$path), $public)) {
     return $send($file);
 }
+// Uploads (public/storage links to storage/app/public, which realpath() resolves outside public/).
+$uploads = realpath(__DIR__.'/storage/app/public');
+if (str_starts_with($path, '/storage/') && $uploads && $isStatic($file = realpath($uploads.substr($path, 8)), $uploads)) {
+    return $send($file);
+}
 
 $legacy = realpath(__DIR__.'/legacy');
 $first = explode('/', ltrim($path, '/'))[0];

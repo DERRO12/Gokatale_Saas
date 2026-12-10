@@ -480,4 +480,21 @@ class Gk_migrator {
     public function m20261210_1_welcome_tour() {
         $this->addColumn('tbl_users', 'gk_welcome_seen', "TINYINT(1) NOT NULL DEFAULT 0");
     }
+
+    /** Website hero slides managed in Super admin, Website. */
+    public function m20261210_2_site_slides() {
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_site_slides (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            title VARCHAR(160) NOT NULL,
+            subtitle VARCHAR(400) NULL,
+            image_path VARCHAR(255) NULL,
+            btn1_label VARCHAR(40) NULL, btn1_url VARCHAR(255) NULL,
+            btn2_label VARCHAR(40) NULL, btn2_url VARCHAR(255) NULL,
+            sort_order INT NOT NULL DEFAULT 0,
+            is_active TINYINT(1) NOT NULL DEFAULT 1,
+            created_at DATETIME NOT NULL,
+            updated_at DATETIME NULL,
+            KEY idx_slides (is_active, sort_order)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
 }

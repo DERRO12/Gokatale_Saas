@@ -292,3 +292,31 @@ body.gk { font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif
 .gk-other-types a{padding:8px 14px;border:1px solid var(--gk-line);border-radius:999px;background:#fff;color:var(--gk-ink);font-size:14px;text-decoration:none}
 .gk-other-types a:hover{border-color:var(--gk-brand);color:var(--gk-brand)}
 .gk-hero .gk-crumbs,.gk-hero .gk-crumbs a{color:rgba(255,255,255,.72)}
+
+/* Banner strip above the menu (Super admin, Website) */
+.gk-topbanner{display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;padding:9px 16px;font-size:14px;text-align:center;background:#0b7a4b;color:#fff}
+.gk-topbanner.accent{background:#f2a516;color:#2a1b00}.gk-topbanner.dark{background:#13201c;color:#fff}
+.gk-topbanner a{color:inherit!important;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.gk-logo-img{display:block;height:40px;width:auto;max-width:220px;object-fit:contain}
+/* Home hero slides */
+.gk-slider{position:relative;min-height:560px;overflow:hidden;background:var(--gk-grad,linear-gradient(135deg,#053b2a,#0b7a4b));color:#fff}
+.gk-slide{position:absolute;inset:0;display:flex;align-items:center;opacity:0;visibility:hidden;transition:opacity .8s ease,visibility .8s}
+.gk-slide.on{opacity:1;visibility:visible;position:relative;min-height:560px}
+.gk-slide-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.04);transition:transform 7s ease}
+.gk-slide.on .gk-slide-bg{transform:scale(1)}
+.gk-slide::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(4,30,22,.86) 0%,rgba(4,30,22,.55) 55%,rgba(4,30,22,.15) 100%)}
+.gk-slide .gk-wrap{position:relative;z-index:2;width:100%}
+.gk-slide-text{max-width:640px;padding:70px 0 90px}
+.gk-slide-text h1,.gk-slide-text h2{font-size:52px;font-weight:800;line-height:1.08;margin:0 0 16px;color:#fff}
+.gk-slide-text .lead{font-size:19px;color:rgba(255,255,255,.9);max-width:560px}
+.gk-slide-text .gk-slide-ghost{color:#fff!important;border-color:rgba(255,255,255,.5)}
+.gk-slide-text .gk-slide-ghost:hover{background:rgba(255,255,255,.12)}
+.gk-slide-arrow{position:absolute;z-index:3;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);color:#fff;font-size:28px;line-height:1;cursor:pointer}
+.gk-slide-arrow:hover{background:rgba(0,0,0,.45)}
+.gk-slide-arrow.prev{left:18px}.gk-slide-arrow.next{right:18px}
+.gk-slide-dots{position:absolute;z-index:3;bottom:24px;left:0;right:0;display:flex;justify-content:center;gap:8px}
+.gk-slide-dots button{width:10px;height:10px;border-radius:999px;border:0;background:rgba(255,255,255,.45);cursor:pointer;padding:0;transition:width .3s,background .3s}
+.gk-slide-dots button.on{width:28px;background:#f2a516}
+@media (max-width:760px){.gk-slider,.gk-slide.on{min-height:480px}.gk-slide-text{padding:50px 0 80px}.gk-slide-text h1,.gk-slide-text h2{font-size:34px}.gk-slide-arrow{display:none}}
+@media (prefers-reduced-motion:reduce){.gk-slide,.gk-slide-bg{transition:none}}
+@media (max-width:760px){.gk-topbanner{gap:8px;padding:7px 12px;font-size:13px}}
