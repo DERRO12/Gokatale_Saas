@@ -118,3 +118,17 @@ body { background: #eef3f0 !important; font-family: "Segoe UI", Inter, system-ui
 .table_button.red_text { background: #0b7a4b !important; color: #fff !important; border-color: #0b7a4b !important; }
 .table_button.red_text i { color: #fff !important; }
 #show_tables_modal2 .table_bg .gk-no-tables { grid-column: 1 / -1; padding: 40px 16px; text-align: center; color: #6b7c75; font-size: 15px; font-weight: 600; }
+
+/* Retail shops and supermarkets: direct billing only. No tables, waiters, kitchen orders or
+   running-order list; the cart takes the full left side and one button bills and takes payment. */
+body.gk-retail #main_part .left_item .main_left,
+body.gk-retail .main_middle .button_holder,
+body.gk-retail .place_order_operation[data-type="2"],
+body.gk-retail .waiter_customer .select_waiter,
+body.gk-retail .waiter_customer .select2-container:has(+ #select_waiter),
+body.gk-retail #select_waiter + .select2-container { display: none !important; }
+body.gk-retail #main_part .left_item .main_middle { width: 100% !important; }
+body.gk-retail .place_order_operation[data-type="1"] { background: #0f7a4d !important; color: #fff !important; font-weight: 700; }
+body.gk-retail li:has(> .veg_bev_item), body.gk-retail li:has(> #combo_item),
+body.gk-retail li:has(> .reservation_list), body.gk-retail li:has(> #notification_button),
+body.gk-retail li:has(> #pull_others_device_orders) { display: none !important; }

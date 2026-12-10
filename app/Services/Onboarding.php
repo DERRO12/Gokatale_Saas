@@ -20,6 +20,16 @@ class Onboarding
         'apps' => ['title' => 'Connect the Windows till or phone app', 'text' => 'Install the app and log in with your restaurant code. Sales sync even when the internet drops.', 'url' => 'download', 'tour' => null, 'manual' => true],
     ];
 
+    /** Shops: products instead of a menu, and receiving stock is a step of its own. */
+    public const RETAIL = [
+        'menu' => ['title' => 'Put your products in', 'text' => 'Import your price list (name, selling price, buying price), or edit the starter products we added for you.'],
+        'prices' => ['title' => 'Check your prices', 'text' => 'Open your products and change any selling or buying price that is not right.'],
+        'stock' => ['title' => 'Receive your stock', 'text' => 'Enter what you bought from your supplier, so stock levels and profit are right from day one.', 'url' => 'Purchase/addEditPurchase', 'tour' => null, 'manual' => false],
+        'staff' => ['title' => 'Add your staff', 'text' => 'Give each cashier their own login and PIN, with only the rights they need.'],
+        'sale' => ['title' => 'Make your first sale', 'text' => 'Open the POS, tap or scan products, press Bill and pay. Stock goes down by itself.'],
+        'apps' => ['title' => 'Connect the Windows till or phone app', 'text' => 'Install the app and log in with your shop code. Sales sync even when the internet drops.'],
+    ];
+
     /** @return list<array{key: string, title: string, text: string, url: string, tour: ?string, manual: bool, done: bool}> */
     public function steps(int $companyId): array
     {
@@ -29,9 +39,20 @@ class Onboarding
             'staff' => DB::table('tbl_users')->where('company_id', $companyId)->where('del_status', 'Live')->count() > 1,
             'sale' => DB::table('tbl_sales')->where('company_id', $companyId)->exists(),
             'apps' => DB::table('gk_api_tokens')->where('company_id', $companyId)->exists(),
+            'stock' => DB::table('tbl_purchase')->whereIn('outlet_id', DB::table('tbl_outlets')->where('company_id', $companyId)->pluck('id'))->where('del_status', 'Live')->exists(),
         ];
+        $steps = self::STEPS;
+        if (DB::table('tbl_companies')->where('id', $companyId)->value('gk_business_type') === 'retail') {
+            $steps = [];
+            foreach (self::STEPS as $key => $s) {
+                $steps[$key] = array_merge($s, self::RETAIL[$key] ?? []);
+                if ($key === 'prices') {
+                    $steps['stock'] = self::RETAIL['stock'];
+                }
+            }
+        }
         $out = [];
-        foreach (self::STEPS as $key => $s) {
+        foreach ($steps as $key => $s) {
             $out[] = $s + ['key' => $key, 'done' => ($detected[$key] ?? false) || isset($ticked[$key])];
         }
 

@@ -31,7 +31,7 @@
           </div>
           <div class="gk-help">You won't pay anything during the trial, and you can change plans later.</div>
         </div>
-        <div class="gk-field"><label for="business_name">Restaurant name</label><input id="business_name" type="text" name="business_name" value="{{ old('business_name') }}" required maxlength="50" placeholder="e.g. Mama's Kitchen"></div>
+        <div class="gk-field"><label for="business_name">Business name</label><input id="business_name" type="text" name="business_name" value="{{ old('business_name') }}" required maxlength="50" placeholder="e.g. Mama's Kitchen"></div>
         <div class="gk-row">
           <div class="gk-field"><label for="owner_name">Your name</label><input id="owner_name" type="text" name="owner_name" value="{{ old('owner_name') }}" required maxlength="25"></div>
           <div class="gk-field"><label for="phone">Phone (WhatsApp)</label><input id="phone" type="tel" name="phone" value="{{ old('phone') }}" required maxlength="20" placeholder="+256 7XX XXX XXX"></div>

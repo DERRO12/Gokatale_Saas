@@ -99,16 +99,22 @@ class SetupController extends Controller
             return redirect()->route('setup.import');
         }
         $menu = new MenuWriter($this->tenant()->company->id, $this->tenant()->user->id);
-        $added = DB::transaction(function () use ($menu, $rows, $setup) {
+        $retail = $this->tenant()->company->gk_business_type === 'retail';
+        $added = DB::transaction(function () use ($menu, $rows, $setup, $retail) {
             $n = 0;
             $categories = [];
             $drinks = [];
             foreach ($rows as $r) {
                 $cat = $categories[$r['category']] ??= $menu->category($r['category']);
                 $drinks[$cat] = ($drinks[$cat] ?? 0) + ($r['kind'] === 'food' ? -1 : 1);
-                $n += $menu->item($cat, $r['name'], $r['price'], $r['kind'], $r['take_away'], $r['price'], $r['code']) ? 1 : 0;
+                $n += ($retail
+                    ? $menu->product($cat, $r['name'], $r['price'], (float) ($r['cost'] ?? 0), $r['code'])
+                    : $menu->item($cat, $r['name'], $r['price'], $r['kind'], $r['take_away'], $r['price'], $r['code'])) ? 1 : 0;
             }
             $menu->flush();
+            if ($retail) {
+                return $n;   // shops bill at the till: no kitchen tickets to route
+            }
             // Order tickets for these categories: mostly-drinks categories to the bar, the rest to the kitchen.
             $setup->routeCategories($this->tenant()->company->id, $this->outletId(),
                 array_keys(array_filter($drinks, fn ($v) => $v <= 0)), array_keys(array_filter($drinks, fn ($v) => $v > 0)));

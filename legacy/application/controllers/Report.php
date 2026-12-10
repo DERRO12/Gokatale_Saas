@@ -530,7 +530,8 @@ class Report extends Cl_Controller {
             $data['start_date'] = $start_date;
             $data['end_date'] = $end_date;
             if ($start_date || $end_date) {
-                $data['saleReportByDate'] = $this->Report_model->profitLossReport($start_date, $end_date,$outlet_id);
+                // sale_date is stored as text (Y-m-d): compare by day, or '2026-12-10' >= '2026-12-10 00:00:00' is false and a one-day report shows nothing.
+                $data['saleReportByDate'] = $this->Report_model->profitLossReport(substr($start_date, 0, 10), substr($end_date, 0, 10), $outlet_id);
             }
         }
         $data['main_content'] = $this->load->view('report/profitLossReport', $data, TRUE);

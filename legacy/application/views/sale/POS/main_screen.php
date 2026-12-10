@@ -681,7 +681,8 @@ foreach ($notifications as $single_notification){
 <script src="<?php echo base_url('assets/gokatale/gk-pos.js'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-pos.js'); ?>"></script>
 </head>
 
-<body>
+<?php $gk_retail = isset($getCompanyInfo->gk_business_type) && $getCompanyInfo->gk_business_type === 'retail' && $is_self_order != 'Yes' && $is_online_order != 'Yes'; ?>
+<body class="<?php echo $gk_retail ? 'gk-retail' : ''; ?>">
     <?php $this->view('sale/POS/hidden_input_html'); ?>
 
     <?php
@@ -1341,7 +1342,7 @@ foreach ($notifications as $single_notification){
 
                                     <button data-type="1" class="<?php echo escape_output(isset($is_online_order) && $is_online_order=="Yes"?'self_order_skip':'')?> <?php echo escape_output(isset($is_self_order) && $is_self_order=="Yes"?'self_order_skip':'')?> placeOrderSound place_order_operation no-need-for-waiter <?php echo isset($place_order_tooltip) && $place_order_tooltip=="show"?"btn_tip":'' ?>"   data-tippy-content="<?php echo lang('place_order_tooltip_txt'); ?>"><i
                                             class="fas fa-utensils"></i> <span
-                                           ><?php echo lang('direct_invoice'); ?></span></button>
+                                           ><?php echo !empty($gk_retail) ? 'Bill and pay' : lang('direct_invoice'); ?></span></button>
 
                                     <button data-type="2" class="placeOrderSound place_order_operation <?php echo isset($place_order_tooltip) && $place_order_tooltip=="show"?"btn_tip":'' ?>"  data-tippy-content="<?php echo lang('place_order_tooltip_txt'); ?>"><i
                                             class="fas fa-utensils"></i> <span

@@ -131,5 +131,20 @@ return [
                 'Drinks' => [['Soda 500ml', 2500, 'beverage'], ['Coffee', 5000, 'beverage'], ['Tea', 3000, 'beverage']],
             ],
         ],
+        // Shops sell stocked products: no kitchen tickets, tables or waiters; one tap bills and takes payment.
+        // Each product row: [name, selling price, buying price].
+        'retail' => [
+            'label' => 'Retail shop or supermarket',
+            'retail' => true,
+            'dine_in' => false,
+            'tables' => 0,
+            'keywords' => ['shop', 'supermarket', 'mart', 'store', 'stores', 'retail', 'wholesale', 'duka', 'minimarket', 'boutique', 'hardware', 'general'],
+            'menu' => [
+                'Groceries' => [['Sugar 1kg', 5000, 4300], ['Rice 1kg', 5500, 4600], ['Maize flour 1kg', 3500, 2900], ['Cooking oil 1 litre', 9000, 7800], ['Salt 500g', 1000, 700]],
+                'Drinks' => [['Soda 500ml', 2000, 1500], ['Water 500ml', 1000, 650], ['Juice 1 litre', 6000, 4800]],
+                'Household' => [['Bar soap', 4000, 3200], ['Washing powder 500g', 5000, 4100], ['Toilet paper 4 rolls', 6000, 4900]],
+                'Small items' => [['Matches 10 boxes', 1000, 700], ['Candles 6 pack', 3000, 2300], ['Biscuits', 1000, 700]],
+            ],
+        ],
     ],
 ];

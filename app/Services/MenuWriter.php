@@ -70,6 +70,43 @@ class MenuWriter
         return $id;
     }
 
+    /**
+     * A stocked product (Restora's product type 3), as sold by shops: the item is its own stock line.
+     * Restora keeps that line in tbl_ingredients (is_direct_food 2, food_id = the item), counted in
+     * pieces; purchases add to it and every sale takes one off, at the buying price for profit.
+     */
+    public function product(int $categoryId, string $name, float $price, float $cost = 0, ?string $code = null, float $alert = 5): ?int
+    {
+        $id = $this->item($categoryId, $name, $price, 'food', null, null, $code);
+        if (! $id) {
+            return null;
+        }
+        $stockCat = $this->stockCategory();
+        $unit = $this->unit('Pcs');
+        DB::table('tbl_food_menus')->where('id', $id)->update(['product_type' => 3, 'purchase_price' => $cost, 'total_cost' => $cost,
+            'alert_quantity' => $alert, 'ing_category_id' => $stockCat]);
+        DB::table('tbl_ingredients')->insert(['code' => str_pad((string) (DB::table('tbl_ingredients')->where('company_id', $this->companyId)->count() + 1), 3, '0', STR_PAD_LEFT),
+            'name' => mb_substr(trim($name), 0, 50), 'category_id' => $stockCat, 'purchase_price' => $cost, 'alert_quantity' => $alert,
+            'unit_id' => $unit, 'purchase_unit_id' => $unit, 'conversion_rate' => 1, 'consumption_unit_cost' => $cost,
+            'average_consumption_per_unit' => $cost, 'is_direct_food' => 2, 'food_id' => $id, 'ing_type' => 'Plain Ingredient', 'unit_type' => 1,
+            'user_id' => $this->userId, 'company_id' => $this->companyId, 'del_status' => 'Live']);
+
+        return $id;
+    }
+
+    private function stockCategory(): int
+    {
+        return (int) (DB::table('tbl_ingredient_categories')->where('company_id', $this->companyId)->where('category_name', 'Products')->where('del_status', 'Live')->value('id')
+            ?: DB::table('tbl_ingredient_categories')->insertGetId(['category_name' => 'Products', 'description' => 'Items the shop buys and sells',
+                'user_id' => $this->userId, 'company_id' => $this->companyId, 'del_status' => 'Live']));
+    }
+
+    private function unit(string $name): int
+    {
+        return (int) (DB::table('tbl_units')->where('company_id', $this->companyId)->where('unit_name', $name)->value('id')
+            ?: DB::table('tbl_units')->insertGetId(['unit_name' => $name, 'description' => '', 'company_id' => $this->companyId, 'del_status' => 'Live']));
+    }
+
     /** Puts the items added so far on every outlet's menu, with their prices. */
     public function flush(): void
     {

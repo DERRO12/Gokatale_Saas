@@ -32,6 +32,7 @@
       'can' => function ($k) use ($tenant) { $i = strrpos($k, '-'); return $tenant->can(substr($k, 0, $i), substr($k, $i + 1)); },
       'url' => fn ($p) => url($p),
       'path' => request()->path(),
+      'retail' => $tenant->company->gk_business_type === 'retail',
       'support_new' => \App\Models\SupportTicket::where('company_id', $tenant->company->id)->where('status', 'answered')->count(),
       'welcome' => ! (int) ($tenant->user->gk_welcome_seen ?? 1),
   ]) !!}

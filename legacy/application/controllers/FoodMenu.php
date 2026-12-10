@@ -414,6 +414,8 @@ class FoodMenu extends Cl_Controller {
                     $fmc_info['unit_id'] = $this->get_unit_id("Pcs");
                     $fmc_info['purchase_unit_id'] = $this->get_unit_id("Pcs");
                     $fmc_info['consumption_unit_cost'] = htmlspecialcharscustom($this->input->post($this->security->xss_clean('purchase_price')));
+                    // Profit reports cost each sale at this average; until stock is first received it is the buying price.
+                    $fmc_info['average_consumption_per_unit'] = $fmc_info['consumption_unit_cost'];
                     $fmc_info['category_id'] = htmlspecialcharscustom($this->input->post($this->security->xss_clean('ing_category_id')));
                     $fmc_info['conversion_rate'] = 1;
                     $fmc_info['is_direct_food'] = 2;

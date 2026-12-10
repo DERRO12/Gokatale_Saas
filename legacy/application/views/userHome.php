@@ -1121,6 +1121,7 @@ endif;
 <a class="gk-start-pill" href="<?php echo base_url('setup'); ?>"><span><?php echo $gk_p['done'] . '/' . $gk_p['total']; ?></span> Getting started</a>
 <?php endif; endif; ?>
 <script src="<?php echo base_url('assets/gokatale/tour.js'); ?>" defer></script>
+<?php if (function_exists('gk_is_retail') && gk_is_retail()): ?><script src="<?php echo base_url('assets/gokatale/gk-retail.js'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-retail.js'); ?>"></script><?php endif; ?>
 </body>
 
 </html>

@@ -78,6 +78,7 @@ class RestaurantProvisioner
                 'subscription_ends_at' => $now->copy()->addDays($trialDays)->toDateString(),
                 'billing_interval' => 'monthly',
                 'saas_landing_page' => 0,
+                'gk_business_type' => $type,
                 'administrator_email' => $d['email'],
             ]));
 
@@ -88,7 +89,7 @@ class RestaurantProvisioner
                 'phone' => $d['phone'],
                 'email' => $d['email'],
                 'company_id' => $company->id,
-                'has_kitchen' => 'Yes',
+                'has_kitchen' => config("gokatale.business_types.$type.retail") ? 'No' : 'Yes',
                 'active_status' => 'active',
                 'del_status' => 'Live',
                 'created_date' => $now->toDateString(),

@@ -554,6 +554,9 @@ if (!function_exists('gk_onboarding_progress')) {
             'sale' => $q('SELECT COUNT(*) n FROM (SELECT 1 FROM tbl_sales WHERE company_id=? LIMIT 1) x') > 0,
             'apps' => $q('SELECT COUNT(*) n FROM gk_api_tokens WHERE company_id=?') > 0 || isset($ticked['apps']),
         );
+        if ($CI->db->query("SELECT gk_business_type t FROM tbl_companies WHERE id=?", array($company_id))->row('t') === 'retail') {
+            $done['stock'] = $q("SELECT COUNT(*) n FROM tbl_purchase p JOIN tbl_outlets o ON o.id=p.outlet_id WHERE o.company_id=? AND p.del_status='Live'") > 0;
+        }
         foreach (array('menu', 'staff', 'sale') as $k) { if (isset($ticked[$k])) $done[$k] = true; }
         return array('done' => count(array_filter($done)), 'total' => count($done));
     }

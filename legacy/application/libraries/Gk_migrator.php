@@ -497,4 +497,9 @@ class Gk_migrator {
             KEY idx_slides (is_active, sort_order)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     }
+
+    /** Kind of business (restaurant, cafe, bar, retail ...). Retail shops get direct billing and shop-only menus. */
+    public function m20261210_3_business_type() {
+        $this->addColumn('tbl_companies', 'gk_business_type', "VARCHAR(30) NOT NULL DEFAULT 'restaurant'");
+    }
 }

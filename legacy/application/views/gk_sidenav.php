@@ -16,6 +16,7 @@ $gk_v = function ($f) { return @filemtime(FCPATH . '../public/assets/gokatale/' 
     'can' => function ($k) use ($gk_access) { return in_array($k, $gk_access, true); },
     'url' => function ($p) { return base_url($p); },
     'path' => $this->uri->uri_string(),
+    'retail' => $gk_company && isset($gk_company->gk_business_type) && $gk_company->gk_business_type === 'retail',
     'support_new' => (int) $this->db->where('company_id', (int) $this->session->userdata('company_id'))->where('status', 'answered')->count_all_results('gk_support_tickets'),
     'welcome' => !(int) $this->db->select('gk_welcome_seen')->where('id', (int) $this->session->userdata('user_id'))->get('tbl_users')->row('gk_welcome_seen'),
 )); ?>

@@ -176,7 +176,9 @@ class QuickListController extends Controller
     {
         if ($list === 'menu-items') {
             $w = new \App\Services\MenuWriter($t->company->id, $t->user->id);
-            $id = $w->item((int) $row['category_id'], (string) $row['name'], (float) $row['sale_price']);
+            $id = $t->company->gk_business_type === 'retail'
+                ? $w->product((int) $row['category_id'], (string) $row['name'], (float) $row['sale_price'])
+                : $w->item((int) $row['category_id'], (string) $row['name'], (float) $row['sale_price']);
             $w->flush();
 
             return $id;

@@ -24,6 +24,7 @@ class ProductImport
         'take_away' => ['take away', 'takeaway', 'take away price', 'takeaway price'],
         'kind' => ['kind', 'type', 'drink', 'bar'],
         'code' => ['code', 'sku', 'barcode', 'item code'],
+        'cost' => ['buying price', 'buy price', 'purchase price', 'cost price', 'unit cost'],
     ];
 
     /**
@@ -75,6 +76,7 @@ class ProductImport
                 'take_away' => $this->money($col($c, 'take_away')) ?? $price,
                 'kind' => $kind,
                 'code' => $col($c, 'code') !== '' ? Str::limit($col($c, 'code'), 50, '') : null,
+                'cost' => $this->money($col($c, 'cost')) ?? 0.0,
             ];
         }
         if (count($cells) > self::MAX_ROWS) {

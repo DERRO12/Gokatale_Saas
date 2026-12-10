@@ -34,7 +34,7 @@
                                         <select class="form-control select2" name="product_type" id="product_type">
                                    <option <?php echo set_select('product_type',1)?> value="1"><?php echo lang('Regular'); ?></option>
                                    <option <?php echo set_select('product_type',2)?> value="2"><?php echo lang('Combo'); ?></option>
-                                   <option <?php echo set_select('product_type',3)?> value="3"><?php echo lang('Product'); ?></option>
+                                   <option <?php echo set_select('product_type',3, gk_is_retail())?> value="3"><?php echo lang('Product'); ?></option>
                                </select>
 
                                         </td>

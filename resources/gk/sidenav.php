@@ -67,6 +67,38 @@ if (!function_exists('gk_sidenav_items')) {
         ];
     }
 
+    /**
+     * Retail shops and supermarkets: the same pages, without the restaurant-only ones (kitchen,
+     * tables, recipes, waiters), and named the shop way (products, stock in).
+     */
+    function gk_sidenav_retail(array $groups): array
+    {
+        $hide = ['Kitchen/kitchens', 'Waiter/panel', 'modifier/modifiers', 'PreMadeFood/preMadeFoods', 'Inventory/inventoryFoodMenu',
+            'manage/ingredients', 'manage/ingredient-categories', 'Production/productions', 'Report/serviceDeliveryChargeReport',
+            'Report/kitchenPerformanceReport', 'Report/consumptionReport', 'Report/productionReport', 'manage/tables',
+            'manage/delivery-partners', 'setting/selfOrderEnableDisable', 'setting/orderReceivingUserSelfOrder', 'setting/tableQrcodeGenerator'];
+        $rename = ['Menu' => 'Products', 'Items and prices' => 'Products and prices', 'Item details (photos, recipes)' => 'Product details (photos, barcodes)',
+            'Purchases' => 'Stock in', 'New purchase' => 'Receive stock (new purchase)', 'Stock corrections' => 'Stock in / out corrections',
+            'Waste' => 'Damaged or expired', 'Best-selling items' => 'Best-selling products', 'Item analysis' => 'Product analysis',
+            'Restaurant details' => 'Shop details', 'Items sold online' => 'Products sold online'];
+        $out = [];
+        foreach ($groups as $group => $items) {
+            $rows = [];
+            foreach ($items as $it) {
+                if ($it[0] === 'Kitchen screens') continue;
+                $it[5] = array_values(array_filter(array_map(function ($k) use ($rename) { $k[0] = $rename[$k[0]] ?? $k[0]; return $k; }, $it[5]),
+                    fn ($k) => !in_array($k[1], $hide, true)));
+                // The Stock in group keeps its own list page first.
+                if ($it[0] === 'Purchases' && isset($it[5][0])) $it[5][0][0] = 'Stock received';
+                $it[0] = $rename[$it[0]] ?? $it[0];
+                $rows[] = $it;
+            }
+            $out[$group === 'Menu & stock' ? 'Products & stock' : $group] = $rows;
+        }
+
+        return $out;
+    }
+
     function gk_sidenav_render(array $c): string
     {
         $e = fn ($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
@@ -88,7 +120,7 @@ if (!function_exists('gk_sidenav_items')) {
         $h .= '<div class="gk-sn-today" hidden><span><i class="gk-sn-dot"></i>Today</span><b data-gk-pulse="today">…</b></div>';
         $h .= '<button type="button" class="gk-sn-search" data-gk-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span>Find a page…</span><kbd>Ctrl K</kbd></button>';
         $h .= '<nav>';
-        foreach (gk_sidenav_items() as $group => $items) {
+        foreach ((!empty($c['retail']) ? gk_sidenav_retail(gk_sidenav_items()) : gk_sidenav_items()) as $group => $items) {
             $rows = '';
             foreach ($items as [$label, $href, $key, $d, $match, $kids]) {
                 if (!$can($key)) continue;

@@ -29,3 +29,11 @@ if (!function_exists('gk_logo_url')) {
         return $row && $row->setting_value !== '' ? base_url('storage/' . $row->setting_value) : null;
     }
 }
+
+if (!function_exists('gk_is_retail')) {
+    /** True for retail shops and supermarkets: direct billing, stocked products, no kitchen. */
+    function gk_is_retail() {
+        $c = getCompanyInfo();
+        return $c && isset($c->gk_business_type) && $c->gk_business_type === 'retail';
+    }
+}

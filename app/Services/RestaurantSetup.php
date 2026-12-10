@@ -56,10 +56,20 @@ class RestaurantSetup
                 $isDrinks = collect($rows)->every(fn ($r) => in_array($r[2] ?? 'food', ['beverage', 'bar'], true));
                 $isDrinks ? $drinkCats[] = $catId : $foodCats[] = $catId;
                 foreach ($rows as $r) {
-                    $items += $menu->item($catId, $r[0], $this->price($r[1], $money), $r[2] ?? 'food') ? 1 : 0;
+                    $items += (! empty($kit['retail'])
+                        ? $menu->product($catId, $r[0], $this->price($r[1], $money), $this->cost($r[2] ?? 0, $money))
+                        : $menu->item($catId, $r[0], $this->price($r[1], $money), $r[2] ?? 'food')) ? 1 : 0;
                 }
             }
             $menu->flush();
+        }
+
+        // Shops bill at the till: no kitchen tickets, the POS opens on a direct sale.
+        if (! empty($kit['retail'])) {
+            $this->tillCounter($companyId, $outletId, $userId);
+            DB::table('tbl_companies')->where('id', $companyId)->update(['default_order_type' => 2, 'print_kot_when_placing_order' => 'No']);
+
+            return ['items' => $items, 'tables' => 0, 'kitchen' => 0];
         }
 
         // Order tickets: food categories go to the kitchen, drinks to the bar when there is one.
@@ -81,16 +91,21 @@ class RestaurantSetup
             }
         }
 
-        if (! DB::table('tbl_counters')->where('company_id', $companyId)->where('del_status', 'Live')->exists()) {
-            $printer = $this->defaultPrinter($companyId, $outletId);
-            DB::table('tbl_counters')->insert(['name' => 'Main till', 'outlet_id' => (string) $outletId, 'invoice_printer_id' => $printer, 'bill_printer_id' => $printer,
-                'description' => '', 'added_date' => now()->toDateString(), 'user_id' => $userId, 'company_id' => $companyId, 'del_status' => 'Live']);
-        }
+        $this->tillCounter($companyId, $outletId, $userId);
 
         // Counter-service businesses open the POS on Take away; sit-down places on Dine in.
         DB::table('tbl_companies')->where('id', $companyId)->update(['default_order_type' => $kit['dine_in'] ? 1 : 2]);
 
         return ['items' => $items, 'tables' => $tables, 'kitchen' => $kitchen];
+    }
+
+    private function tillCounter(int $companyId, int $outletId, int $userId): void
+    {
+        if (! DB::table('tbl_counters')->where('company_id', $companyId)->where('del_status', 'Live')->exists()) {
+            $printer = $this->defaultPrinter($companyId, $outletId);
+            DB::table('tbl_counters')->insert(['name' => 'Main till', 'outlet_id' => (string) $outletId, 'invoice_printer_id' => $printer, 'bill_printer_id' => $printer,
+                'description' => '', 'added_date' => now()->toDateString(), 'user_id' => $userId, 'company_id' => $companyId, 'del_status' => 'Live']);
+        }
     }
 
     /** The outlet's receipt printer: prints through the browser, 80mm, so any till printer works. */
@@ -140,6 +155,14 @@ class RestaurantSetup
         }
 
         return (int) $id;
+    }
+
+    /** Buying prices round more finely than selling prices, so profit per item stays close to real. */
+    private function cost(float $ugx, array $money): float
+    {
+        $step = max($money['round_to'] / 5, 0.01);
+
+        return round($ugx * $money['price_factor'] / $step) * $step;
     }
 
     private function price(float $ugx, array $money): float
