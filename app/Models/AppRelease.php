@@ -15,6 +15,13 @@ class AppRelease extends Model
 
     protected $casts = ['is_mandatory' => 'boolean', 'is_published' => 'boolean', 'created_at' => 'datetime'];
 
+    /** The newest published stable release for a platform, for the public download buttons. */
+    public static function latestFor(string $platform): ?self
+    {
+        return static::where('platform', $platform)->where('channel', 'stable')->where('is_published', 1)
+            ->orderByDesc('version_code')->orderByDesc('id')->first();
+    }
+
     public static function versionCode(string $version): int
     {
         $p = array_pad(array_map('intval', explode('.', $version)), 4, 0);

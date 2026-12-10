@@ -14,6 +14,8 @@ Route::controller(SiteController::class)->group(function () {
     Route::get('/signup', 'signup')->name('signup');
     Route::post('/signup', 'store')->middleware('throttle:10,1')->name('signup.store');
     Route::get('/welcome', 'welcome')->name('welcome');
+    Route::get('/download', 'download')->name('download');
+    Route::get('/download/{platform}', 'downloadFile')->whereIn('platform', ['windows', 'android'])->name('download.file');
 });
 
 /*

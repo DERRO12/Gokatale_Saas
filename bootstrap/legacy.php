@@ -26,6 +26,7 @@ return new class
         'overview',
         'manage',
         'welcome',
+        'download',
         'up',
         'build',
         'storage',

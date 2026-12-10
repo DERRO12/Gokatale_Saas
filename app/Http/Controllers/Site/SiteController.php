@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Site;
 use App\Exceptions\SignupException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SignupRequest;
+use App\Models\AppRelease;
 use App\Models\Plan;
 use App\Models\PlatformSetting;
 use App\Services\Messaging\AutoMessages;
@@ -20,6 +21,26 @@ class SiteController extends Controller
     public function home(): View
     {
         return view('site.home', ['plans' => $this->plans()]);
+    }
+
+    /** Download page for the Windows till and the Android app; buttons show once a release is uploaded in Super admin, App versions. */
+    public function download(): View
+    {
+        return view('site.download', ['apps' => self::apps()]);
+    }
+
+    public function downloadFile(string $platform): RedirectResponse
+    {
+        $r = AppRelease::latestFor($platform);
+        abort_unless($r && $r->download_url, 404);
+
+        return redirect()->away($r->download_url);
+    }
+
+    /** @return array<string, ?AppRelease> */
+    public static function apps(): array
+    {
+        return ['windows' => AppRelease::latestFor('windows'), 'android' => AppRelease::latestFor('android')];
     }
 
     public function pricing(): RedirectResponse

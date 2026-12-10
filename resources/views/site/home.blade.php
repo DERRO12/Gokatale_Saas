@@ -91,6 +91,7 @@
       <div class="gk-feature"><div class="ico">&#128241;</div><h3>Mobile app</h3><p>Take orders at the table, check today's sales and get alerts on your phone, wherever you are.</p></div>
       <div class="gk-feature"><div class="ico">&#9729;</div><h3>Cloud back office</h3><p>Manage menus, stock, staff and reports from any browser. Updates arrive automatically.</p></div>
     </div>
+    @include('site._download-buttons')
   </div>
 </section>
 

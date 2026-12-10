@@ -17,7 +17,7 @@ class Onboarding
         'receipt' => ['title' => 'Put your name and phone on receipts', 'text' => 'Add your address, phone and a thank-you note that print on every receipt.', 'url' => 'Setting/index', 'tour' => 'receipt', 'manual' => true],
         'staff' => ['title' => 'Add your staff', 'text' => 'Give each waiter or cashier their own login and PIN, with only the rights they need.', 'url' => 'User/addEditUser', 'tour' => 'staff', 'manual' => false],
         'sale' => ['title' => 'Make your first sale', 'text' => 'Open the POS, tap items, press Pay. You can delete test sales later.', 'url' => 'POSChecker/posAndWaiterMiddleman', 'tour' => 'sale', 'manual' => false],
-        'apps' => ['title' => 'Connect the Windows till or phone app', 'text' => 'Install the app and log in with your restaurant code. Sales sync even when the internet drops.', 'url' => 'Authentication/userProfile', 'tour' => null, 'manual' => true],
+        'apps' => ['title' => 'Connect the Windows till or phone app', 'text' => 'Install the app and log in with your restaurant code. Sales sync even when the internet drops.', 'url' => 'download', 'tour' => null, 'manual' => true],
     ];
 
     /** @return list<array{key: string, title: string, text: string, url: string, tour: ?string, manual: bool, done: bool}> */

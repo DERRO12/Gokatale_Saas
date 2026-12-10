@@ -15,6 +15,9 @@
       </dl>
       <p class="gk-help">Keep the restaurant code. Staff use it with their PIN, and the Windows and mobile apps ask for it when you connect them.</p>
       <a class="gk-btn gk-btn-primary" style="margin-top:12px" href="{{ $platform['login_url'] }}">Log in and start selling</a>
+      <h3 style="margin:30px 0 4px;font-size:17px">Install the apps</h3>
+      <p class="gk-help" style="margin:0">Optional. Log in to them with your email, or staff with the restaurant code and their PIN.</p>
+      @include('site._download-buttons')
     </div>
   </div>
 </section>

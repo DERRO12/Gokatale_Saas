@@ -21,7 +21,7 @@
     <a class="gk-logo" href="{{ route('home') }}"><span class="gk-logo-mark">G</span> {{ $platform['name'] }}</a>
     <div class="gk-nav-links">
       <a href="{{ route('home') }}#features">Features</a>
-      <a href="{{ route('home') }}#apps">Apps</a>
+      <a href="{{ route('download') }}">Download</a>
       <a href="{{ route('home') }}#pricing">Pricing</a>
       <a href="{{ route('home') }}#faq">FAQ</a>
       <a href="{{ $platform['login_url'] }}">Log in</a>

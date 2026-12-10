@@ -168,7 +168,8 @@ fi
 
 say "Applying database updates"
 sudo -u www-data env $(envs | xargs) GK_CLI_DEBUG=1 "php$PHPV" legacy/index.php gk_cli migrate
-run artisan storage:link >/dev/null 2>&1 || true
+"php$PHPV" artisan storage:link >/dev/null 2>&1 || true   # as root: public/ is root-owned
+mkdir -p storage/app/public/releases; chown -R www-data:www-data storage
 run artisan config:cache
 run artisan route:cache
 run artisan view:cache
@@ -181,7 +182,8 @@ server {
     server_name $HOST www.$HOST;
     root $APP/public;
     index index.php;
-    client_max_body_size 25m;
+    client_max_body_size 310m;   # app uploads (.exe, .apk) in Super admin, App versions
+    client_body_timeout 300s;
     access_log /var/log/nginx/gokatale.access.log;
     error_log  /var/log/nginx/gokatale.error.log warn;
 
@@ -203,7 +205,7 @@ server {
         fastcgi_pass unix:$SOCK;
         fastcgi_param HTTPS on;
         fastcgi_param HTTP_X_FORWARDED_PROTO https;
-        fastcgi_read_timeout 120;
+        fastcgi_read_timeout 300;
     }
 }
 NGINX
