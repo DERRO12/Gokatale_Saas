@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
-# Gokatale POS: install or update on an Ubuntu server that already has nginx, PHP 8.3-FPM and MySQL.
-# Run as root (sudo) from the folder holding gokatale-release.tar.gz:
-#   sudo bash install.sh gokatale.tech
-# Safe to run again for updates: keeps .env, uploads and the database; applies new migrations.
-# It never stops, edits or restarts other sites: it only adds its own nginx site and reloads nginx.
+# Gokatale POS: install or update from GitHub on an Ubuntu server that already has nginx, PHP 8.3-FPM and MySQL.
+#
+# First install (on the VPS):
+#   curl -fsSL https://raw.githubusercontent.com/DERRO12/Gokatale_Saas/laravel/deploy/install.sh -o install-gokatale.sh
+#   sudo bash install-gokatale.sh gokatale.tech
+# Every update after that (pulls the latest code from GitHub):
+#   sudo gokatale-update
+#
+# Keeps .env, uploads and the database; applies new migrations. Never stops, edits or restarts other
+# sites: it only adds its own nginx site and reloads nginx and PHP-FPM.
 set -euo pipefail
 
 HOST="${1:-}"
-[ -n "$HOST" ] || { echo "Usage: sudo bash install.sh <hostname, e.g. gokatale.tech>"; exit 1; }
+REPO="${GK_REPO:-https://github.com/DERRO12/Gokatale_Saas.git}"
+BRANCH="${GK_BRANCH:-laravel}"
 APP=/var/www/gokatale
-TARBALL="$(dirname "$0")/gokatale-release.tar.gz"
 PHPV=8.3
 SOCK="/run/php/php${PHPV}-fpm.sock"
 DB=gokatale
@@ -18,12 +23,16 @@ SECRETS=/root/gokatale-credentials.txt
 
 say() { printf '\n==> %s\n' "$*"; }
 [ "$(id -u)" = 0 ] || { echo "Please run with sudo."; exit 1; }
-[ -f "$TARBALL" ] || { echo "Missing $TARBALL"; exit 1; }
+if [ -z "$HOST" ] && [ -f "$APP/.env" ]; then
+  HOST=$(grep -E '^APP_URL=' "$APP/.env" | sed -E 's#^APP_URL=https?://##; s#/.*##; s#"##g')
+fi
+[ -n "$HOST" ] || { echo "Usage: sudo bash install-gokatale.sh <hostname, e.g. gokatale.tech>"; exit 1; }
 
 say "Checking the server"
 command -v "php$PHPV" >/dev/null || { echo "php$PHPV not found"; exit 1; }
 [ -S "$SOCK" ] || { echo "PHP-FPM socket $SOCK not found (is php$PHPV-fpm running?)"; exit 1; }
 command -v nginx >/dev/null || { echo "nginx not found"; exit 1; }
+command -v git >/dev/null || { echo "git not found. Install it:  sudo apt-get install -y git"; exit 1; }
 missing=""
 for m in mysqli pdo_mysql mbstring xml curl gd zip bcmath intl fileinfo tokenizer ctype openssl; do
   "php$PHPV" -m | grep -qi "^$m$" || missing="$missing $m"
@@ -35,29 +44,47 @@ if [ -n "$missing" ]; then
 fi
 free -m | awk '/Mem:/{print "Memory free (MB): "$7}'
 
+say "Composer (PHP package tool)"
+if ! command -v composer >/dev/null; then
+  tmpc=$(mktemp -d)
+  expected=$(curl -fsSL https://composer.github.io/installer.sig)
+  curl -fsSL https://getcomposer.org/installer -o "$tmpc/setup.php"
+  actual=$("php$PHPV" -r "echo hash_file('sha384', '$tmpc/setup.php');")
+  [ "$expected" = "$actual" ] || { echo "Composer installer checksum did not match; stopping."; rm -rf "$tmpc"; exit 1; }
+  "php$PHPV" "$tmpc/setup.php" --quiet --install-dir=/usr/local/bin --filename=composer
+  rm -rf "$tmpc"
+fi
+composer --version 2>/dev/null | head -1
+
+say "Code from GitHub ($BRANCH)"
+if [ -d "$APP/.git" ]; then
+  git config --global --add safe.directory "$APP" 2>/dev/null || true
+  git -C "$APP" fetch --depth 50 origin "$BRANCH"
+  git -C "$APP" reset --hard "origin/$BRANCH"
+else
+  if [ -d "$APP" ] && [ -n "$(ls -A "$APP" 2>/dev/null)" ]; then
+    old="$APP.old-$(date +%Y%m%d%H%M%S)"
+    echo "Moving the earlier copy aside to $old"
+    mv "$APP" "$old"
+  fi
+  git clone --depth 50 --branch "$BRANCH" "$REPO" "$APP"
+  git config --global --add safe.directory "$APP" 2>/dev/null || true
+  # keep settings and uploads from an earlier copy, if there was one
+  if [ -n "${old:-}" ]; then
+    [ -f "$old/.env" ] && cp -p "$old/.env" "$APP/.env"
+    for d in legacy/uploads legacy/qr_code legacy/images storage/app; do
+      [ -d "$old/$d" ] && mkdir -p "$APP/$d" && cp -rn "$old/$d/." "$APP/$d/" 2>/dev/null || true
+    done
+  fi
+fi
+git -C "$APP" log -1 --format='Now on %h: %s (%cr)'
+
+say "PHP packages"
+cd "$APP"
+COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --optimize-autoloader --no-interaction --no-progress --no-scripts
+
 FIRST=0
 [ -f "$APP/.env" ] || FIRST=1
-
-say "Unpacking the app to $APP"
-mkdir -p "$APP"
-tmp=$(mktemp -d)
-# Unpack; a stray bad file name must not stop the install, so check the essentials instead of tar's exit code.
-tar -xzf "$TARBALL" -C "$tmp" || echo "Note: some files could not be unpacked (see above); continuing."
-[ -f "$tmp/artisan" ] && [ -f "$tmp/legacy/index.php" ] && [ -f "$tmp/public/index.php" ] || { echo "The app package looks incomplete."; exit 1; }
-# production libraries come in their own package (built with composer --no-dev)
-VENDOR="$(dirname "$0")/gokatale-vendor.tar.gz"
-[ -f "$VENDOR" ] && tar -xzf "$VENDOR" -C "$tmp"
-[ -f "$tmp/vendor/autoload.php" ] || { echo "Missing gokatale-vendor.tar.gz (libraries)"; exit 1; }
-# keep what belongs to this server across updates
-rsync -a --delete \
-  --exclude '.env' --exclude 'storage/' --exclude 'legacy/uploads/' --exclude 'legacy/qr_code/' \
-  --exclude 'legacy/application/logs/' --exclude 'public/storage' \
-  "$tmp"/ "$APP"/
-mkdir -p "$APP/storage/app/public" "$APP/storage/framework/"{cache/data,sessions,views} "$APP/storage/logs" \
-         "$APP/legacy/uploads" "$APP/legacy/qr_code" "$APP/legacy/application/logs" "$APP/bootstrap/cache"
-cp -rn "$tmp/storage/." "$APP/storage/" 2>/dev/null || true
-cp -rn "$tmp/legacy/uploads/." "$APP/legacy/uploads/" 2>/dev/null || true
-rm -rf "$tmp"
 
 if [ "$FIRST" = 1 ]; then
   say "Creating the database and its user"
@@ -96,32 +123,31 @@ ENV
   echo "Database password saved to $SECRETS (root only)."
 fi
 
-say "Permissions"
-chown -R www-data:www-data "$APP/storage" "$APP/bootstrap/cache" "$APP/legacy/uploads" "$APP/legacy/qr_code" "$APP/legacy/application/logs"
-chown root:www-data "$APP/.env"; chmod 640 "$APP/.env"
-cd "$APP"
+say "Folders and permissions"
+mkdir -p storage/app/public storage/framework/{cache/data,sessions,views} storage/logs bootstrap/cache \
+         legacy/uploads legacy/qr_code legacy/application/logs
+chown -R www-data:www-data storage bootstrap/cache legacy/uploads legacy/qr_code legacy/application/logs
+chown root:www-data .env; chmod 640 .env
+
 # The back office (legacy/) does not read .env by itself: hand it the DB_/GK_ settings.
 envs() { grep -E '^(DB_|GK_|APP_URL=)' "$APP/.env" | tr -d '"'; }
 run() { sudo -u www-data env $(envs | xargs) "php$PHPV" "$@"; }
 
-if [ "$FIRST" = 1 ]; then
-  run artisan key:generate --force
-  # Fresh database: load the base schema and the platform seed (only when empty).
-  if [ "$(mysql -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$DB'")" = 0 ]; then
-    say "Loading the base schema and seed"
-    mysql "$DB" < legacy/database/schema.sql
-    mysql "$DB" < legacy/database/seed.sql
-  fi
-fi
+[ "$FIRST" = 1 ] && run artisan key:generate --force
+run artisan package:discover >/dev/null
 
-run artisan package:discover --ansi >/dev/null
+if [ "$(mysql -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$DB'")" = 0 ]; then
+  say "Loading the base schema and seed (empty database)"
+  mysql "$DB" < legacy/database/schema.sql
+  mysql "$DB" < legacy/database/seed.sql
+fi
 
 say "Applying database updates"
 run legacy/index.php gk_cli migrate
 run artisan storage:link >/dev/null 2>&1 || true
-run artisan config:cache
-run artisan route:cache
-run artisan view:cache
+run artisan config:cache >/dev/null
+run artisan route:cache >/dev/null
+run artisan view:cache >/dev/null
 
 say "Web server site for $HOST"
 cat > /etc/nginx/sites-available/gokatale <<NGINX
@@ -160,13 +186,24 @@ NGINX
 ln -sf /etc/nginx/sites-available/gokatale /etc/nginx/sites-enabled/gokatale
 nginx -t
 systemctl reload nginx
+systemctl reload "php$PHPV-fpm" || true
 
-say "Scheduled jobs (every minute, as www-data)"
+say "Scheduled jobs and the update command"
 cat > /etc/cron.d/gokatale <<CRON
 * * * * * www-data cd $APP && php$PHPV artisan schedule:run >> /dev/null 2>&1
 15 0 * * * www-data cd $APP && env \$(grep -E '^(DB_|GK_)' $APP/.env | tr -d '"' | xargs) php$PHPV legacy/index.php gk_cli expire_subscriptions >> /dev/null 2>&1
 CRON
 chmod 644 /etc/cron.d/gokatale
+cat > /usr/local/bin/gokatale-update <<'UPD'
+#!/usr/bin/env bash
+# Pulls the latest Gokatale code from GitHub and applies it (runs a copy, since the update replaces the script).
+set -e
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+tmp=$(mktemp); curl -fsSL "https://raw.githubusercontent.com/DERRO12/Gokatale_Saas/${GK_BRANCH:-laravel}/deploy/install.sh" -o "$tmp" \
+  || cp /var/www/gokatale/deploy/install.sh "$tmp"
+bash "$tmp" "$@"; rm -f "$tmp"
+UPD
+chmod 755 /usr/local/bin/gokatale-update
 
 say "Local check"
 code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $HOST" http://127.0.0.1/up || true)
@@ -180,4 +217,4 @@ if [ "$FIRST" = 1 ]; then
   unset SA_PASS
 fi
 
-say "Done. Last step: in Cloudflare add the public hostname $HOST -> HTTP localhost:80 on the existing tunnel."
+say "Done: https://$HOST  (updates later: sudo gokatale-update)"
