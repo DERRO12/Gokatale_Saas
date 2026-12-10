@@ -297,7 +297,7 @@ body.gk { font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif
 .gk-topbanner{display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;padding:9px 16px;font-size:14px;text-align:center;background:#0b7a4b;color:#fff}
 .gk-topbanner.accent{background:#f2a516;color:#2a1b00}.gk-topbanner.dark{background:#13201c;color:#fff}
 .gk-topbanner a{color:inherit!important;font-weight:700;text-decoration:underline;text-underline-offset:3px}
-.gk-logo-img{display:block;height:40px;width:auto;max-width:220px;object-fit:contain}
+.gk-logo-img{display:block;height:48px;width:auto;max-width:240px;object-fit:contain}
 /* Home hero slides */
 .gk-slider{position:relative;min-height:560px;overflow:hidden;background:var(--gk-grad,linear-gradient(135deg,#053b2a,#0b7a4b));color:#fff}
 .gk-slide{position:absolute;inset:0;display:flex;align-items:center;opacity:0;visibility:hidden;transition:opacity .8s ease,visibility .8s}
@@ -329,3 +329,4 @@ body.gk { font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif
 .gk-sup-st{flex:none;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#eef2f0;color:#43524c;white-space:nowrap}
 .gk-sup-st.open{background:#fff4dc;color:#8a5a00}.gk-sup-st.pending{background:#e6f0ff;color:#1d4ed8}.gk-sup-st.answered{background:#dcfce7;color:#166534}
 @media (max-width:900px){.gk-sup,.gk-sup-two{grid-template-columns:1fr}}
+@media (max-width:760px){.gk-slide::before{background:linear-gradient(180deg,rgba(4,30,22,.9) 0%,rgba(4,30,22,.82) 60%,rgba(4,30,22,.7) 100%)}.gk-slide-bg{object-position:72% center}.gk-logo-img{height:42px}}
