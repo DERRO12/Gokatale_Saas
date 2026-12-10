@@ -50,11 +50,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 |		my-controller/my-method	-> my_controller/my_method
 */
 
-$route['default_controller'] = 'site';
-$route['signup'] = 'site/signup';
-$route['welcome'] = 'site/welcome';
-$route['pricing'] = 'site/pricing';
-$route['superadmin'] = 'superadmin/index';
+$route['default_controller'] = 'Authentication';
 $route['api/v1/pos/sales'] = 'api_v1_sync/api_sales';
 $route['api/v1/pos/orders'] = 'api_v1_sync/api_orders';
 $route['api/v1/(.+)'] = 'api_v1/route/$1';
