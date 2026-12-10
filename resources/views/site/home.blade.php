@@ -8,7 +8,7 @@
 <header class="gk-hero">
   <div class="gk-wrap">
     <div>
-      <span class="gk-eyebrow">Restaurant POS &middot; Kitchen &middot; Inventory &middot; Reports</span>
+      <span class="gk-eyebrow">Restaurants &amp; shops &middot; POS &middot; Stock &middot; Reports</span>
       <h1>Run every table, ticket and shilling <em>from one place.</em></h1>
       <p class="lead">Gokatale POS takes orders at the counter, sends them to the kitchen, tracks your stock and shows you today's profit, even when the internet drops.</p>
       <div class="gk-hero-cta">

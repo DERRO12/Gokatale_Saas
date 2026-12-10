@@ -4,7 +4,7 @@
 @php
   // Search and share details. Pages pass title, description, noindex, schema (extra JSON-LD) and crumbs.
   $siteName = $platform['name'];
-  $metaTitle = $title ?? ($platform['seo_title'] ?: 'Restaurant POS Software in Uganda | ' . $siteName);
+  $metaTitle = $title ?? ($platform['seo_title'] ?: 'Restaurant & Shop POS Software in Uganda | ' . $siteName);
   $metaDesc = $description ?? ($platform['seo_description'] ?: $siteName . ' is restaurant POS software for Uganda: orders by table, kitchen tickets, stock, mobile money and daily profit reports, for restaurants, bars, cafés and hotels. Works offline. Free trial.');
   $canonical = url()->current();
   $ogImage = asset('assets/gokatale/og-image.png');
