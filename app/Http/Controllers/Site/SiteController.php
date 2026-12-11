@@ -59,6 +59,9 @@ class SiteController extends Controller
         if (! $this->signupOpen()) {
             return view('site.signup-closed');
         }
+        if ($request->filled('ref')) {   // invite link: gokatale.tech/signup?ref=<business>
+            session(['gk_ref' => substr(preg_replace('/[^a-z0-9-]/', '', strtolower((string) $request->query('ref'))), 0, 120)]);
+        }
         $plans = $this->plans();
         $default = $plans->count() > 1 ? $plans[1]->id : $plans->first()?->id;
 
@@ -82,6 +85,11 @@ class SiteController extends Controller
 
         // Welcome email and SMS after the page is sent, so signup does not wait on Gmail or EgoSMS.
         $company = $r['company'];
+        $ref = session()->pull('gk_ref');
+        if ($ref) {
+            $by = \Illuminate\Support\Facades\DB::table('tbl_companies')->where('slug', $ref)->where('id', '!=', 1)->where('id', '!=', $company->id)->value('id');
+            if ($by) $company->forceFill(['gk_referred_by' => $by])->save();
+        }
         dispatch(fn () => app(AutoMessages::class)->welcome($company->fresh()))->afterResponse();
 
         return redirect()->route('welcome')->with('welcome', [

@@ -513,6 +513,17 @@ class Gk_migrator {
         $this->addColumn('tbl_outlets', 'gk_business_type', "VARCHAR(30) NULL");
     }
 
+    /** Referrals: who invited a business, and whether the inviter got its free month. */
+    public function m20261211_2_referrals() {
+        $this->addColumn('tbl_companies', 'gk_referred_by', "INT NULL");
+        $this->addColumn('tbl_companies', 'gk_referral_rewarded', "TINYINT(1) NOT NULL DEFAULT 0");
+    }
+
+    /** The owner's end-of-day summary can be switched off per business. */
+    public function m20261211_3_daily_summary() {
+        $this->addColumn('tbl_companies', 'gk_daily_summary', "TINYINT(1) NOT NULL DEFAULT 1");
+    }
+
     /** WhatsApp ordering: per-outlet switch and number, and the orders customers send. */
     public function m20261211_1_whatsapp_orders() {
         $this->addColumn('tbl_outlets', 'gk_wa_enabled', "TINYINT(1) NOT NULL DEFAULT 0");

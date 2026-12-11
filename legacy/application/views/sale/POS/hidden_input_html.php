@@ -266,6 +266,7 @@ foreach ($waiters as $waiter){
 <input type="hidden" id="outlet_address" value="<?php echo escape_output($this->session->userdata('address')); ?>">
 <input type="hidden" id="outlet_phone" value="<?php echo escape_output($this->session->userdata('phone')); ?>">
 <input type="hidden" id="invoice_footer" value="<?php echo escape_output($getCompanyInfo->invoice_footer); ?>">
+<input type="hidden" id="gk_powered" value="Powered by Gokatale POS · <?php echo htmlspecialchars(parse_url(base_url(), PHP_URL_HOST) ?: "gokatale.tech"); ?>">
 <input type="hidden" id="user_name" value="<?php echo escape_output($this->session->userdata('full_name')); ?>">
 <input type="hidden" id="user_id" value="<?php echo escape_output($this->session->userdata('user_id')); ?>">
 <input type="hidden" id="outlet_id_indexdb" value="<?php echo escape_output($this->session->userdata('outlet_id')); ?>">

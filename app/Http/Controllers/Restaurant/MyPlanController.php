@@ -55,6 +55,9 @@ class MyPlanController extends Controller
             'currency' => PlatformSetting::read('currency') ?: 'UGX',
             'instructions' => (string) PlatformSetting::read('mobile_money_instructions'),
             'whatsapp' => preg_replace('/\D/', '', (string) PlatformSetting::read('support_whatsapp')),
+            'invite' => url('signup?ref='.$c->slug),
+            'invited' => DB::table('tbl_companies')->where('gk_referred_by', $c->id)->count(),
+            'rewarded' => DB::table('tbl_companies')->where('gk_referred_by', $c->id)->where('gk_referral_rewarded', 1)->count(),
             'pending' => SupportTicket::where('company_id', $c->id)->where('category', 'billing')->where('status', '!=', 'closed')
                 ->where('subject', 'like', 'Plan request:%')->latest('id')->first(),
         ]);

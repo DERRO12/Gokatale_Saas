@@ -300,6 +300,7 @@
             endif;
             ?>
             <p class="text-center"> <?php echo ($company_info->invoice_footer) ?></p>
+                <p class="text-center" style="font-size:10px;margin-top:4px">Powered by Gokatale POS · <?php echo htmlspecialchars(parse_url(base_url(), PHP_URL_HOST) ?: "gokatale.tech"); ?></p>
             <p class="text-center">Powered by mauzobooks.com 256755933629</p>
 
         </div>

@@ -14,9 +14,14 @@ Artisan::command('gk:subscriptions', function (SubscriptionService $subscription
     $this->info('Subscription states refreshed.');
 })->purpose('Mark trials and subscriptions that ended as expired');
 
+Artisan::command('gk:daily-summary', function (AutoMessages $messages) {
+    $this->info($messages->dailySummaries().' daily summaries sent.');
+})->purpose('Send each owner the day\'s sales summary');
+
 Artisan::command('gk:reminders', function (AutoMessages $messages) {
     $this->info($messages->reminders().' renewal reminders sent.');
 })->purpose('Email and SMS restaurants whose subscription ends soon');
 
 Schedule::command('gk:subscriptions')->hourly();
 Schedule::command('gk:reminders')->dailyAt('09:00');
+Schedule::command('gk:daily-summary')->dailyAt('21:30');

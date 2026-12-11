@@ -5,6 +5,16 @@
   <div>
     <h1>{{ $greeting }}, {{ $name }}</h1>
     <p class="gk-help">Here is how your restaurant is doing. <span id="gk-updated">Updated {{ $updated }}</span>, refreshes every minute.</p>
+    @php($gkT = app(\App\Support\Tenant::class))
+    @if ($gkT->user->isAdmin())
+    <p class="gk-help" style="margin-top:4px">
+      <a href="https://wa.me/?text={{ rawurlencode(app(\App\Services\DailySummary::class)->text($gkT->company)) }}" target="_blank" rel="noopener">Send today's summary on WhatsApp</a> ·
+      Daily summary by {{ \App\Models\PlatformSetting::read('daily_summary_channels', 'email') === 'off' ? 'message is off for everyone' : 'email at 9:30 pm:' }}
+      @if (\App\Models\PlatformSetting::read('daily_summary_channels', 'email') !== 'off')
+      <form method="post" action="{{ route('dashboard.summary') }}" style="display:inline">@csrf<button style="border:0;background:none;padding:0;color:var(--gk-accent,#0b7a4b);text-decoration:underline;cursor:pointer;font:inherit">{{ (int) $gkT->company->gk_daily_summary === 1 ? 'on (turn off)' : 'off (turn on)' }}</button></form>
+      @endif
+    </p>
+    @endif
   </div>
   <form class="gk-dash-filters" method="get" id="gk-dash-form">
     <div class="gk-seg">

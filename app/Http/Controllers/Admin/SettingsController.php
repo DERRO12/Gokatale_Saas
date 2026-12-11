@@ -54,10 +54,11 @@ class SettingsController extends Controller
             'auto_welcome' => ['Welcome email and SMS when a restaurant signs up (1 = on, 0 = off)', ['required', 'in:0,1'], 'text'],
             'reminder_days' => ['Renewal reminders, days before the end (for example 7,3,1; empty = off)', ['nullable', 'regex:/^\s*\d{1,2}(\s*,\s*\d{1,2})*\s*$/'], 'text'],
             'reminder_channels' => ['Send reminders by (email, sms or email,sms)', ['nullable', 'regex:/^\s*(email|sms)(\s*,\s*(email|sms))?\s*$/'], 'text'],
+            'daily_summary_channels' => ['Owners\' end-of-day sales summary at 9:30 pm by (email, sms, email,sms, or off). SMS costs credit for every business, every day.', ['nullable', 'regex:/^\s*(off|(email|sms)(\s*,\s*(email|sms))?)\s*$/'], 'text'],
         ],
     ];
 
-    public const DEFAULTS = ['smtp_host' => 'smtp.gmail.com', 'smtp_port' => '587', 'auto_welcome' => '1', 'reminder_days' => '7,3,1', 'reminder_channels' => 'email,sms'];
+    public const DEFAULTS = ['smtp_host' => 'smtp.gmail.com', 'smtp_port' => '587', 'auto_welcome' => '1', 'reminder_days' => '7,3,1', 'reminder_channels' => 'email,sms', 'daily_summary_channels' => 'email'];
 
     public function edit(PlatformMailer $mailer, EgoSms $sms): View
     {
@@ -85,7 +86,7 @@ class SettingsController extends Controller
                 $rules[$k] = $f[1];
             }
         }
-        $d = $request->validate($rules, ['reminder_days.regex' => 'Write reminder days like 7,3,1.', 'reminder_channels.regex' => 'Write email, sms or email,sms.']);
+        $d = $request->validate($rules, ['reminder_days.regex' => 'Write reminder days like 7,3,1.', 'reminder_channels.regex' => 'Write email, sms or email,sms.', 'daily_summary_channels.regex' => 'Write email, sms, email,sms or off.']);
         foreach (self::SECTIONS as $fields) {
             foreach ($fields as $k => $f) {
                 $v = trim((string) ($d[$k] ?? ''));

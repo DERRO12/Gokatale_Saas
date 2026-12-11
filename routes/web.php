@@ -101,3 +101,12 @@ Route::middleware('restaurant')->prefix('whatsapp-orders')->name('wa.')->control
     Route::get('poster', 'poster')->name('poster');
     Route::post('{order}/status', 'status')->whereNumber('order')->middleware('throttle:60,1')->name('status');
 });
+
+// The owner switches the end-of-day summary on or off.
+Route::middleware('restaurant')->post('overview/daily-summary', function () {
+    $t = app(\App\Support\Tenant::class);
+    abort_unless($t->user->isAdmin(), 403);
+    $t->company->forceFill(['gk_daily_summary' => (int) $t->company->gk_daily_summary === 1 ? 0 : 1])->save();
+
+    return back();
+})->name('dashboard.summary');

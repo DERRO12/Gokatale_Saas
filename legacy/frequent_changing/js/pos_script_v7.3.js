@@ -3536,7 +3536,7 @@
         invoice_print+= `</tbody>
                                 </table>
                             <p style="text-align:center;margin:0px">` + (order.paid_date_time) + `</p>
-                                <p style="text-align:center;margin:0px"> `+invoice_footer+`</p>
+                                <p style="text-align:center;margin:0px"> `+invoice_footer+`</p><p style="text-align:center;margin:2px 0 0;font-size:10px">`+($("#gk_powered").val() || "")+`</p>
                                 <p style="text-align:center;margin:0px">`+invoice_powered_by+`</p>
                                 <br>
                                 <div class="text-center"><div id="`+qrcode_id+`"></div></div>

@@ -126,9 +126,26 @@ class SubscriptionService
                 'number_of_maximum_invoices' => $plan->number_of_maximum_invoices,
             ])->save();
             $this->syncLegacyAccess($c);
+            $this->rewardReferrer($c, $amount);
 
             return $payment;
         });
+    }
+
+    /** A business's first paid payment gives the business that invited it a free month, once. */
+    private function rewardReferrer(Company $c, float $amount): void
+    {
+        if ($amount <= 0 || ! $c->gk_referred_by || (int) $c->gk_referral_rewarded === 1) {
+            return;
+        }
+        $by = Company::find($c->gk_referred_by);
+        $c->forceFill(['gk_referral_rewarded' => 1])->save();
+        if (! $by || $by->isPlatform()) {
+            return;
+        }
+        $this->extend($by, 30);
+        \Illuminate\Support\Facades\DB::table('gk_account_events')->insert(['company_id' => $by->id, 'action' => 'referral_reward',
+            'reason' => 'Free month: '.$c->business_name.' joined and paid', 'admin_user_id' => null, 'created_at' => now()]);
     }
 
     public function extend(Company $c, int $days): void

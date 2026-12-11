@@ -58,6 +58,32 @@ class AutoMessages
         return $sent;
     }
 
+    /** End-of-day summary to each owner who sold something today (once a day, can be switched off per business). */
+    public function dailySummaries(): int
+    {
+        $channels = $this->channels((string) PlatformSetting::read('daily_summary_channels', 'email'));
+        if (! $channels) {
+            return 0;
+        }
+        $kind = 'daily:'.today()->toDateString();
+        $summary = app(\App\Services\DailySummary::class);
+        $sent = 0;
+        Company::tenants()->where('gk_daily_summary', 1)->whereIn('subscription_status', ['active', 'trial', 'grace'])
+            ->whereExists(fn ($q) => $q->from('tbl_sales')->whereColumn('tbl_sales.company_id', 'tbl_companies.id')
+                ->where('sale_date', today()->toDateString())->where('order_status', 3)->where('del_status', 'Live'))
+            ->each(function (Company $c) use ($channels, $kind, $summary, &$sent) {
+                if (DB::table('gk_messages')->where('company_id', $c->id)->where('kind', $kind)->exists()) {
+                    return;
+                }
+                $text = $summary->text($c);
+                $this->broadcaster->send([$c], $channels, 'Today at {business}', $text.(in_array('email', $channels, true)
+                    ? "\n\nSee more: ".url('overview')."\nTo stop these, open the dashboard and turn off the daily summary." : ''), $kind);
+                $sent++;
+            });
+
+        return $sent;
+    }
+
     private function channels(string $list): array
     {
         $want = array_map('trim', explode(',', strtolower($list)));
