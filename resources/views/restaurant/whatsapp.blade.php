@@ -72,6 +72,28 @@
     </div>
   </div>
 
+  @if ($canSetUp)
+  @php
+    $greet = "Hello! Welcome to {$outlet->outlet_name}. 👋\nOrder here in 1 minute, see all our items and prices: {$link}\nPick what you want and tap Send. We reply right away.";
+    $away = "Thanks for your message! We are away right now, but you can still order here: {$link}\nWe will confirm as soon as we are back.";
+    $menuReply = "Here is our menu with prices. Tap to order: {$link}";
+  @endphp
+  <div class="gk-card">
+    <h2>Reply automatically on WhatsApp (free, no sign-up)</h2>
+    <p class="gk-help" style="margin:0 0 10px">The <b>WhatsApp Business</b> app (free on Play Store) can answer customers by itself. Paste these three messages once, and every customer who writes to you gets your order link automatically.</p>
+    @foreach ([['Greeting message', 'Settings → Business tools → Greeting message → turn on, paste, Save. Sent to new customers and anyone who has not written for 14 days.', $greet],
+               ['Away message', 'Settings → Business tools → Away message → turn on, "Outside of business hours", paste, Save.', $away],
+               ['Quick reply /menu', 'Settings → Business tools → Quick replies → + → shortcut "menu", paste, Save. In any chat, type /menu to send it.', $menuReply]] as [$title, $how, $text])
+    <div style="border:1px solid #e3ebe6;border-radius:12px;padding:12px;margin-bottom:10px">
+      <b>{{ $title }}</b> <span class="gk-help">· {{ $how }}</span>
+      <div style="white-space:pre-line;background:#f6faf7;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:14px" data-copy>{{ $text }}</div>
+      <button type="button" class="gk-btn gk-btn-ghost gk-btn-sm" onclick="var b=this;navigator.clipboard.writeText(b.previousElementSibling.innerText).then(function(){b.textContent='Copied, now paste it in WhatsApp Business'})">Copy message</button>
+    </div>
+    @endforeach
+    <p class="gk-help" style="margin:0">Also put your link in WhatsApp Business → Settings → Business profile → Website, and on your status every morning.</p>
+  </div>
+  @endif
+
   @if ($canSell)
   <div class="gk-card">
     <h2>Orders</h2>
