@@ -27,6 +27,8 @@ return new class
         'support',
         'upgrade',
         'plan',
+        'order',
+        'whatsapp-orders',
         'manage',
         'welcome',
         'download',

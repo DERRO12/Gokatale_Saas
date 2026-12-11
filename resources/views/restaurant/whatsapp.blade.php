@@ -1,0 +1,138 @@
+@extends('layouts.backoffice', ['title' => 'WhatsApp orders'])
+
+@php
+  $money = fn ($v) => \App\Services\WhatsAppOrders::money($company, (float) $v);
+  $labels = ['new' => ['New', 'warn'], 'accepted' => ['Accepted', 'info'], 'ready' => ['Ready', 'ok'], 'done' => ['Done', 'mute'], 'cancelled' => ['Cancelled', 'bad']];
+  $on = (int) $outlet->gk_wa_enabled === 1;
+  $shareText = 'Order from '.$outlet->outlet_name.' on WhatsApp: '.$link;
+@endphp
+
+@section('content')
+<style>
+.gkwa{display:grid;gap:16px;max-width:1100px}
+.gkwa-top{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}@media(max-width:900px){.gkwa-top{grid-template-columns:1fr}}
+.gkwa h2{margin:0 0 6px;font-size:18px}
+.gkwa-link{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#f1f8f4;border-radius:12px;padding:10px 12px;font-weight:600;word-break:break-all}
+.gkwa-qr{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.gkwa-qr svg{border:1px solid #e3ebe6;border-radius:12px;padding:6px;background:#fff}
+.gkwa-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.gkwa-tabs a{padding:7px 14px;border-radius:999px;border:1px solid #d6e4dc;text-decoration:none;color:#244;font-size:14px}.gkwa-tabs a.on{background:#0b7a4b;color:#fff;border-color:#0b7a4b}
+.gkwa-o{border:1px solid #e3ebe6;border-radius:14px;padding:14px;margin-bottom:10px;background:#fff}
+.gkwa-o.new{border-color:#f59e0b;box-shadow:0 0 0 3px #fef3c7}
+.gkwa-o header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.gkwa-o ul{margin:8px 0;padding-left:18px;font-size:14px}
+.gkwa-o .act{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.gkwa-b{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.gkwa-b.warn{background:#fef3c7;color:#92400e}.gkwa-b.info{background:#e0f2fe;color:#075985}.gkwa-b.ok{background:#dcfce7;color:#166534}.gkwa-b.mute{background:#eef2f0;color:#567}.gkwa-b.bad{background:#fee2e2;color:#991b1b}
+.gkwa-steps{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.7}
+.gkwa label.chk{display:flex;gap:8px;align-items:center;font-weight:600;margin:6px 0}
+</style>
+
+<div class="gkwa">
+  @if (session('ok'))<div class="gk-alert gk-alert-ok">{{ session('ok') }}</div>@endif
+  @if ($errors->any())<div class="gk-alert gk-alert-error">{{ $errors->first() }}</div>@endif
+
+  @if ($outlets->count() > 1)
+  <form method="get" style="display:flex;gap:8px;align-items:center"><span class="gk-help">Branch</span>
+    <select name="outlet" onchange="this.form.submit()">@foreach ($outlets as $ot)<option value="{{ $ot->id }}" @selected($ot->id == $outlet->id)>{{ $ot->outlet_name }}</option>@endforeach</select>
+  </form>
+  @endif
+
+  <div class="gkwa-top">
+    @if ($canSetUp)
+    <form class="gk-card" method="post" action="{{ route('wa.settings') }}">@csrf
+      <input type="hidden" name="outlet_id" value="{{ $outlet->id }}">
+      <h2>WhatsApp ordering {!! $on ? '<span class="gkwa-b ok">On</span>' : '<span class="gkwa-b mute">Off</span>' !!}</h2>
+      <p class="gk-help" style="margin:0 0 10px">Customers open your link, pick items from your list, type their name and number, and the order comes to your WhatsApp and to this page.</p>
+      <label class="chk"><input type="checkbox" name="enabled" value="1" @checked($on || ! $outlet->gk_wa_number)> Take orders on WhatsApp</label>
+      <div class="gk-field"><label for="wan">WhatsApp number that receives orders</label>
+        <input id="wan" name="number" type="tel" value="{{ old('number', $outlet->gk_wa_number ?: $outlet->phone) }}" placeholder="0772 123456"></div>
+      <label class="chk"><input type="checkbox" name="delivery" value="1" @checked((int) $outlet->gk_wa_delivery === 1)> We deliver</label>
+      <div class="gk-field"><label for="wad">Delivery fee ({{ \App\Services\WhatsAppOrders::currency($company) }}, 0 for free)</label>
+        <input id="wad" name="delivery_fee" type="number" min="0" step="any" value="{{ old('delivery_fee', (float) $outlet->gk_wa_delivery_fee) }}"></div>
+      <div class="gk-field"><label for="wanote">Message at the top of your page (optional)</label>
+        <input id="wanote" type="text" name="note" maxlength="255" value="{{ old('note', $outlet->gk_wa_note) }}" placeholder="Open 8am to 10pm. Free delivery in Ntinda."></div>
+      <button class="gk-btn gk-btn-primary">{{ $on ? 'Save' : 'Turn on WhatsApp ordering' }}</button>
+      <p class="gk-help" style="margin:10px 0 0">{{ $items }} items are on your page. To change them, edit prices and items in the menu; to hide an item online, untick it in "Items sold online".</p>
+    </form>
+    @endif
+
+    <div class="gk-card">
+      <h2>Your order link</h2>
+      @if (! $on)<p class="gk-help">Turn WhatsApp ordering on to start taking orders with this link.</p>@endif
+      <div class="gkwa-link"><span id="walink">{{ $link }}</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+        <button type="button" class="gk-btn gk-btn-ghost gk-btn-sm" id="copy">Copy link</button>
+        <a class="gk-btn gk-btn-primary gk-btn-sm" target="_blank" rel="noopener" href="https://wa.me/?text={{ rawurlencode($shareText) }}">Share on WhatsApp</a>
+        <a class="gk-btn gk-btn-ghost gk-btn-sm" target="_blank" href="{{ $link }}">Open my page</a>
+        <a class="gk-btn gk-btn-ghost gk-btn-sm" target="_blank" href="{{ route('wa.poster', ['outlet' => $outlet->id]) }}">Print QR poster</a>
+      </div>
+      <div class="gkwa-qr">{!! $qr !!}
+        <ol class="gkwa-steps"><li>Put the link on your WhatsApp status and business profile.</li><li>Print the QR poster for your counter and tables.</li><li>Orders show below, with a sound, and on your WhatsApp.</li></ol>
+      </div>
+    </div>
+  </div>
+
+  @if ($canSell)
+  <div class="gk-card">
+    <h2>Orders</h2>
+    <div class="gkwa-tabs">
+      @foreach (['open' => 'To do ('.(($counts['new'] ?? 0) + ($counts['accepted'] ?? 0) + ($counts['ready'] ?? 0)).')', 'done' => 'Done', 'cancelled' => 'Cancelled', 'all' => 'All'] as $k => $l)
+        <a href="{{ route('wa.index', ['outlet' => $outlet->id, 'status' => $k]) }}" class="{{ $status === $k ? 'on' : '' }}">{{ $l }}</a>
+      @endforeach
+    </div>
+    @forelse ($orders as $o)
+      @php($items = json_decode($o->items, true) ?: [])
+      <div class="gkwa-o {{ $o->status === 'new' ? 'new' : '' }}" data-id="{{ $o->id }}" data-items='@json(array_map(fn ($i) => ['id' => $i['id'], 'qty' => $i['qty']], $items))'>
+        <header><b>#{{ $o->id }} · {{ $o->customer_name }} · <a href="tel:+{{ $o->customer_phone }}">+{{ $o->customer_phone }}</a></b>
+          <span><span class="gkwa-b {{ $labels[$o->status][1] ?? 'mute' }}">{{ $labels[$o->status][0] ?? $o->status }}</span> <small class="gk-help">{{ \Carbon\Carbon::parse($o->created_at)->diffForHumans() }}</small></span></header>
+        <ul>@foreach ($items as $i)<li>{{ $i['qty'] }} x {{ $i['name'] }} <span class="gk-help">{{ $money($i['qty'] * $i['price']) }}</span></li>@endforeach</ul>
+        <div><b>{{ $money($o->total) }}</b> @if ((float) $o->delivery_fee > 0)<span class="gk-help">(delivery {{ $money($o->delivery_fee) }})</span>@endif ·
+          {{ $o->type === 'delivery' ? 'Deliver to: '.$o->address : 'Pickup' }}@if ($o->note) · <i>{{ $o->note }}</i>@endif</div>
+        <div class="act">
+          @if ($o->status === 'new')<button class="gk-btn gk-btn-primary gk-btn-sm" data-st="accepted">Accept and tell customer</button>@endif
+          @if (in_array($o->status, ['new', 'accepted']))<button class="gk-btn gk-btn-ghost gk-btn-sm" data-st="ready">{{ $o->type === 'delivery' ? 'On the way' : 'Ready for pickup' }}</button>@endif
+          @if (in_array($o->status, ['new', 'accepted', 'ready']))
+            <button class="gk-btn gk-btn-ghost gk-btn-sm" data-pos>Ring up on POS</button>
+            <button class="gk-btn gk-btn-ghost gk-btn-sm" data-st="done">Done</button>
+            <button class="gk-btn gk-btn-ghost gk-btn-sm" data-st="cancelled" style="color:#b42318">Cancel</button>
+          @endif
+          <a class="gk-btn gk-btn-ghost gk-btn-sm" target="_blank" rel="noopener" href="https://wa.me/{{ $o->customer_phone }}">Chat</a>
+        </div>
+      </div>
+    @empty
+      <p class="gk-help">No orders here yet. Share your link to get your first WhatsApp order.</p>
+    @endforelse
+  </div>
+  @endif
+</div>
+
+<script>
+(function () {
+  var csrf = @json(csrf_token()), pos = @json(url('POSChecker/posAndWaiterMiddleman'));
+  var c = document.getElementById('copy');
+  if (c) c.onclick = function () { navigator.clipboard.writeText(document.getElementById('walink').textContent.trim()).then(function () { c.textContent = 'Copied'; setTimeout(function () { c.textContent = 'Copy link'; }, 1500); }); };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-st],[data-pos]'); if (!b) return;
+    var card = b.closest('.gkwa-o'), id = card.dataset.id;
+    if (b.hasAttribute('data-pos')) {
+      localStorage.setItem('gk_wa_pos', JSON.stringify({ id: id, items: JSON.parse(card.dataset.items), at: Date.now() }));
+      window.open(pos, 'gk_pos'); return;
+    }
+    if (b.dataset.st === 'cancelled' && !confirm('Cancel order #' + id + '?')) return;
+    var w = window.open('', '_blank'); b.disabled = true;
+    fetch(@json(url('whatsapp-orders')) + '/' + id + '/status', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf }, body: JSON.stringify({ status: b.dataset.st }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (w) { if (b.dataset.st === 'done') w.close(); else w.location = j.whatsapp; } location.reload(); })
+      .catch(function () { if (w) w.close(); b.disabled = false; alert('Could not update the order. Please try again.'); });
+  });
+  // New orders: refresh the list with a sound.
+  var last = {{ (int) ($orders->where('status', 'new')->max('id') ?? 0) }};
+  setInterval(function () {
+    if (document.hidden) return;
+    fetch(@json(route('wa.feed')), { headers: { 'Accept': 'application/json' } }).then(function (r) { return r.json(); }).then(function (d) {
+      if (d.last > last) { try { var a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(); o.connect(a.destination); o.frequency.value = 880; o.start(); o.stop(a.currentTime + 0.35); } catch (x) {} setTimeout(function () { location.reload(); }, 600); }
+    }).catch(function () {});
+  }, 20000);
+})();
+</script>
+@endsection

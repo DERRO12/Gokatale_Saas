@@ -25,6 +25,8 @@
         if (!d) return;
         var badge = nav.querySelector('[data-gk-pulse="open"]');
         if (badge) { badge.textContent = d.open; badge.hidden = !d.open; }
+        var wa = nav.querySelector('[data-gk-pulse="wa"]');
+        if (wa) { wa.textContent = d.wa || ''; wa.hidden = !d.wa; }
         var today = nav.querySelector('[data-gk-pulse="today"]');
         if (today && d.today) { today.textContent = d.today; today.parentNode.hidden = false; }
       }).catch(function () {});

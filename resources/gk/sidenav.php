@@ -19,6 +19,7 @@ if (!function_exists('gk_sidenav_items')) {
             'Sell' => [
                 ['Dashboard', 'overview', 'view-1', 'M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z', ['overview', 'dashboard'], []],
                 ['POS', 'POSChecker/posAndWaiterMiddleman', 'pos_1-73', 'M4 4h16v12H4zM8 20h8M12 16v4', ['poschecker'], []],
+                ['WhatsApp orders', 'whatsapp-orders', 'pos_1-73', 'M21 11.5a8.4 8.4 0 01-12.6 7.3L3 20l1.3-5.1A8.4 8.4 0 1121 11.5z', ['whatsapp-orders'], []],
                 ['Kitchen screens', 'Kitchen/kitchens', 'view-98', 'M3 11h18M5 11V7a7 7 0 0114 0v4M4 11l1 9h14l1-9', ['waiter'], [
                     ['Kitchen and bar screens', 'Kitchen/kitchens', 'view-98'], ['Waiter screen', 'Waiter/panel', 'view-104'],
                 ]],
@@ -132,7 +133,7 @@ if (!function_exists('gk_sidenav_items')) {
                 if (!$can($key)) continue;
                 $kids = array_values(array_filter($kids, fn ($k) => $can($k[2]) && !(!empty($c['no_apps']) && $k[1] === 'download')));
                 $on = in_array($seg, $match, true) || strtolower($href) === $path || (bool) array_filter($kids, fn ($k) => strtolower($k[1]) === $path);
-                $badge = $label === 'Help and support' && !empty($c['support_new']) ? '<em class="gk-sn-badge" title="New replies from support">' . (int) $c['support_new'] . '</em>' : ($label === 'POS' ? '<em class="gk-sn-badge" data-gk-pulse="open" hidden title="Open orders"></em>' : '');
+                $badge = $label === 'Help and support' && !empty($c['support_new']) ? '<em class="gk-sn-badge" title="New replies from support">' . (int) $c['support_new'] . '</em>' : ($label === 'POS' ? '<em class="gk-sn-badge" data-gk-pulse="open" hidden title="Open orders"></em>' : ($label === 'WhatsApp orders' ? '<em class="gk-sn-badge" data-gk-pulse="wa" hidden title="New WhatsApp orders"></em>' : ''));
                 $rows .= '<div class="gk-sn-item' . ($on ? ' open' : '') . '">';
                 $rows .= '<a href="' . $e($url($href)) . '" class="gk-sn-link' . ($on ? ' on' : '') . '" data-label="' . $e($label) . '">' . $icon($d) . '<span>' . $e($label) . '</span>' . $badge . '</a>';
                 if (count($kids) > 1) {

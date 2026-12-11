@@ -59,6 +59,7 @@ Route::get('overview/pulse', function () {
 
     return response()->json([
         'open' => $open,
+        'wa' => \Illuminate\Support\Facades\DB::table('gk_wa_orders')->where('company_id', $t->company->id)->whereIn('outlet_id', $outlets)->where('status', 'new')->count(),
         'today' => $canSeeMoney ? ($t->company->currency ?: 'UGX').' '.number_format($today) : null,
     ])->header('Cache-Control', 'no-store');
 })->middleware('restaurant')->name('dashboard.pulse');
@@ -86,4 +87,17 @@ Route::middleware('restaurant')->get('upgrade', [\App\Http\Controllers\Restauran
 Route::middleware('restaurant')->controller(\App\Http\Controllers\Restaurant\MyPlanController::class)->group(function () {
     Route::get('plan', 'show')->name('plan.show');
     Route::post('plan/request', 'request')->middleware('throttle:10,1')->name('plan.request');
+});
+
+// WhatsApp ordering: public order page per business/outlet, and the staff page.
+Route::controller(\App\Http\Controllers\Site\OrderController::class)->group(function () {
+    Route::get('order/{slug}/{outlet?}', 'show')->where(['slug' => '[a-z0-9-]+', 'outlet' => '[0-9]+'])->name('order.show');
+    Route::post('order/{slug}/{outlet?}', 'store')->where(['slug' => '[a-z0-9-]+', 'outlet' => '[0-9]+'])->middleware('throttle:8,1')->name('order.store');
+});
+Route::middleware('restaurant')->prefix('whatsapp-orders')->name('wa.')->controller(\App\Http\Controllers\Restaurant\WhatsAppOrdersController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('settings', 'settings')->name('settings');
+    Route::get('feed', 'feed')->name('feed');
+    Route::get('poster', 'poster')->name('poster');
+    Route::post('{order}/status', 'status')->whereNumber('order')->middleware('throttle:60,1')->name('status');
 });

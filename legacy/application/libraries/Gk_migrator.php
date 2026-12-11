@@ -512,4 +512,34 @@ class Gk_migrator {
     public function m20261210_5_outlet_business_type() {
         $this->addColumn('tbl_outlets', 'gk_business_type', "VARCHAR(30) NULL");
     }
+
+    /** WhatsApp ordering: per-outlet switch and number, and the orders customers send. */
+    public function m20261211_1_whatsapp_orders() {
+        $this->addColumn('tbl_outlets', 'gk_wa_enabled', "TINYINT(1) NOT NULL DEFAULT 0");
+        $this->addColumn('tbl_outlets', 'gk_wa_number', "VARCHAR(30) NULL");
+        $this->addColumn('tbl_outlets', 'gk_wa_delivery', "TINYINT(1) NOT NULL DEFAULT 1");
+        $this->addColumn('tbl_outlets', 'gk_wa_delivery_fee', "DECIMAL(14,2) NOT NULL DEFAULT 0");
+        $this->addColumn('tbl_outlets', 'gk_wa_note', "VARCHAR(255) NULL");
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_wa_orders (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            company_id INT NOT NULL,
+            outlet_id INT NOT NULL,
+            customer_id INT NULL,
+            customer_name VARCHAR(120) NOT NULL,
+            customer_phone VARCHAR(30) NOT NULL,
+            type VARCHAR(10) NOT NULL DEFAULT 'pickup' COMMENT 'pickup or delivery',
+            address VARCHAR(255) NULL,
+            note VARCHAR(500) NULL,
+            items TEXT NOT NULL COMMENT 'JSON list of id, name, qty, price',
+            subtotal DECIMAL(14,2) NOT NULL DEFAULT 0,
+            delivery_fee DECIMAL(14,2) NOT NULL DEFAULT 0,
+            total DECIMAL(14,2) NOT NULL DEFAULT 0,
+            status VARCHAR(12) NOT NULL DEFAULT 'new' COMMENT 'new, accepted, ready, done, cancelled',
+            ip VARCHAR(45) NULL,
+            created_at DATETIME NOT NULL,
+            updated_at DATETIME NULL,
+            KEY idx_wa_outlet (outlet_id, status, id),
+            KEY idx_wa_company (company_id, id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
 }

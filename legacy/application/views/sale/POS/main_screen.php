@@ -4891,6 +4891,7 @@ endif;
 <?php endif; ?>
 <script src="<?php echo base_url('assets/gokatale/tour.js'); ?>" defer></script>
 <?php if ($gk_retail): ?><script src="<?php echo base_url('assets/gokatale/gk-retail.js'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-retail.js'); ?>"></script><?php endif; ?>
+<script src="<?php echo base_url('assets/gokatale/gk-wa-pos.js'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-wa-pos.js'); ?>"></script>
 </body>
 
 </html>
