@@ -141,10 +141,14 @@
       window.open(pos, 'gk_pos'); return;
     }
     if (b.dataset.st === 'cancelled' && !confirm('Cancel order #' + id + '?')) return;
-    var w = window.open('', '_blank'); b.disabled = true;
-    fetch(@json(url('whatsapp-orders')) + '/' + id + '/status', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf }, body: JSON.stringify({ status: b.dataset.st }) })
+    var auto = @json($auto);
+    var w = auto ? null : window.open('', '_blank'); b.disabled = true;
+    fetch(@json(url('whatsapp-orders')) + '/' + id + '/status', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf }, body: JSON.stringify({ status: b.dataset.st, auto: auto }) })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (w) { if (b.dataset.st === 'done') w.close(); else w.location = j.whatsapp; } location.reload(); })
+      .then(function (j) {
+        if (w) { if (b.dataset.st === 'done') w.close(); else w.location = j.whatsapp; }
+        else if (j.sent === false && b.dataset.st !== 'done' && confirm('The automatic WhatsApp message could not be sent (the customer may need to write to us first). Open WhatsApp to send it yourself?')) window.open(j.whatsapp, '_blank');
+        location.reload(); })
       .catch(function () { if (w) w.close(); b.disabled = false; alert('Could not update the order. Please try again.'); });
   });
   // New orders: refresh the list with a sound.

@@ -88,6 +88,12 @@ class OrderController extends Controller
                 'status' => 'new', 'ip' => $request->ip(), 'created_at' => now()]);
         });
         $order = DB::table('gk_wa_orders')->find($id);
+        $wa = app(\App\Services\Messaging\TwilioWhatsApp::class);
+        if ($wa->configured()) {   // also tell the business at once, even before the customer taps Send
+            $to = WA::phone($o->gk_wa_number ?: $o->phone);
+            $text = WA::orderText($company, $o, $order)."\n\nOpen: ".url('whatsapp-orders?outlet='.$o->id);
+            dispatch(fn () => $wa->send($to, $text))->afterResponse();
+        }
 
         return response()->json(['ok' => true, 'id' => $id, 'total' => WA::money($company, (float) $order->total),
             'whatsapp' => 'https://wa.me/'.WA::phone($o->gk_wa_number ?: $o->phone).'?text='.rawurlencode(WA::orderText($company, $o, $order))]);

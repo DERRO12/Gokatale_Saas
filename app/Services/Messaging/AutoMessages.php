@@ -94,6 +94,9 @@ class AutoMessages
         if (in_array('sms', $want, true) && app(EgoSms::class)->configured()) {
             $ok[] = 'sms';
         }
+        if (in_array('whatsapp', $want, true) && app(TwilioWhatsApp::class)->configured()) {
+            $ok[] = 'whatsapp';
+        }
 
         return $ok;
     }

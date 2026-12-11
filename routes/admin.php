@@ -74,5 +74,6 @@ Route::middleware(['auth', 'super-admin'])->group(function () {
     Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::post('settings/test-email', [SettingsController::class, 'testEmail'])->name('settings.test-email');
     Route::post('settings/sms-balance', [SettingsController::class, 'smsBalance'])->name('settings.sms-balance');
+    Route::post('settings/test-whatsapp', [SettingsController::class, 'testWhatsApp'])->middleware('throttle:10,1')->name('settings.test-whatsapp');
     Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
 });

@@ -50,11 +50,16 @@ class SettingsController extends Controller
             'egosms_password' => ['EgoSMS password or API key (Settings > API Settings in EgoSMS). Leave empty to keep the saved one', ['nullable', 'string', 'max:100'], 'secret'],
             'egosms_sender_id' => ['Sender ID approved on your EgoSMS account (up to 11 characters)', ['nullable', 'string', 'max:11'], 'text'],
         ],
+        'WhatsApp (Twilio)' => [
+            'twilio_sid' => ['Twilio Account SID (starts with AC)', ['nullable', 'string', 'max:64', 'regex:/^AC[0-9a-fA-F]{32}$/'], 'text'],
+            'twilio_token' => ['Twilio Auth Token. Leave empty to keep the saved one', ['nullable', 'string', 'max:100'], 'secret'],
+            'twilio_whatsapp_from' => ['WhatsApp sender number in Twilio, with country code (Sandbox: +14155238886)', ['nullable', 'string', 'max:20', 'regex:/^\+?[\d\s]{8,18}$/'], 'text'],
+        ],
         'Automatic messages' => [
             'auto_welcome' => ['Welcome email and SMS when a restaurant signs up (1 = on, 0 = off)', ['required', 'in:0,1'], 'text'],
             'reminder_days' => ['Renewal reminders, days before the end (for example 7,3,1; empty = off)', ['nullable', 'regex:/^\s*\d{1,2}(\s*,\s*\d{1,2})*\s*$/'], 'text'],
-            'reminder_channels' => ['Send reminders by (email, sms or email,sms)', ['nullable', 'regex:/^\s*(email|sms)(\s*,\s*(email|sms))?\s*$/'], 'text'],
-            'daily_summary_channels' => ['Owners\' end-of-day sales summary at 9:30 pm by (email, sms, email,sms, or off). SMS costs credit for every business, every day.', ['nullable', 'regex:/^\s*(off|(email|sms)(\s*,\s*(email|sms))?)\s*$/'], 'text'],
+            'reminder_channels' => ['Send reminders by (any of email, sms, whatsapp, separated by commas)', ['nullable', 'regex:/^\s*(email|sms|whatsapp)(\s*,\s*(email|sms|whatsapp)){0,2}\s*$/'], 'text'],
+            'daily_summary_channels' => ['Owners\' end-of-day sales summary at 9:30 pm by (any of email, sms, whatsapp separated by commas, or off). SMS and WhatsApp cost credit for every business, every day.', ['nullable', 'regex:/^\s*(off|(email|sms|whatsapp)(\s*,\s*(email|sms|whatsapp)){0,2})\s*$/'], 'text'],
         ],
     ];
 
@@ -72,7 +77,8 @@ class SettingsController extends Controller
         return view('admin.settings', [
             'sections' => self::SECTIONS,
             'values' => $values,
-            'saved' => ['smtp_password' => PlatformSetting::read('smtp_password', '') !== '', 'egosms_password' => PlatformSetting::read('egosms_password', '') !== ''],
+            'saved' => ['smtp_password' => PlatformSetting::read('smtp_password', '') !== '', 'egosms_password' => PlatformSetting::read('egosms_password', '') !== '', 'twilio_token' => PlatformSetting::read('twilio_token', '') !== ''],
+            'waReady' => app(\App\Services\Messaging\TwilioWhatsApp::class)->configured(),
             'emailReady' => $mailer->configured(),
             'smsReady' => $sms->configured(),
         ]);
@@ -86,7 +92,7 @@ class SettingsController extends Controller
                 $rules[$k] = $f[1];
             }
         }
-        $d = $request->validate($rules, ['reminder_days.regex' => 'Write reminder days like 7,3,1.', 'reminder_channels.regex' => 'Write email, sms or email,sms.', 'daily_summary_channels.regex' => 'Write email, sms, email,sms or off.']);
+        $d = $request->validate($rules, ['reminder_days.regex' => 'Write reminder days like 7,3,1.', 'reminder_channels.regex' => 'Write email, sms or whatsapp, separated by commas.', 'daily_summary_channels.regex' => 'Write email, sms or whatsapp separated by commas, or off.', 'twilio_sid.regex' => 'The Account SID starts with AC and has 34 characters.']);
         foreach (self::SECTIONS as $fields) {
             foreach ($fields as $k => $f) {
                 $v = trim((string) ($d[$k] ?? ''));
@@ -109,6 +115,20 @@ class SettingsController extends Controller
         $error = $mailer->send($to, 'Test email from '.PlatformSetting::read('platform_name'), 'Your email settings work. Restaurants will receive emails like this one.');
 
         return $error ? back()->withErrors(['to' => "Email failed: $error"]) : back()->with('ok', "Test email sent to $to.");
+    }
+
+    public function testWhatsApp(Request $request, \App\Services\Messaging\TwilioWhatsApp $wa): RedirectResponse
+    {
+        $to = $request->validate(['wa_to' => ['required', 'string', 'regex:/^\+?[\d\s()-]{9,20}$/']], ['wa_to.regex' => 'Type the number with its country code, for example +256772123456.'])['wa_to'];
+        try {
+            $name = $wa->check();
+        } catch (\Throwable $e) {
+            return back()->withErrors(['wa_to' => 'Twilio: '.$e->getMessage()]);
+        }
+        $r = $wa->send(\App\Services\Messaging\EgoSms::normalise($to) ?? $to, 'Test from '.PlatformSetting::read('platform_name').': WhatsApp messages work.');
+
+        return $r['ok'] ? back()->with('ok', "Twilio account \"$name\" is connected. Test WhatsApp sent to $to.")
+            : back()->withErrors(['wa_to' => $r['error'].(str_contains((string) $r['error'], '63') ? ' (On the Sandbox, the number must first send the join code to the Sandbox number on WhatsApp.)' : '')]);
     }
 
     public function smsBalance(EgoSms $sms): RedirectResponse

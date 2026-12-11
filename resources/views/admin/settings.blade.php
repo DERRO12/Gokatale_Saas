@@ -41,6 +41,19 @@
       <span class="gk-badge {{ $smsReady ? 'active' : 'pending' }}">{{ $smsReady ? 'SMS is set up' : 'SMS not set up' }}</span>
       <form method="post" action="{{ route('admin.settings.sms-balance') }}" style="margin-top:12px">@csrf<button class="gk-btn gk-btn-ghost gk-btn-sm">Check connection and balance</button></form>
     </div>
+    <div class="gk-card">
+      <h3 style="font-size:16px">WhatsApp (Twilio) set-up</h3>
+      <ol class="gk-help" style="padding-left:18px;margin:0 0 10px">
+        <li>In the Twilio Console, copy the <b>Account SID</b> and <b>Auth Token</b> into the WhatsApp (Twilio) fields and save.</li>
+        <li>Sender: your approved WhatsApp number, or the Sandbox number +14155238886 for testing.</li>
+        <li>Sandbox only: each phone that should receive messages first sends the join code (Twilio Console, Messaging, Try WhatsApp) to +14155238886.</li>
+      </ol>
+      <span class="gk-badge {{ $waReady ? 'active' : 'pending' }}">{{ $waReady ? 'WhatsApp is set up' : 'WhatsApp not set up' }}</span>
+      <form method="post" action="{{ route('admin.settings.test-whatsapp') }}" style="display:flex;gap:8px;margin-top:12px">@csrf
+        <input type="tel" name="wa_to" placeholder="Send a test to +256…" required value="{{ old('wa_to') }}"><button class="gk-btn gk-btn-ghost gk-btn-sm">Test</button>
+      </form>
+      <p class="gk-help" style="margin-top:10px">Used for: new WhatsApp order alerts to the business, order updates to customers, and, if you choose whatsapp below, reminders and daily summaries. WhatsApp only delivers free-form messages to people who wrote to your sender in the last 24 hours; for the rest Twilio needs approved templates.</p>
+    </div>
   </div>
 </div>
 @endsection

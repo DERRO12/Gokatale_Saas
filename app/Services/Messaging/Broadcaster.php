@@ -48,7 +48,7 @@ class Broadcaster
     public function send(iterable $companies, array $channels, string $subject, string $body, string $kind = 'broadcast', ?int $sentBy = null): array
     {
         $batch = (string) Str::ulid();
-        $r = ['email_sent' => 0, 'email_failed' => 0, 'sms_sent' => 0, 'sms_failed' => 0, 'skipped' => 0, 'cost' => 0.0, 'errors' => []];
+        $r = ['email_sent' => 0, 'email_failed' => 0, 'sms_sent' => 0, 'sms_failed' => 0, 'wa_sent' => 0, 'wa_failed' => 0, 'skipped' => 0, 'cost' => 0.0, 'errors' => []];
         $smsQueue = [];
 
         foreach ($companies as $c) {
@@ -62,6 +62,19 @@ class Broadcaster
                     $error ? $r['email_failed']++ : $r['email_sent']++;
                     if ($error) {
                         $r['errors'][] = $error;
+                    }
+                }
+            }
+            if (in_array('whatsapp', $channels, true)) {
+                $number = EgoSms::normalise($c->owner_phone, $c->country);
+                if (! $number) {
+                    $r['skipped']++;
+                } else {
+                    $res = app(TwilioWhatsApp::class)->send($number, $text);
+                    $this->log($batch, $c->id, 'whatsapp', $number, null, $text, $kind, $res['error'], null, $res['ref'], $sentBy);
+                    $res['ok'] ? $r['wa_sent']++ : $r['wa_failed']++;
+                    if (! $res['ok']) {
+                        $r['errors'][] = $res['error'];
                     }
                 }
             }

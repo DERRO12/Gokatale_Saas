@@ -53,7 +53,7 @@ class WhatsAppOrdersController extends Controller
             'outlet' => $o, 'company' => $t->company, 'status' => $status, 'link' => $link,
             'orders' => $q->orderByDesc('id')->limit(100)->get(),
             'counts' => DB::table('gk_wa_orders')->where('outlet_id', $o->id)->selectRaw('status, count(*) n')->groupBy('status')->pluck('n', 'status'),
-            'qr' => WA::qrSvg($link), 'canSetUp' => $this->canSetUp($t), 'canSell' => $this->canSell($t),
+            'qr' => WA::qrSvg($link), 'auto' => app(\App\Services\Messaging\TwilioWhatsApp::class)->configured(), 'canSetUp' => $this->canSetUp($t), 'canSell' => $this->canSell($t),
             'items' => array_sum(array_map('count', WA::catalog($t->company, $o))),
             'outlets' => DB::table('tbl_outlets')->where('company_id', $t->company->id)->where('del_status', 'Live')->whereIn('id', $t->outletIds())->get(['id', 'outlet_name']),
         ]);
@@ -92,7 +92,15 @@ class WhatsAppOrdersController extends Controller
         DB::table('gk_wa_orders')->where('id', $o->id)->update(['status' => $d['status'], 'updated_at' => now()]);
         $outlet = DB::table('tbl_outlets')->find($o->outlet_id);
 
-        return response()->json(['ok' => true, 'whatsapp' => 'https://wa.me/'.$o->customer_phone.'?text='.rawurlencode(WA::replyText($t->company, $outlet, $o, $d['status']))]);
+        $text = WA::replyText($t->company, $outlet, $o, $d['status']);
+        $sent = null;
+        $tw = app(\App\Services\Messaging\TwilioWhatsApp::class);
+        if ($tw->configured() && $request->boolean('auto')) {
+            $res = $tw->send($o->customer_phone, $text);
+            $sent = $res['ok'];
+        }
+
+        return response()->json(['ok' => true, 'sent' => $sent, 'whatsapp' => 'https://wa.me/'.$o->customer_phone.'?text='.rawurlencode($text)]);
     }
 
     /** New orders count and newest id, for the menu badge and the page's sound. */
