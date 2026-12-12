@@ -1,6 +1,6 @@
 # Gokatale POS apps
 
-Both apps open the Gokatale website (same features, plans and staff rights as the web) and add what a
+Windows: a real till with its own database (SQLite). Android: the website in an app.
 browser cannot do well on a till. New versions are published in Super admin > App versions, and the apps
 offer them by themselves (`/api/v1/app/update`).
 

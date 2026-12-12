@@ -1,169 +1,445 @@
-// Gokatale POS for Windows.
-// The till, back office and reports are the Gokatale website (same features and rights as on the web),
-// opened in an app window that adds what a browser cannot do well on a till:
-//   - silent printing: receipts go to the receipt printer and kitchen tickets (KOT) to the kitchen printer,
-//     with no print dialog;
-//   - a friendly "no internet" screen that reconnects by itself (the POS keeps selling offline once loaded,
-//     and sends the sales when the internet is back);
-//   - automatic updates from Super admin > App releases (/api/v1/app/update);
-//   - WhatsApp, maps and other outside links open in the normal browser.
-const { app, BrowserWindow, Menu, ipcMain, shell, dialog, net } = require('electron');
+// Gokatale POS for Windows: a till with its own database on this computer.
+//  - Sign in once with the business account (email + password, or business code + PIN).
+//  - Items, prices, customers, payment methods and tables are copied from the website into the app's
+//    database (SQLite), so selling works with or without internet.
+//  - Every sale is saved on the computer first, printed, and sent to the website as soon as there is
+//    internet (POST /api/v1/pos/sales; a retry never makes a second sale).
+//  - Back office and reports open inside the app, already signed in (POST /api/v1/app/session).
+//  - Silent printing (receipt printer, kitchen printers), updates from Super admin > App versions.
+const { app, BrowserWindow, Menu, ipcMain, shell, dialog, net, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
+const Db = require('./db');
+const Calc = require('./calc');
+const Print = require('./receipt');
 
 const DEFAULT_SERVER = 'https://gokatale.tech';
 const PARTITION = 'persist:gokatale';
 let win = null;
+let db = null;
 let cfgPath = '';
 let cfg = {};
+let online = null;          // null = not known yet
+let lastError = '';
+let needsLogin = false;     // the website refused the saved sign-in (password changed, device removed)
+let blocked = '';           // subscription / plan message from the website
 
 /* ------------------------------------------------------------------ settings */
 
 function loadCfg() {
   cfgPath = path.join(app.getPath('userData'), 'config.json');
   try { cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8')); } catch (e) { cfg = {}; }
-  cfg = Object.assign({ server: DEFAULT_SERVER, silent: true, receiptPrinter: '', kitchenPrinter: '', receiptCopies: 1, kitchenCopies: 1,
-    deviceId: crypto.randomUUID(), channel: 'stable', zoom: 1 }, cfg);
+  cfg = Object.assign({ server: DEFAULT_SERVER, silent: true, receiptPrinter: '', kitchenPrinter: '', kitchenPrinters: {}, receiptCopies: 1, kitchenCopies: 1,
+    printKot: true, deviceId: crypto.randomUUID(), channel: 'stable', zoom: 1 }, cfg);
   saveCfg();
 }
 function saveCfg() { try { fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2)); } catch (e) {} }
 function server() { return String(process.env.GK_SERVER || cfg.server || DEFAULT_SERVER).replace(/\/+$/, ''); }
 function sameSite(url) { try { return new URL(url).origin === new URL(server()).origin; } catch (e) { return false; } }
+function icon() { return path.join(__dirname, 'icon.png'); }
 
-/* ------------------------------------------------------------------ windows */
+/* ------------------------------------------------------------------ sign-in token (encrypted on disk) */
 
-const webPrefs = () => ({ preload: path.join(__dirname, 'preload.js'), partition: PARTITION, contextIsolation: true, nodeIntegration: false, spellcheck: false });
+function saveToken(t) {
+  const v = safeStorage.isEncryptionAvailable() ? 'enc:' + safeStorage.encryptString(t).toString('base64') : 'raw:' + t;
+  db.set('token', v);
+}
+function token() {
+  const v = db.get('token');
+  if (!v) return '';
+  try { return v.startsWith('enc:') ? safeStorage.decryptString(Buffer.from(v.slice(4), 'base64')) : v.slice(4); } catch (e) { return ''; }
+}
+
+/* ------------------------------------------------------------------ website calls */
+
+async function api(method, p, body) {
+  const headers = { Accept: 'application/json', 'X-Gokatale-App': 'windows/' + app.getVersion() };
+  const t = token();
+  if (t) headers.Authorization = 'Bearer ' + t;
+  if (body) headers['Content-Type'] = 'application/json';
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 25000);
+  let r;
+  try {
+    r = await net.fetch(server() + '/api/v1/' + p, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: ctrl.signal });
+  } catch (e) {
+    setOnline(false, 'No internet');
+    throw Object.assign(new Error('No internet connection.'), { offline: true });
+  } finally { clearTimeout(timer); }
+  setOnline(true);
+  let j = null;
+  try { j = await r.json(); } catch (e) { j = null; }
+  if (!j) throw Object.assign(new Error('The website did not answer properly (' + r.status + ').'), { status: r.status });
+  return { status: r.status, j };
+}
+
+function setOnline(v, why) {
+  if (online !== v) { online = v; push(); }
+  if (why) lastError = why;
+}
+
+/* ------------------------------------------------------------------ state for the till screen */
+
+function profile() { return db.get('profile'); }
+
+function state() {
+  return {
+    signedIn: !!token() && !!profile(), profile: profile(), catalog: db.catalog(), counts: db.counts(), online, needsLogin, blocked,
+    version: app.getVersion(), server: server(), lastSync: db.get('last_sync'), printKot: cfg.printKot,
+  };
+}
+function push() { if (win && !win.isDestroyed()) win.webContents.send('status', { counts: db.counts(), online, needsLogin, blocked, lastSync: db.get('last_sync') }); }
+
+async function pullCatalog() {
+  const { status, j } = await api('GET', 'pos/bootstrap?outlet_id=' + (profile() ? profile().outlet_id : ''));
+  if (status === 401) { needsLogin = true; push(); throw new Error('Please sign in again.'); }
+  if (status === 402 || status === 403) { blocked = j.error || 'Your plan does not include the app.'; push(); throw new Error(blocked); }
+  if (!j.ok) throw new Error(j.error || 'Could not load items.');
+  blocked = '';
+  db.saveCatalog(j);
+  if (win && !win.isDestroyed()) win.webContents.send('catalog', db.catalog());
+  return j;
+}
+
+/* ------------------------------------------------------------------ sales */
+
+function nowLocal() {
+  const d = new Date(), z = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`;
+}
+
+// Receipt numbers made on this computer: <device letters><yymmdd>-<number of the day>, e.g. DK7261212-004.
+function nextSaleNo() {
+  const day = nowLocal().slice(2, 10).replace(/-/g, '');
+  const seq = db.get('seq') || {};
+  const n = (seq.day === day ? seq.n : 0) + 1;
+  db.set('seq', { day, n });
+  const tag = 'D' + cfg.deviceId.replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase();
+  return `${tag}${day}-${String(n).padStart(3, '0')}`;
+}
+
+function saveSale(cart) {
+  const cat = db.catalog(), pr = profile();
+  if (!cat || !pr) throw new Error('Not signed in.');
+  if (!cart.items || !cart.items.length) throw new Error('The cart is empty.');
+  const t = Calc.totals(cart, cat.company);
+  const uid = crypto.randomUUID();
+  const counter = (cat.counters || [])[0] || {};
+  const o = Calc.order(cart, t, { company: cat.company, uid, sale_no: nextSaleNo(), date_time: nowLocal(), user_id: pr.user.id, user_name: pr.user.name,
+    counter_id: counter.id, counter_name: counter.name });
+  const payments = (cart.payments || []).filter((x) => Number(x.amount) > 0).map((x) => ({ name: x.name, amount: Number(x.amount) }));
+  db.addSale({ uid, sale_no: o.sale_no, created_at: new Date().toISOString(), total: t.total, customer: o.customer_name,
+    payment: payments.map((x) => x.name).join(', '), order: o });
+  printReceipt({ uid, order: o, payments });
+  if (cart.sendKot) printKot(o);
+  setTimeout(syncNow, 300);
+  push();
+  return { uid, sale_no: o.sale_no, total: t.total, change: Number(o.hidden_change_amount) };
+}
+
+let syncing = false;
+async function syncNow() {
+  if (syncing || !token() || needsLogin) return;
+  syncing = true;
+  try {
+    // New customers made while offline are created first, then their sales point at the real customer.
+    for (const c of db.newCustomers().filter((x) => !x.server_id)) {
+      const { status, j } = await api('POST', 'customers', { name: c.name, phone: c.phone });
+      if (status === 401) { needsLogin = true; break; }
+      if (j.ok && j.id) db.customerSent(c.uid, j.id);
+    }
+    const map = Object.fromEntries(db.newCustomers().filter((x) => x.server_id).map((x) => ['new:' + x.uid, String(x.server_id)]));
+    for (const s of needsLogin ? [] : db.waitingSales(25)) {
+      let order = JSON.parse(s.order_json);
+      if (String(order.customer_id).startsWith('new:')) {
+        if (!map[order.customer_id]) continue;           // customer not created yet; next round
+        order = { ...order, customer_id: map[order.customer_id] };
+        db.updateOrder(s.uid, order);
+      }
+      const { status, j } = await api('POST', 'pos/sales', { client_uid: s.uid, outlet_id: Number(profile().outlet_id), order });
+      if (j.ok) db.markSent(s.uid, j.sale_id);
+      else if (status === 401) { needsLogin = true; break; }
+      else if (status === 402) { blocked = j.error || 'Subscription ended.'; break; }
+      else db.markProblem(s.uid, j.error || ('Error ' + status), status === 403 || status === 422);
+    }
+    db.set('last_sync', new Date().toISOString());
+    db.prune();
+  } catch (e) {
+    if (!e.offline) lastError = e.message;
+  } finally {
+    syncing = false;
+    push();
+  }
+}
+
+/* ------------------------------------------------------------------ printing */
+
+async function printHtml(html, deviceName, copies, label) {
+  if (process.env.GK_PRINT_LOG) { fs.appendFileSync(process.env.GK_PRINT_LOG, label + ' ' + html.length + '\n'); return true; }
+  const w = new BrowserWindow({ show: false });
+  try {
+    await w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+    return await new Promise((resolve) => w.webContents.print({ silent: !!cfg.silent, printBackground: false, deviceName: deviceName || undefined,
+      copies: Math.max(1, Number(copies) || 1), margins: { marginType: 'none' } }, (ok, err) => {
+      if (!ok && err && win && !/cancel/i.test(err)) win.webContents.send('toast', { kind: 'error', text: 'Printing failed (' + label + '): ' + err });
+      resolve(ok);
+    }));
+  } finally { setTimeout(() => { if (!w.isDestroyed()) w.destroy(); }, 1500); }
+}
+
+function printReceipt(sale, copy) {
+  return printHtml(Print.receipt(sale, db.catalog(), { copy }), cfg.receiptPrinter, copy ? 1 : cfg.receiptCopies, 'receipt');
+}
+
+// One ticket per kitchen, by the items' categories (Kitchens in the back office).
+function printKot(order) {
+  if (!cfg.printKot) return;
+  const cat = db.catalog();
+  if (!cat || cat.company.gk_business_type === 'retail') return;
+  const kitchens = cat.kitchens || [];
+  const byCat = {};
+  (cat.kitchen_categories || []).forEach((k) => { byCat[k.cat_id] = k.kitchen_id; });
+  const menus = Object.fromEntries((cat.menus || []).map((m) => [String(m.id), m]));
+  const groups = {};
+  order.items.forEach((it) => {
+    const m = menus[String(it.food_menu_id)];
+    const kid = m ? byCat[m.category_id] || (kitchens[0] && kitchens[0].id) : null;
+    if (!kid) return;
+    (groups[kid] = groups[kid] || []).push(it);
+  });
+  Object.entries(groups).forEach(([kid, items]) => {
+    const k = kitchens.find((x) => String(x.id) === String(kid)) || {};
+    const printer = (cfg.kitchenPrinters || {})[kid] || cfg.kitchenPrinter;
+    printHtml(Print.kot(order, k.name, items, cat), printer, cfg.kitchenCopies, 'kot-' + (k.name || kid));
+  });
+}
+
+/* ------------------------------------------------------------------ till screen calls */
+
+const handlers = {
+  'app:state': () => state(),
+  'auth:login': async (_e, f) => {
+    const body = { device_name: require('os').hostname(), device_type: 'windows', app_version: app.getVersion() };
+    if (f.code) Object.assign(body, { restaurant_code: String(f.code).trim(), pin: String(f.pin || '').trim() });
+    else Object.assign(body, { email: String(f.email || '').trim(), password: String(f.password || '') });
+    const prevToken = db.get('token');
+    let res;
+    try { res = await api('POST', 'auth/login', body); } catch (e) { return { ok: false, error: e.offline ? 'No internet. The first sign-in needs internet; after that the app works offline.' : e.message }; }
+    if (!res.j.ok) return { ok: false, error: res.j.error || 'Wrong login details.' };
+    const prev = profile();
+    if (prev && db.counts().waiting && String(prev.restaurant && prev.restaurant.id) !== String(res.j.restaurant && res.j.restaurant.id)) {
+      return { ok: false, error: 'This computer still has sales of ' + (prev.restaurant ? prev.restaurant.name : 'another business') + ' waiting to be sent. Connect and let them send first.' };
+    }
+    saveToken(res.j.token);
+    const outlet = (res.j.outlets || []).find((o) => String(o.id) === String(res.j.user.outlet_id)) || (res.j.outlets || [])[0] || {};
+    db.set('profile', { user: res.j.user, restaurant: res.j.restaurant, outlets: res.j.outlets, outlet_id: outlet.id, permissions: res.j.permissions, subscription: res.j.subscription });
+    needsLogin = false; blocked = '';
+    try { await pullCatalog(); } catch (e) { if (prevToken === null) db.del('token'); return { ok: false, error: e.message }; }
+    syncNow();
+    return { ok: true, state: state() };
+  },
+  'auth:logout': async () => {
+    const c = db.counts();
+    if (c.waiting || c.problem) return { ok: false, error: 'Some sales are not on the website yet. Connect to the internet and wait until they are sent.' };
+    try { await api('POST', 'auth/logout'); } catch (e) {}
+    db.wipe();
+    return { ok: true };
+  },
+  'auth:outlet': async (_e, id) => {
+    const pr = profile();
+    if (!pr || !(pr.outlets || []).some((o) => String(o.id) === String(id))) return { ok: false, error: 'Unknown outlet.' };
+    if (db.counts().waiting) return { ok: false, error: 'Send the waiting sales before switching outlet.' };
+    db.set('profile', { ...pr, outlet_id: id });
+    try { await pullCatalog(); } catch (e) { return { ok: false, error: e.message }; }
+    return { ok: true, state: state() };
+  },
+  'data:refresh': async () => { try { await pullCatalog(); await syncNow(); return { ok: true, state: state() }; } catch (e) { return { ok: false, error: e.message, state: state() }; } },
+  'sync:now': async () => { await syncNow(); return state(); },
+  'sale:save': (_e, cart) => { try { return { ok: true, ...saveSale(cart) }; } catch (e) { return { ok: false, error: e.message }; } },
+  'kot:print': (_e, cart) => {
+    const cat = db.catalog(), pr = profile();
+    const t = Calc.totals(cart, cat.company);
+    const o = Calc.order(cart, t, { company: cat.company, uid: crypto.randomUUID(), sale_no: cart.label || 'Order', date_time: nowLocal(), user_id: pr.user.id, user_name: pr.user.name });
+    printKot(o);
+    return { ok: true };
+  },
+  'held:list': () => db.held(),
+  'held:save': (_e, h) => { db.saveHeld(h.uid || crypto.randomUUID(), h.label, h.cart); return db.held(); },
+  'held:drop': (_e, uid) => { db.dropHeld(uid); return db.held(); },
+  'customer:add': async (_e, c) => {
+    const name = String(c.name || '').trim().slice(0, 50), phone = String(c.phone || '').trim().slice(0, 30);
+    if (!name) return { ok: false, error: 'Type the customer name.' };
+    try {
+      const { j } = await api('POST', 'customers', { name, phone });
+      if (j.ok) return { ok: true, customer: { id: String(j.id), name, phone } };
+    } catch (e) { /* offline: keep it here and create it on the website later */ }
+    const uid = crypto.randomUUID();
+    db.addCustomer({ uid, name, phone });
+    return { ok: true, customer: { id: 'new:' + uid, name, phone }, offline: true };
+  },
+  'sales:list': (_e, day) => db.sales(day),
+  'sale:reprint': (_e, uid) => {
+    const s = db.sale(uid);
+    if (!s) return false;
+    let pay = [];
+    try { pay = JSON.parse(JSON.parse(s.order.payment_object)).map((x) => ({ name: x.payment_name, amount: Number(x.amount) })); } catch (e) {}
+    printReceipt({ uid, order: s.order, payments: pay }, true);
+    return true;
+  },
+  'backoffice:open': (_e, next) => openSite(next),
+  'site:signup': () => { const w = new BrowserWindow({ width: 1100, height: 820, title: 'Create your Gokatale account', icon: icon(), autoHideMenuBar: true, parent: win, webPreferences: sitePrefs() }); guard(w.webContents); w.loadURL(server() + '/signup'); return true; },
+  'settings:open': () => { settingsWindow(); return true; },
+  'app:zoom': (_e, step) => zoom(step),
+};
+Object.entries(handlers).forEach(([ch, fn]) => ipcMain.handle(ch, fn));
+
+/* ------------------------------------------------------------------ website window (back office) */
+
+const sitePrefs = () => ({ preload: path.join(__dirname, 'site-preload.js'), partition: PARTITION, contextIsolation: true, nodeIntegration: false });
 
 function guard(contents) {
-  // Print pop-ups (about:blank) and pages of the site open inside the app; anything else in the browser.
   contents.setWindowOpenHandler(({ url }) => {
     if (url === 'about:blank' || url === '' || sameSite(url)) {
-      return { action: 'allow', overrideBrowserWindowOptions: { width: 420, height: 680, autoHideMenuBar: true, show: true, title: 'Gokatale POS', icon: icon(), webPreferences: webPrefs() } };
+      return { action: 'allow', overrideBrowserWindowOptions: { width: 420, height: 680, autoHideMenuBar: true, title: 'Gokatale POS', icon: icon(), webPreferences: sitePrefs() } };
     }
     if (/^(https?|mailto|tel|whatsapp):/i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
   contents.on('will-navigate', (e, url) => {
-    if (!sameSite(url) && !url.startsWith('file:') && !url.startsWith('about:')) { e.preventDefault(); shell.openExternal(url); }
+    if (!sameSite(url) && !url.startsWith('file:') && !url.startsWith('data:')) { e.preventDefault(); shell.openExternal(url); }
   });
-  // Ctrl + / Ctrl - / Ctrl 0 on any keyboard layout or the number pad.
   contents.on('before-input-event', (e, i) => {
     if (i.type !== 'keyDown' || !i.control || i.alt) return;
     if (i.key === '+' || i.key === '=' || i.code === 'NumpadAdd') { zoom(0.1); e.preventDefault(); }
     else if (i.key === '-' || i.code === 'NumpadSubtract') { zoom(-0.1); e.preventDefault(); }
     else if (i.key === '0' || i.code === 'Numpad0') { zoom(0); e.preventDefault(); }
   });
+  contents.on('did-finish-load', () => contents.setZoomFactor(Number(cfg.zoom) || 1));
+  contents.on('zoom-changed', (_e, dir) => zoom(dir === 'in' ? 0.1 : -0.1));
   contents.on('did-create-window', (child) => { guard(child.webContents); child.setMenuBarVisibility(false); });
 }
 
-function icon() { return path.join(__dirname, 'icon.png'); }
+let site = null;
+async function openSite(next) {
+  next = /^[A-Za-z0-9_\-/]{1,120}$/.test(next || '') ? next : 'overview';
+  let url;
+  try {
+    const { status, j } = await api('POST', 'app/session');
+    if (status === 401) { needsLogin = true; push(); return { ok: false, error: 'Please sign in again.' }; }
+    if (!j.ok) return { ok: false, error: j.error || 'Could not open the back office.' };
+    url = j.url + '?next=' + encodeURIComponent(next);
+  } catch (e) {
+    return { ok: false, error: 'The back office needs internet. Selling keeps working without it.' };
+  }
+  if (!site || site.isDestroyed()) {
+    site = new BrowserWindow({ width: 1300, height: 820, title: 'Gokatale back office', icon: icon(), autoHideMenuBar: true, webPreferences: sitePrefs() });
+    guard(site.webContents);
+    site.webContents.on('page-title-updated', (e) => { e.preventDefault(); site.setTitle('Gokatale back office'); });
+    site.on('closed', () => { site = null; pullCatalog().catch(() => {}); });   // items may have changed
+  }
+  site.loadURL(url);
+  site.show(); site.focus();
+  return { ok: true };
+}
+
+// Print pop-ups inside the back office (receipts reprinted there) also print silently.
+ipcMain.handle('gk:print', async (e, kind) => {
+  const contents = e.sender;
+  const kot = kind === 'kot';
+  if (process.env.GK_PRINT_LOG) fs.appendFileSync(process.env.GK_PRINT_LOG, 'site-' + kind + '\n');
+  const ok = process.env.GK_PRINT_LOG ? true : await new Promise((resolve) => contents.print({ silent: !!cfg.silent, printBackground: true,
+    deviceName: (kot ? cfg.kitchenPrinter : cfg.receiptPrinter) || undefined, copies: 1, margins: { marginType: 'none' } }, (s) => resolve(s)));
+  const owner = BrowserWindow.fromWebContents(contents);
+  if (owner && owner !== site && owner !== win && !owner.isDestroyed()) setTimeout(() => { if (!owner.isDestroyed()) owner.close(); }, 400);
+  return ok;
+});
+ipcMain.handle('gk:info', () => ({ version: app.getVersion(), server: server() }));
+
+/* ------------------------------------------------------------------ main window, menu, zoom */
 
 function createWindow() {
-  win = new BrowserWindow({ width: 1366, height: 820, minWidth: 900, minHeight: 600, show: false, title: 'Gokatale POS', icon: icon(),
-    backgroundColor: '#0b3d2c', autoHideMenuBar: true, webPreferences: webPrefs() });
+  win = new BrowserWindow({ width: 1366, height: 820, minWidth: 1000, minHeight: 620, show: false, title: 'Gokatale POS', icon: icon(),
+    backgroundColor: '#0b3d2c', autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, spellcheck: false } });
   win.maximize();
   win.once('ready-to-show', () => win.show());
   guard(win.webContents);
-  win.webContents.on('did-fail-load', (_e, code, desc, url, isMain) => {
-    if (!isMain || code === -3) return;   // -3 = navigation replaced by another one
-    win.loadFile(path.join(__dirname, 'offline.html'), { query: { to: url && url.startsWith('http') ? url : server() + '/Authentication/index', why: desc } });
-  });
-  // Zoom (Ctrl + / Ctrl - / Ctrl 0 / Ctrl + mouse wheel) is kept for next time.
-  win.webContents.on('did-finish-load', () => win.webContents.setZoomFactor(Number(cfg.zoom) || 1));
-  win.webContents.on('zoom-changed', (_e, dir) => zoom(dir === 'in' ? 0.1 : -0.1));
-  win.webContents.on('page-title-updated', (e) => { e.preventDefault(); win.setTitle('Gokatale POS'); });
-  win.loadURL(server() + '/Authentication/index');
-}
-
-function settingsWindow() {
-  const w = new BrowserWindow({ width: 560, height: 640, parent: win, modal: true, title: 'Gokatale POS settings', icon: icon(), autoHideMenuBar: true,
-    webPreferences: { preload: path.join(__dirname, 'settings-preload.js'), contextIsolation: true } });
-  w.loadFile(path.join(__dirname, 'settings.html'));
+  win.webContents.on('page-title-updated', (e) => e.preventDefault());
+  win.loadFile(path.join(__dirname, 'ui', 'index.html'));
 }
 
 function zoom(step) {
   const f = step === 0 ? 1 : Math.min(2.5, Math.max(0.5, Math.round(((Number(cfg.zoom) || 1) + step) * 10) / 10));
   cfg.zoom = f; saveCfg();
-  BrowserWindow.getAllWindows().forEach((w) => { if (!w.isDestroyed() && w.webContents.getURL().startsWith('http')) w.webContents.setZoomFactor(f); });
+  BrowserWindow.getAllWindows().forEach((w) => { if (!w.isDestroyed()) w.webContents.setZoomFactor(f); });
+  return f;
 }
+
+function settingsWindow() {
+  const w = new BrowserWindow({ width: 600, height: 720, parent: win, modal: true, title: 'Printers and settings', icon: icon(), autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, 'settings-preload.js'), contextIsolation: true } });
+  w.loadFile(path.join(__dirname, 'settings.html'));
+}
+
+ipcMain.handle('set:get', async () => {
+  const printers = (await win.webContents.getPrintersAsync()).map((p) => ({ name: p.name, isDefault: p.isDefault }));
+  const cat = db.catalog();
+  return { cfg, printers, version: app.getVersion(), kitchens: cat && cat.company.gk_business_type !== 'retail' ? (cat.kitchens || []) : [] };
+});
+ipcMain.handle('set:save', (_e, c) => {
+  ['receiptPrinter', 'kitchenPrinter'].forEach((k) => { cfg[k] = String(c[k] || ''); });
+  cfg.kitchenPrinters = typeof c.kitchenPrinters === 'object' && c.kitchenPrinters ? c.kitchenPrinters : {};
+  cfg.silent = !!c.silent;
+  cfg.printKot = !!c.printKot;
+  cfg.receiptCopies = Math.min(5, Math.max(1, Number(c.receiptCopies) || 1));
+  cfg.kitchenCopies = Math.min(5, Math.max(1, Number(c.kitchenCopies) || 1));
+  cfg.channel = c.channel === 'beta' ? 'beta' : 'stable';
+  const s = String(c.server || '').trim().replace(/\/+$/, '');
+  if (s && s !== cfg.server) {
+    if (!/^https?:\/\/[^\s]+$/i.test(s)) return { ok: false, error: 'The website address must start with https://' };
+    if (token()) return { ok: false, error: 'Sign out first to change the website address.' };
+    cfg.server = s;
+  }
+  saveCfg();
+  return { ok: true };
+});
+ipcMain.handle('set:test', async (_e, which) => {
+  const device = which === 'receipt' ? cfg.receiptPrinter : ((cfg.kitchenPrinters || {})[which] || cfg.kitchenPrinter);
+  const html = '<html><body style="font-family:Arial;width:72mm;margin:0;padding:6px"><h3 style="margin:0 0 6px">Gokatale POS</h3><p>Test print: '
+    + (which === 'receipt' ? 'receipt printer' : 'kitchen printer') + '</p><p>' + new Date().toLocaleString() + '</p><p>If you can read this, printing works.</p></body></html>';
+  const w = new BrowserWindow({ show: false });
+  await w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+  return new Promise((resolve) => w.webContents.print({ silent: true, deviceName: device || undefined, margins: { marginType: 'none' } }, (ok, err) => { w.destroy(); resolve(ok ? 'ok' : (err || 'failed')); }));
+});
 
 function buildMenu() {
   const t = [
     { label: 'Gokatale POS', submenu: [
-      { label: 'Home', accelerator: 'Alt+Home', click: () => win && win.loadURL(server() + '/Authentication/index') },
-      { label: 'Open POS', accelerator: 'F2', click: () => win && win.loadURL(server() + '/POSChecker/posAndWaiterMiddleman') },
-      { type: 'separator' },
+      { label: 'Back office', accelerator: 'F3', click: () => openSite('overview') },
       { label: 'Printers and settings…', accelerator: 'Ctrl+Shift+P', click: settingsWindow },
+      { label: 'Send sales now', accelerator: 'F9', click: () => syncNow() },
       { label: 'Check for updates', click: () => checkUpdate(true) },
       { type: 'separator' },
       { label: 'Quit', accelerator: 'Ctrl+Q', role: 'quit' },
     ] },
     { label: 'View', submenu: [
-      { role: 'reload', accelerator: 'F5' }, { role: 'togglefullscreen', accelerator: 'F11' },
-      { type: 'separator' }, { label: 'Zoom in', accelerator: 'Ctrl+=', click: () => zoom(0.1) },
-      { label: 'Zoom in', accelerator: 'Ctrl+Shift+=', visible: false, click: () => zoom(0.1) },
-      { label: 'Zoom in', accelerator: 'Ctrl+numadd', visible: false, click: () => zoom(0.1) },
+      { label: 'Zoom in', accelerator: 'Ctrl+=', click: () => zoom(0.1) },
       { label: 'Zoom out', accelerator: 'Ctrl+-', click: () => zoom(-0.1) },
-      { label: 'Zoom out', accelerator: 'Ctrl+numsub', visible: false, click: () => zoom(-0.1) },
       { label: 'Actual size', accelerator: 'Ctrl+0', click: () => zoom(0) },
-      { label: 'Actual size', accelerator: 'Ctrl+num0', visible: false, click: () => zoom(0) },
-      { type: 'separator' }, { role: 'toggleDevTools', accelerator: 'Ctrl+Shift+I', visible: false },
+      { role: 'togglefullscreen', accelerator: 'F11' },
+      { role: 'reload', accelerator: 'F5' },
+      { role: 'toggleDevTools', accelerator: 'Ctrl+Shift+I', visible: false },
     ] },
     { label: 'Help', submenu: [
-      { label: 'Get help on WhatsApp or by ticket', click: () => win && win.loadURL(server() + '/support') },
-      { label: 'About Gokatale POS', click: () => dialog.showMessageBox(win, { type: 'info', title: 'Gokatale POS', message: 'Gokatale POS ' + app.getVersion(), detail: 'Connected to ' + server() }) },
+      { label: 'Get help', click: () => openSite('support') },
+      { label: 'About Gokatale POS', click: () => dialog.showMessageBox(win, { type: 'info', title: 'Gokatale POS', message: 'Gokatale POS ' + app.getVersion(),
+        detail: 'Website: ' + server() + '\nApp data: ' + db.file }) },
     ] },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(t));
 }
-
-/* ------------------------------------------------------------------ printing */
-
-// The page asks to print (window.print in the receipt or kitchen ticket pop-up): print to the right printer.
-ipcMain.handle('gk:print', async (e, kind) => {
-  const contents = e.sender;
-  const kot = kind === 'kot';
-  const device = kot ? cfg.kitchenPrinter : cfg.receiptPrinter;
-  const copies = Math.max(1, Number(kot ? cfg.kitchenCopies : cfg.receiptCopies) || 1);
-  if (process.env.GK_PRINT_LOG) {   // used by the automatic test: note the job instead of printing
-    fs.appendFileSync(process.env.GK_PRINT_LOG, kind + ' ' + (await contents.executeJavaScript('document.body.innerText.length')) + '\n');
-  }
-  const ok = process.env.GK_PRINT_LOG ? true : await new Promise((resolve) => {
-    contents.print({ silent: !!cfg.silent, printBackground: true, deviceName: device || undefined, copies, margins: { marginType: 'none' } },
-      (success) => resolve(success));
-  });
-  const owner = BrowserWindow.fromWebContents(contents);
-  if (owner && owner !== win && !owner.isDestroyed()) setTimeout(() => { if (!owner.isDestroyed()) owner.close(); }, 400);
-  return ok;
-});
-
-ipcMain.handle('gk:info', () => ({ version: app.getVersion(), server: server() }));
-
-// Settings window.
-ipcMain.handle('set:get', async () => ({ cfg, printers: (await (win || BrowserWindow.getAllWindows()[0]).webContents.getPrintersAsync()).map((p) => ({ name: p.name, isDefault: p.isDefault })), version: app.getVersion() }));
-ipcMain.handle('set:save', (_e, c) => {
-  const before = server();
-  ['receiptPrinter', 'kitchenPrinter'].forEach((k) => { cfg[k] = String(c[k] || ''); });
-  cfg.silent = !!c.silent;
-  cfg.receiptCopies = Math.min(5, Math.max(1, Number(c.receiptCopies) || 1));
-  cfg.kitchenCopies = Math.min(5, Math.max(1, Number(c.kitchenCopies) || 1));
-  cfg.channel = c.channel === 'beta' ? 'beta' : 'stable';
-  if (c.server && /^https?:\/\/[^\s]+$/i.test(c.server)) cfg.server = c.server.replace(/\/+$/, '');
-  saveCfg();
-  if (server() !== before && win) win.loadURL(server() + '/Authentication/index');
-  return true;
-});
-ipcMain.handle('set:test', async (_e, which) => {
-  const device = which === 'kot' ? cfg.kitchenPrinter : cfg.receiptPrinter;
-  const w = new BrowserWindow({ show: false, webPreferences: { partition: PARTITION } });
-  const html = '<html><body style="font-family:Arial;width:72mm;margin:0;padding:6px"><h3 style="margin:0 0 6px">Gokatale POS</h3><p>Test print: '
-    + (which === 'kot' ? 'kitchen printer' : 'receipt printer') + '</p><p>' + new Date().toLocaleString() + '</p><p>If you can read this, printing works.</p></body></html>';
-  await w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
-  return new Promise((resolve) => w.webContents.print({ silent: true, deviceName: device || undefined, margins: { marginType: 'none' } }, (ok, err) => { w.destroy(); resolve(ok ? 'ok' : (err || 'failed')); }));
-});
-ipcMain.handle('offline:retry', () => true);
 
 /* ------------------------------------------------------------------ updates */
 
@@ -171,14 +447,12 @@ let updating = false;
 async function checkUpdate(manual) {
   if (updating) return;
   try {
-    const u = server() + '/api/v1/app/update?platform=windows&version=' + encodeURIComponent(app.getVersion()) + '&device_id=' + encodeURIComponent(cfg.deviceId) + '&channel=' + cfg.channel;
-    const r = await net.fetch(u, { headers: { Accept: 'application/json' } });
-    const j = await r.json();
+    const { j } = await api('GET', 'app/update?platform=windows&version=' + encodeURIComponent(app.getVersion()) + '&device_id=' + encodeURIComponent(cfg.deviceId) + '&channel=' + cfg.channel);
     if (!j.ok || !j.update_available || !j.latest || !j.latest.download_url) {
       if (manual) dialog.showMessageBox(win, { type: 'info', message: 'Gokatale POS is up to date (' + app.getVersion() + ').' });
       return;
     }
-    if (!app.isPackaged) { if (manual) dialog.showMessageBox(win, { message: 'Version ' + j.latest.version + ' is available (updates install only in the installed app).' }); return; }
+    if (!app.isPackaged) { if (manual) dialog.showMessageBox(win, { message: 'Version ' + j.latest.version + ' is available.' }); return; }
     updating = true;
     const file = path.join(app.getPath('temp'), 'Gokatale-POS-Setup-' + j.latest.version.replace(/[^0-9.]/g, '') + '.exe');
     const res = await net.fetch(j.latest.download_url);
@@ -188,11 +462,8 @@ async function checkUpdate(manual) {
     fs.writeFileSync(file, buf);
     const buttons = j.mandatory ? ['Install now'] : ['Install now', 'Later'];
     const { response } = await dialog.showMessageBox(win, { type: 'info', buttons, defaultId: 0, cancelId: 1, title: 'Update ready',
-      message: 'Gokatale POS ' + j.latest.version + ' is ready to install.', detail: (j.latest.notes || '').slice(0, 600) + '\n\nThe app closes for a moment and opens again. Sales waiting to be sent are kept.' });
-    if (response === 0) {
-      spawn(file, [], { detached: true, stdio: 'ignore' }).unref();
-      app.quit();
-    } else updating = false;
+      message: 'Gokatale POS ' + j.latest.version + ' is ready to install.', detail: (j.latest.notes || '').slice(0, 600) + '\n\nThe app closes for a moment and opens again. Sales on this computer are kept.' });
+    if (response === 0) { spawn(file, [], { detached: true, stdio: 'ignore' }).unref(); app.quit(); } else updating = false;
   } catch (e) {
     updating = false;
     if (manual) dialog.showMessageBox(win, { type: 'warning', message: 'Could not check for updates.', detail: String(e.message || e) });
@@ -201,6 +472,8 @@ async function checkUpdate(manual) {
 
 /* ------------------------------------------------------------------ start */
 
+if (process.env.GK_DATA) app.setPath('userData', process.env.GK_DATA);   // tests use their own data folder
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -208,9 +481,14 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     app.setAppUserModelId('tech.gokatale.pos');
     loadCfg();
+    db = new Db(app.getPath('userData'));
     buildMenu();
     createWindow();
-    setTimeout(() => checkUpdate(false), 15000);
+    // Send waiting sales every 20 seconds; refresh items and prices every 10 minutes.
+    setInterval(syncNow, 20000);
+    setInterval(() => { if (token() && !needsLogin) pullCatalog().catch(() => {}); }, 10 * 60000);
+    setTimeout(() => { if (token()) { pullCatalog().catch(() => {}); syncNow(); } }, 3000);
+    setTimeout(() => checkUpdate(false), 20000);
     setInterval(() => checkUpdate(false), 6 * 3600 * 1000);
   });
   app.on('window-all-closed', () => app.quit());

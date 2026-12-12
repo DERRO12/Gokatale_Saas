@@ -1105,7 +1105,7 @@ class Authentication extends Cl_Controller {
      */
     public function impersonate($token = '') {
         $token = preg_replace('/[^a-f0-9]/', '', (string) $token);
-        $row = strlen($token) === 64 ? $this->db->query("SELECT * FROM gk_impersonations WHERE token_hash=? AND used_at IS NULL AND expires_at>NOW()", array(hash('sha256', $token)))->row() : null;
+        $row = strlen($token) === 64 ? $this->db->query("SELECT * FROM gk_impersonations WHERE token_hash=? AND used_at IS NULL AND expires_at>NOW() AND (reason IS NULL OR reason<>'app')", array(hash('sha256', $token)))->row() : null;
         if (!$row) {
             show_error('This support login link has expired or was already used. Open the restaurant in the admin panel and try again.', 403, 'Link expired');
         }
@@ -1118,6 +1118,43 @@ class Authentication extends Cl_Controller {
         if (!$user || !$company) {
             show_error('The restaurant owner account no longer exists.', 404, 'Not found');
         }
+        $this->gk_begin_session($user, $company, array('gk_impersonated_by' => (int) $row->admin_user_id, 'gk_impersonation_id' => (int) $row->id));
+        redirect('Outlet/outlets');
+    }
+
+
+    /**
+     * Gokatale apps: one-time link made by POST /api/v1/app/session for the app's signed-in user.
+     * Opens a normal website session (same rights as a login) on the app's outlet, then goes to ?next=.
+     */
+    public function app_login($token = '') {
+        $token = preg_replace('/[^a-f0-9]/', '', (string) $token);
+        $row = strlen($token) === 64 ? $this->db->query("SELECT * FROM gk_impersonations WHERE token_hash=? AND reason='app' AND used_at IS NULL AND expires_at>NOW()", array(hash('sha256', $token)))->row() : null;
+        if ($row) {
+            $this->db->query("UPDATE gk_impersonations SET used_at=NOW() WHERE id=? AND used_at IS NULL", array($row->id));
+            if ($this->db->affected_rows() !== 1) $row = null;
+        }
+        $user = $row ? $this->db->query("SELECT * FROM tbl_users WHERE id=? AND company_id=? AND del_status='Live' AND active_status='Active'", array($row->target_user_id, $row->company_id))->row() : null;
+        $company = $user ? $this->Authentication_model->getCompanyInformation($row->company_id) : null;
+        if (!$user || !$company) {
+            $this->output->set_status_header(403);
+            echo 'This sign-in link has expired. Close this window and try again.';
+            return;
+        }
+        $this->gk_begin_session($user, $company, array('gk_app' => 1));
+        $outlet = $this->db->query("SELECT * FROM tbl_outlets WHERE id=? AND company_id=? AND del_status='Live'", array((int) $row->admin_user_id, $row->company_id))->row();
+        if ($outlet) {
+            $this->session->set_userdata(array('outlet_id' => $outlet->id, 'outlet_name' => $outlet->outlet_name, 'address' => $outlet->address,
+                'phone' => $outlet->phone, 'email' => $outlet->email, 'online_order_module' => $outlet->online_order_module,
+                'default_waiter' => $outlet->default_waiter ?: $company->default_waiter));
+        }
+        $next = (string) $this->input->get('next');
+        if (!preg_match('#^[A-Za-z0-9_\-/]{1,120}$#', $next)) $next = $outlet ? 'overview' : 'Outlet/outlets';
+        redirect($next);
+    }
+
+    /** Fresh session for $user (support login or app link): the same keys a normal login sets. */
+    private function gk_begin_session($user, $company, $extra = array()) {
         // Start from an empty session: nothing from the previous login (outlet, register, cart
         // settings) may carry over into another restaurant.
         $keep = array('__ci_last_regenerate');
@@ -1133,9 +1170,7 @@ class Authentication extends Cl_Controller {
             'sms_send_auto' => $company->sms_send_auto, 'email_send_auto' => $company->email_send_auto,
             'whatsapp_send_auto' => $company->whatsapp_send_auto,
             'function_access' => array(),   // filled in by Gk_tenant_guard on the next request
-            'gk_impersonated_by' => (int) $row->admin_user_id,
-            'gk_impersonation_id' => (int) $row->id,
-        ));
+        ) + $extra);
         // The same restaurant settings a normal login loads (currency, default order type, tax, ...).
         $keys = array('currency', 'zone_name', 'date_format', 'business_name', 'website', 'currency_position', 'precision', 'default_customer',
             'export_daily_sale', 'service_amount', 'take_away_service_charge', 'delivery_amount', 'tax_type', 'decimals_separator', 'thousands_separator',
@@ -1150,7 +1185,6 @@ class Authentication extends Cl_Controller {
             }
         }
         $this->session->set_userdata($company_session);
-        redirect('Outlet/outlets');
     }
 
     /** Gokatale: the welcome tour was finished or skipped; do not start it again for this user. */

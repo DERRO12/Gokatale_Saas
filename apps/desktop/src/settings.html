@@ -12,7 +12,7 @@
   .row{display:flex;gap:10px;align-items:end}.row>*{flex:1}
   button{border:0;border-radius:8px;padding:9px 14px;font-size:14px;cursor:pointer}
   .main{background:#0b7a4b;color:#fff;font-weight:600}.ghost{background:#e6efe9;color:#0b5a38}
-  .chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:6px}
+  .chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:6px;color:#1f2a24}
   #msg{font-size:13px;color:#0b7a4b;margin-left:10px}
   footer{display:flex;align-items:center;padding:0 22px 18px}
   small{color:#6b7a72}
@@ -21,15 +21,17 @@
 <header>Printers and settings</header>
 <main>
   <fieldset><legend>Receipts</legend>
-    <div class="row"><div><label>Receipt printer</label><select id="receiptPrinter"></select></div>
+    <div class="row"><div><label>Receipt printer</label><select id="receiptPrinter" class="printer"></select></div>
       <div style="flex:0 0 90px"><label>Copies</label><input type="number" id="receiptCopies" min="1" max="5"></div>
       <div style="flex:0 0 auto"><button class="ghost" data-test="receipt">Test</button></div></div>
   </fieldset>
-  <fieldset><legend>Kitchen tickets (KOT)</legend>
-    <div class="row"><div><label>Kitchen printer</label><select id="kitchenPrinter"></select></div>
+  <fieldset id="kotBox"><legend>Kitchen tickets</legend>
+    <label class="chk"><input type="checkbox" id="printKot"> Print kitchen tickets</label>
+    <div class="row"><div><label>Kitchen printer (all kitchens)</label><select id="kitchenPrinter" class="printer"></select></div>
       <div style="flex:0 0 90px"><label>Copies</label><input type="number" id="kitchenCopies" min="1" max="5"></div>
-      <div style="flex:0 0 auto"><button class="ghost" data-test="kot">Test</button></div></div>
-    <small>Shops without a kitchen can leave this as it is.</small>
+      <div style="flex:0 0 auto"><button class="ghost" data-test="kitchen">Test</button></div></div>
+    <div id="kitchens"></div>
+    <small>Items go to the kitchen of their category (set in the back office under Kitchens).</small>
   </fieldset>
   <fieldset><legend>Printing</legend>
     <label class="chk"><input type="checkbox" id="silent"> Print straight away, without the print window</label>
@@ -43,27 +45,46 @@
 <footer><button class="main" id="save">Save</button><span id="msg"></span></footer>
 <script>
   var $ = function (id) { return document.getElementById(id); };
+  var kitchens = [];
+  function options(sel, printers, value, emptyText) {
+    sel.innerHTML = '<option value="">' + emptyText + '</option>';
+    printers.forEach(function (p) { var o = document.createElement('option'); o.value = p.name; o.textContent = p.name + (p.isDefault ? ' (default)' : ''); sel.appendChild(o); });
+    sel.value = value || '';
+  }
   gkSet.get().then(function (d) {
-    ['receiptPrinter', 'kitchenPrinter'].forEach(function (k) {
-      var s = $(k); s.innerHTML = '<option value="">Windows default printer</option>';
-      d.printers.forEach(function (p) { var o = document.createElement('option'); o.value = p.name; o.textContent = p.name + (p.isDefault ? ' (default)' : ''); s.appendChild(o); });
-      s.value = d.cfg[k] || '';
-    });
+    kitchens = d.kitchens || [];
+    options($('receiptPrinter'), d.printers, d.cfg.receiptPrinter, 'Windows default printer');
+    options($('kitchenPrinter'), d.printers, d.cfg.kitchenPrinter, 'Windows default printer');
+    $('kitchens').innerHTML = kitchens.length > 1 ? kitchens.map(function (k) {
+      return '<div class="row"><div><label>' + k.name.replace(/</g, '&lt;') + '</label><select data-k="' + k.id + '"></select></div><div style="flex:0 0 auto"><button class="ghost" data-test="' + k.id + '">Test</button></div></div>';
+    }).join('') : '';
+    document.querySelectorAll('[data-k]').forEach(function (s) { options(s, d.printers, (d.cfg.kitchenPrinters || {})[s.dataset.k], 'Same as the kitchen printer'); });
     $('receiptCopies').value = d.cfg.receiptCopies; $('kitchenCopies').value = d.cfg.kitchenCopies;
-    $('silent').checked = !!d.cfg.silent; $('server').value = d.cfg.server; $('beta').checked = d.cfg.channel === 'beta';
+    $('silent').checked = !!d.cfg.silent; $('printKot').checked = d.cfg.printKot !== false;
+    $('server').value = d.cfg.server; $('beta').checked = d.cfg.channel === 'beta';
     $('ver').textContent = 'Gokatale POS ' + d.version;
+    if (!kitchens.length) $('kotBox').hidden = true;
+    bindTests();
   });
   function collect() {
-    return { receiptPrinter: $('receiptPrinter').value, kitchenPrinter: $('kitchenPrinter').value, receiptCopies: $('receiptCopies').value,
-      kitchenCopies: $('kitchenCopies').value, silent: $('silent').checked, server: $('server').value.trim(), channel: $('beta').checked ? 'beta' : 'stable' };
+    var map = {}; document.querySelectorAll('[data-k]').forEach(function (s) { if (s.value) map[s.dataset.k] = s.value; });
+    return { receiptPrinter: $('receiptPrinter').value, kitchenPrinter: $('kitchenPrinter').value, kitchenPrinters: map, receiptCopies: $('receiptCopies').value,
+      kitchenCopies: $('kitchenCopies').value, silent: $('silent').checked, printKot: $('printKot').checked, server: $('server').value.trim(), channel: $('beta').checked ? 'beta' : 'stable' };
   }
-  $('save').onclick = function () { gkSet.save(collect()).then(function () { $('msg').textContent = 'Saved.'; setTimeout(function () { window.close(); }, 600); }); };
-  document.querySelectorAll('[data-test]').forEach(function (b) {
-    b.onclick = function () {
-      $('msg').textContent = 'Printing a test…';
-      gkSet.save(collect()).then(function () { return gkSet.test(b.dataset.test); })
-        .then(function (r) { $('msg').textContent = r === 'ok' ? 'Test sent to the printer.' : 'Could not print: ' + r; });
-    };
-  });
+  $('save').onclick = function () {
+    gkSet.save(collect()).then(function (r) {
+      if (r && r.ok === false) { $('msg').style.color = '#c0392b'; $('msg').textContent = r.error; return; }
+      $('msg').textContent = 'Saved.'; setTimeout(function () { window.close(); }, 600);
+    });
+  };
+  function bindTests() {
+    document.querySelectorAll('[data-test]').forEach(function (b) {
+      b.onclick = function () {
+        $('msg').style.color = ''; $('msg').textContent = 'Printing a test…';
+        gkSet.save(collect()).then(function () { return gkSet.test(b.dataset.test); })
+          .then(function (r) { $('msg').textContent = r === 'ok' ? 'Test sent to the printer.' : 'Could not print: ' + r; });
+      };
+    });
+  }
 </script>
 </body></html>

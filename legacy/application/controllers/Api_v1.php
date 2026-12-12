@@ -77,6 +77,7 @@ class Api_v1 extends Cl_Controller {
             'get me' => 'me',
             'get app/config' => 'app_config',
             'get app/update' => 'app_update',
+            'post app/session' => 'app_session',
             'get announcements' => 'announcements',
             'get pos/bootstrap' => 'pos_bootstrap',
             'get customers' => 'customers',
@@ -220,6 +221,20 @@ class Api_v1 extends Cl_Controller {
                 'notes' => $pick->notes, 'published_at' => $pick->created_at)));
     }
 
+    /**
+     * One-time link that opens the website (back office, reports) in the app already signed in as the
+     * app's user, on its outlet. Valid 2 minutes, once. (gk_impersonations row with reason 'app';
+     * admin_user_id holds the outlet id for these rows.)
+     */
+    private function app_session() {
+        if (!$this->auth()) return;
+        $token = bin2hex(random_bytes(32));
+        // Times from the database clock, the same clock app_login compares with.
+        $this->db->query('INSERT INTO gk_impersonations (token_hash, admin_user_id, company_id, target_user_id, reason, ip, created_at, expires_at) VALUES (?, ?, ?, ?, \'app\', ?, NOW(), NOW() + INTERVAL 2 MINUTE)',
+            array(hash('sha256', $token), $this->outlet_id(), (int) $this->ctx['company']->id, (int) $this->ctx['user']->id, $this->input->ip_address()));
+        $this->json(array('ok' => true, 'url' => base_url('Authentication/app_login/' . $token)));
+    }
+
     private function announcements() {
         if (!$this->auth()) return;
         $now = date('Y-m-d H:i:s');
@@ -244,7 +259,7 @@ class Api_v1 extends Cl_Controller {
             collect_tax, tax_title, tax_registration_no, tax_is_gst, tax_setting, tax_string, tax_type, invoice_footer, invoice_logo, is_rounding_enable, service_type, service_amount,
             take_away_service_charge, delivery_type, delivery_amount, print_format_invoice, print_format_bill, print_format_kot, printing_invoice, receipt_printer_invoice,
             printing_bill, receipt_printer_bill, printing_kot, receipt_printer_kot, print_kot_when_placing_order, open_cash_drawer_when_printing_invoice, split_bill,
-            pre_or_post_payment, is_loyalty_enable, loyalty_rate, minimum_point_to_redeem, decimals_separator, thousands_separator, default_order_type', false)
+            pre_or_post_payment, is_loyalty_enable, loyalty_rate, minimum_point_to_redeem, decimals_separator, thousands_separator, default_order_type, gk_business_type', false)
             ->where('id', $cid)->get('tbl_companies')->row();
         $outlet = $db->select('id, outlet_name, outlet_code, address, phone, email, default_waiter, food_menus, food_menu_prices, delivery_price, has_kitchen')
             ->where('id', $oid)->where('company_id', $cid)->get('tbl_outlets')->row();
@@ -277,6 +292,7 @@ class Api_v1 extends Cl_Controller {
             'areas' => $db->select('id, area_name')->where('outlet_id', $oid)->where('del_status', 'Live')->get('tbl_areas')->result(),
             'tables' => $db->select('id, name, area, table_type, sit_capacity, position, description')->where('company_id', $cid)->where('outlet_id', $oid)->where('del_status', 'Live')->order_by('name')->get('tbl_tables')->result(),
             'payment_methods' => $db->select('id, name, description, order_by')->where('company_id', $cid)->where('del_status', 'Live')->order_by('order_by')->get('tbl_payment_methods')->result(),
+            'counters' => $db->select('id, name')->where('outlet_id', $oid)->where('del_status', 'Live')->get('tbl_counters')->result(),
             'denominations' => $db->select('id, amount')->where('company_id', $cid)->where('del_status', 'Live')->order_by('amount')->get('tbl_denominations')->result(),
             'staff' => $db->select('id, full_name, designation, role, outlets, login_pin')->where('company_id', $cid)->where('del_status', 'Live')->where('active_status', 'Active')->get('tbl_users')->result(),
             'customers' => $customers,
