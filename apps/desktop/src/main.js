@@ -25,7 +25,7 @@ function loadCfg() {
   cfgPath = path.join(app.getPath('userData'), 'config.json');
   try { cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8')); } catch (e) { cfg = {}; }
   cfg = Object.assign({ server: DEFAULT_SERVER, silent: true, receiptPrinter: '', kitchenPrinter: '', receiptCopies: 1, kitchenCopies: 1,
-    deviceId: crypto.randomUUID(), channel: 'stable' }, cfg);
+    deviceId: crypto.randomUUID(), channel: 'stable', zoom: 1 }, cfg);
   saveCfg();
 }
 function saveCfg() { try { fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2)); } catch (e) {} }
@@ -48,6 +48,13 @@ function guard(contents) {
   contents.on('will-navigate', (e, url) => {
     if (!sameSite(url) && !url.startsWith('file:') && !url.startsWith('about:')) { e.preventDefault(); shell.openExternal(url); }
   });
+  // Ctrl + / Ctrl - / Ctrl 0 on any keyboard layout or the number pad.
+  contents.on('before-input-event', (e, i) => {
+    if (i.type !== 'keyDown' || !i.control || i.alt) return;
+    if (i.key === '+' || i.key === '=' || i.code === 'NumpadAdd') { zoom(0.1); e.preventDefault(); }
+    else if (i.key === '-' || i.code === 'NumpadSubtract') { zoom(-0.1); e.preventDefault(); }
+    else if (i.key === '0' || i.code === 'Numpad0') { zoom(0); e.preventDefault(); }
+  });
   contents.on('did-create-window', (child) => { guard(child.webContents); child.setMenuBarVisibility(false); });
 }
 
@@ -63,6 +70,9 @@ function createWindow() {
     if (!isMain || code === -3) return;   // -3 = navigation replaced by another one
     win.loadFile(path.join(__dirname, 'offline.html'), { query: { to: url && url.startsWith('http') ? url : server() + '/Authentication/index', why: desc } });
   });
+  // Zoom (Ctrl + / Ctrl - / Ctrl 0 / Ctrl + mouse wheel) is kept for next time.
+  win.webContents.on('did-finish-load', () => win.webContents.setZoomFactor(Number(cfg.zoom) || 1));
+  win.webContents.on('zoom-changed', (_e, dir) => zoom(dir === 'in' ? 0.1 : -0.1));
   win.webContents.on('page-title-updated', (e) => { e.preventDefault(); win.setTitle('Gokatale POS'); });
   win.loadURL(server() + '/Authentication/index');
 }
@@ -71,6 +81,12 @@ function settingsWindow() {
   const w = new BrowserWindow({ width: 560, height: 640, parent: win, modal: true, title: 'Gokatale POS settings', icon: icon(), autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'settings-preload.js'), contextIsolation: true } });
   w.loadFile(path.join(__dirname, 'settings.html'));
+}
+
+function zoom(step) {
+  const f = step === 0 ? 1 : Math.min(2.5, Math.max(0.5, Math.round(((Number(cfg.zoom) || 1) + step) * 10) / 10));
+  cfg.zoom = f; saveCfg();
+  BrowserWindow.getAllWindows().forEach((w) => { if (!w.isDestroyed() && w.webContents.getURL().startsWith('http')) w.webContents.setZoomFactor(f); });
 }
 
 function buildMenu() {
@@ -86,7 +102,13 @@ function buildMenu() {
     ] },
     { label: 'View', submenu: [
       { role: 'reload', accelerator: 'F5' }, { role: 'togglefullscreen', accelerator: 'F11' },
-      { type: 'separator' }, { role: 'zoomIn', accelerator: 'Ctrl+=' }, { role: 'zoomOut' }, { role: 'resetZoom' },
+      { type: 'separator' }, { label: 'Zoom in', accelerator: 'Ctrl+=', click: () => zoom(0.1) },
+      { label: 'Zoom in', accelerator: 'Ctrl+Shift+=', visible: false, click: () => zoom(0.1) },
+      { label: 'Zoom in', accelerator: 'Ctrl+numadd', visible: false, click: () => zoom(0.1) },
+      { label: 'Zoom out', accelerator: 'Ctrl+-', click: () => zoom(-0.1) },
+      { label: 'Zoom out', accelerator: 'Ctrl+numsub', visible: false, click: () => zoom(-0.1) },
+      { label: 'Actual size', accelerator: 'Ctrl+0', click: () => zoom(0) },
+      { label: 'Actual size', accelerator: 'Ctrl+num0', visible: false, click: () => zoom(0) },
       { type: 'separator' }, { role: 'toggleDevTools', accelerator: 'Ctrl+Shift+I', visible: false },
     ] },
     { label: 'Help', submenu: [
