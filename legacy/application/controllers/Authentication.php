@@ -1127,6 +1127,19 @@ class Authentication extends Cl_Controller {
      * Gokatale apps: one-time link made by POST /api/v1/app/session for the app's signed-in user.
      * Opens a normal website session (same rights as a login) on the app's outlet, then goes to ?next=.
      */
+    /**
+     * Kitchens of the signed-in business (and outlet), for the Android app's kitchen printer settings.
+     */
+    public function app_kitchens() {
+        header('Content-Type: application/json');
+        $cid = (int) $this->session->userdata('company_id');
+        $oid = (int) $this->session->userdata('outlet_id');
+        if (!$cid) { echo json_encode(array('ok' => false, 'kitchens' => array())); return; }
+        $this->db->select('id, name')->where('company_id', $cid)->where('del_status', 'Live');
+        if ($oid) $this->db->where('outlet_id', $oid);
+        echo json_encode(array('ok' => true, 'kitchens' => $this->db->order_by('name')->get('tbl_kitchens')->result()));
+    }
+
     public function app_login($token = '') {
         $token = preg_replace('/[^a-f0-9]/', '', (string) $token);
         $row = strlen($token) === 64 ? $this->db->query("SELECT * FROM gk_impersonations WHERE token_hash=? AND reason='app' AND used_at IS NULL AND expires_at>NOW()", array(hash('sha256', $token)))->row() : null;

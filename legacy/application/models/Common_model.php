@@ -1234,8 +1234,29 @@ class Common_model extends CI_Model {
      * @access public
      * @param string
      */
+    /** True when the request comes from the Gokatale POS Android app (it adds this to its browser name). */
+    public function gkFromAndroidApp(){
+        return strpos((string) $this->input->user_agent(), 'GokatalePOS-Android') !== false;
+    }
+
     public function getOrderedPrinter($sales_id,$type=''){
         $outlet_id = $this->session->userdata('outlet_id');
+        if($this->gkFromAndroidApp()){
+            // The Android app prints kitchen tickets itself, to the printer set in the app for each kitchen:
+            // every kitchen of the order gets a ticket, and no back-office network printing is attempted.
+            if($type==2) return array();
+            $this->db->select("tbl_kitchen_sales_details.outlet_id,tbl_kitchens.name as kitchen_name,tbl_kitchens.id as kitchen_id");
+            $this->db->from('tbl_kitchen_sales_details');
+            $this->db->join('tbl_food_menus', 'tbl_food_menus.id = tbl_kitchen_sales_details.food_menu_id', 'left');
+            $this->db->join('tbl_kitchen_categories', 'tbl_kitchen_categories.cat_id = tbl_food_menus.category_id', 'left');
+            $this->db->join('tbl_kitchens', 'tbl_kitchens.id = tbl_kitchen_categories.kitchen_id', 'left');
+            $this->db->where("sales_id", $sales_id);
+            $this->db->where("tbl_kitchen_sales_details.outlet_id", $outlet_id);
+            $this->db->where("tbl_kitchen_categories.del_status", "Live");
+            $this->db->where("tbl_kitchens.id IS NOT NULL", null, false);
+            $this->db->group_by('tbl_kitchens.id');
+            return $this->db->get()->result();
+        }
         $this->db->select("tbl_kitchen_sales_details.outlet_id,tbl_printers.*,tbl_kitchens.name as kitchen_name,tbl_kitchens.id as kitchen_id");
         $this->db->from('tbl_kitchen_sales_details');
         $this->db->join('tbl_food_menus', 'tbl_food_menus.id = tbl_kitchen_sales_details.food_menu_id', 'left');
@@ -1304,6 +1325,20 @@ class Common_model extends CI_Model {
      */
         public function getSelectedPrinters($sales_id,$kitchen_id,$type=''){
             $printers  = explode(",",$kitchen_id);
+            if($this->gkFromAndroidApp()){
+                if($type==2) return array();
+                $this->db->select("tbl_kitchens.name as kitchen_name,tbl_kitchens.id as kitchen_id");
+                $this->db->from('tbl_kitchen_sales_details');
+                $this->db->join('tbl_kitchen_sales', 'tbl_kitchen_sales.id = tbl_kitchen_sales_details.sales_id', 'left');
+                $this->db->join('tbl_food_menus', 'tbl_food_menus.id = tbl_kitchen_sales_details.food_menu_id', 'left');
+                $this->db->join('tbl_kitchen_categories', 'tbl_kitchen_categories.cat_id = tbl_food_menus.category_id', 'left');
+                $this->db->join('tbl_kitchens', 'tbl_kitchens.id = tbl_kitchen_categories.kitchen_id', 'left');
+                $this->db->where("sale_no", $sales_id);
+                $this->db->where("tbl_kitchen_categories.del_status", "Live");
+                $this->db->where_in('tbl_kitchens.id', $printers);
+                $this->db->group_by('tbl_kitchens.id');
+                return $this->db->get()->result();
+            }
             $this->db->select("tbl_printers.*,tbl_kitchens.name as kitchen_name,tbl_kitchens.id as kitchen_id");
             $this->db->from('tbl_kitchen_sales_details');
             $this->db->join('tbl_kitchen_sales', 'tbl_kitchen_sales.id = tbl_kitchen_sales_details.sales_id', 'left');

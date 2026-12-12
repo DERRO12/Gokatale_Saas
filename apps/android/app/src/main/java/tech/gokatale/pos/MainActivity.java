@@ -43,8 +43,8 @@ import java.util.UUID;
 
 /**
  * Gokatale POS for Android: the Gokatale website (same features and rights as on the web) in an app, plus
- * printing from receipts and kitchen tickets (Android print: Wi-Fi, Bluetooth or USB printers through their
- * print service), WhatsApp/phone links opening the right app, file pick for photos and imports, downloads,
+ * printing (receipts through Android print; kitchen tickets straight to each kitchen's own Wi-Fi or Bluetooth
+ * printer, see Printers), WhatsApp/phone links opening the right app, file pick for photos and imports, downloads,
  * a no-internet screen, and update checks against Super admin > App versions.
  */
 public class MainActivity extends Activity {
@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
     private Dialog popup;
     private ValueCallback<Uri[]> fileCallback;
     private String lastUrl;
+    private Printers printers;
 
     private String server() { return BuildConfig.SERVER; }
     private String home() { return server() + "/Authentication/index"; }
@@ -67,6 +68,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         CookieManager.getInstance().setAcceptCookie(true);
+        printers = new Printers(this, server());
         web = makeWebView();
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         setContentView(web);
@@ -102,15 +104,23 @@ public class MainActivity extends Activity {
 
     /* ----------------------------------------------------------------- page hooks */
 
-    private static final String HOOK = "(function(){if(window.__gkHooked)return;window.__gkHooked=true;"
-            + "window.gkApp={android:true,print:function(){GokataleAndroid.print(document.title||'Gokatale');}};"
-            + "window.print=function(){GokataleAndroid.print(document.title||'Gokatale');};"
-            + "document.documentElement.classList.add('gk-android');})();";
+    private String hookJs;
+    /** assets/hook.js: printing, kitchen tickets to kitchen printers, printer settings button. */
+    private String hook() {
+        if (hookJs == null) {
+            try (java.io.InputStream in = getAssets().open("hook.js")) {
+                java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n;
+                while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+                hookJs = b.toString("UTF-8");
+            } catch (Exception e) { hookJs = ""; }
+        }
+        return hookJs;
+    }
 
     private class Client extends WebViewClient {
         @Override public void onPageFinished(WebView v, String url) {
             if (url != null && url.startsWith("http")) lastUrl = url;
-            v.evaluateJavascript(HOOK, null);
+            v.evaluateJavascript(hook(), null);
         }
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return outside(r.getUrl().toString()); }
         @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
@@ -135,7 +145,7 @@ public class MainActivity extends Activity {
         @Override public boolean onCreateWindow(WebView v, boolean dialog, boolean user, Message msg) {
             WebView child = makeWebView();
             child.setWebViewClient(new WebViewClient() {
-                @Override public void onPageFinished(WebView c, String url) { c.evaluateJavascript(HOOK, null); }
+                @Override public void onPageFinished(WebView c, String url) { c.evaluateJavascript(hook(), null); }
                 @Override public boolean shouldOverrideUrlLoading(WebView c, WebResourceRequest r) {
                     String u = r.getUrl().toString();
                     if (sameSite(u)) { closePopup(); web.loadUrl(u); return true; }
@@ -187,6 +197,15 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void retry() { ui.post(() -> web.loadUrl(lastUrl != null ? lastUrl : home())); }
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
+        /** Kitchen tickets read from a KOT pop-up; returns the ones sent to kitchen printers. */
+        @JavascriptInterface public String kot(String json) { return printers.handleKot(json); }
+        @JavascriptInterface public void printers() { ui.post(() -> printers.open()); }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        if (req == Printers.BT_PERMISSION) printers.permissionResult(res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED);
+        else super.onRequestPermissionsResult(req, perms, res);
     }
 
     @Override
