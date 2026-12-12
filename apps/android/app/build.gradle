@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' }
+
+// Release signing: keystore.properties (not in git) next to this project's settings.gradle:
+//   storeFile=C:/path/gokatale-release.jks  storePassword=...  keyAlias=gokatale  keyPassword=...
+def ks = new Properties()
+def ksFile = rootProject.file('keystore.properties')
+if (ksFile.exists()) ksFile.withInputStream { ks.load(it) }
+
+android {
+    namespace 'tech.gokatale.pos'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'tech.gokatale.pos'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+        buildConfigField 'String', 'SERVER', '"https://gokatale.tech"'
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        release {
+            if (ksFile.exists()) {
+                storeFile file(ks['storeFile']); storePassword ks['storePassword']
+                keyAlias ks['keyAlias']; keyPassword ks['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ksFile.exists()) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

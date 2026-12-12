@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Gokatale POS</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'">
+<style>
+  body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#0b3d2c;color:#fff;font-family:"Segoe UI",Arial,sans-serif}
+  .box{max-width:460px;text-align:center;padding:32px}
+  img{width:72px;height:72px;margin-bottom:14px}
+  h1{font-size:24px;margin:0 0 8px}
+  p{color:#cfe7dc;line-height:1.5;margin:0 0 18px}
+  button{background:#f4b63f;color:#1d1d1d;border:0;border-radius:10px;padding:12px 26px;font-size:16px;font-weight:600;cursor:pointer}
+  small{display:block;margin-top:16px;color:#8fb8a6}
+</style></head>
+<body><div class="box">
+  <img src="icon.png" alt="">
+  <h1>No internet right now</h1>
+  <p>Gokatale POS will open by itself as soon as the internet is back. If the POS was already open, keep selling there: sales are kept and sent later.</p>
+  <button id="go">Try again</button>
+  <small id="t">Trying again in 10 seconds…</small>
+</div>
+<script>
+  var q = new URLSearchParams(location.search), to = q.get('to') || 'https://gokatale.tech/Authentication/index', n = 10;
+  function go(){ location.href = to; }
+  document.getElementById('go').onclick = go;
+  setInterval(function(){ n--; if (n <= 0) { if (navigator.onLine) go(); n = 10; } document.getElementById('t').textContent = 'Trying again in ' + n + ' seconds…'; }, 1000);
+  window.addEventListener('online', go);
+</script></body></html>

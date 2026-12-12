@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b3d2c;color:#fff;font-family:Roboto,Arial,sans-serif}
+  .box{max-width:420px;text-align:center;padding:28px}
+  h1{font-size:22px;margin:0 0 8px}
+  p{color:#cfe7dc;line-height:1.5;margin:0 0 18px}
+  button{background:#f4b63f;color:#1d1d1d;border:0;border-radius:10px;padding:12px 26px;font-size:16px;font-weight:600}
+  small{display:block;margin-top:14px;color:#8fb8a6}
+</style></head>
+<body><div class="box">
+  <h1>No internet right now</h1>
+  <p>Gokatale POS opens by itself when the internet is back. If the POS was already open, sales are kept and sent later.</p>
+  <button onclick="GokataleAndroid.retry()">Try again</button>
+  <small id="t">Trying again in 10 seconds…</small>
+</div>
+<script>
+  var n = 10;
+  setInterval(function(){ n--; if (n <= 0) { n = 10; if (navigator.onLine) GokataleAndroid.retry(); } document.getElementById('t').textContent = 'Trying again in ' + n + ' seconds…'; }, 1000);
+  window.addEventListener('online', function(){ GokataleAndroid.retry(); });
+</script></body></html>

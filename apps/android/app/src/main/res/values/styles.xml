@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="GkTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">#0b7a4b</item>
+        <item name="android:colorPrimaryDark">#0b3d2c</item>
+        <item name="android:colorAccent">#f4b63f</item>
+        <item name="android:statusBarColor">#0b3d2c</item>
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+</resources>
