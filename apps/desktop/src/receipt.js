@@ -9,6 +9,8 @@ function money(n, co) {
   return co.currency_position === 'After Amount' ? v + ' ' + (co.currency || '') : (co.currency || '') + ' ' + v;
 }
 
+const lineAmount = (it) => Number(it.menu_price_with_discount || 0) + String(it.modifiers_price || '').split(',').reduce((a, x) => a + (Number(x) || 0), 0);
+
 const TYPES = { 1: 'Dine in', 2: 'Take away', 3: 'Delivery' };
 
 function page(width, body) {
@@ -23,8 +25,8 @@ function page(width, body) {
 
 function receipt(sale, cat, opts = {}) {
   const co = cat.company, out = cat.outlet, o = sale.order;
-  const rows = o.items.map((it) => `<tr><td>${esc(it.menu_name)}${it.item_note ? `<div class="muted">${esc(it.item_note)}</div>` : ''}</td>
-    <td class="r">${esc(it.qty)}</td><td class="r">${money(it.menu_price_with_discount, co)}</td></tr>`).join('');
+  const rows = o.items.map((it) => `<tr><td>${esc(it.menu_name)}${it.modifiers_name ? `<div class="muted">+ ${esc(it.modifiers_name)}</div>` : ''}${it.item_note ? `<div class="muted">${esc(it.item_note)}</div>` : ''}</td>
+    <td class="r">${esc(it.qty)}</td><td class="r">${money(lineAmount(it), co)}</td></tr>`).join('');
   const taxes = (o.sale_vat_objects || []).map((t) => `<tr><td>${esc(t.tax_field_type)}</td><td class="r">${money(t.tax_field_amount, co)}</td></tr>`).join('');
   const pays = (sale.payments || []).map((p) => `<tr><td>${esc(p.name)}</td><td class="r">${money(p.amount, co)}</td></tr>`).join('');
   const body = `
@@ -33,7 +35,7 @@ function receipt(sale, cat, opts = {}) {
     ${co.collect_tax === 'Yes' && co.tax_registration_no ? `<div class="c muted">${esc(co.tax_title)} no: ${esc(co.tax_registration_no)}</div>` : ''}
     <div class="line"></div>
     <table><tr><td>Receipt: <b>${esc(o.sale_no)}</b></td></tr><tr><td>${esc(new Date(o.date_time.replace(' ', 'T')).toLocaleString())}</td></tr>
-      <tr><td>${esc(TYPES[o.order_type] || '')}${o.orders_table_text ? ' · ' + esc(o.orders_table_text) : ''} · ${esc(o.user_name)}</td></tr>
+      <tr><td>${esc(TYPES[o.order_type] || '')}${o.orders_table_text ? ' · ' + esc(o.orders_table_text) : ''} · ${esc(o.waiter_name || o.user_name)}</td></tr>
       ${o.customer_name && o.customer_id !== String(co.default_customer) ? `<tr><td>Customer: ${esc(o.customer_name)}</td></tr>` : ''}</table>
     <div class="line"></div>
     <table><tr class="b"><td>Item</td><td class="r">Qty</td><td class="r">Amount</td></tr>${rows}</table>
@@ -53,12 +55,23 @@ function receipt(sale, cat, opts = {}) {
 }
 
 function kot(order, kitchenName, items, cat) {
-  const rows = items.map((it) => `<tr><td class="big b" style="width:34px">${esc(it.qty)}×</td><td class="big">${esc(it.menu_name)}${it.item_note ? `<div class="b">→ ${esc(it.item_note)}</div>` : ''}</td></tr>`).join('');
+  const rows = items.map((it) => `<tr><td class="big b" style="width:34px">${esc(it.qty)}×</td><td class="big">${esc(it.menu_name)}${it.modifiers_name ? `<div>+ ${esc(it.modifiers_name)}</div>` : ''}${it.item_note ? `<div class="b">→ ${esc(it.item_note)}</div>` : ''}</td></tr>`).join('');
   const body = `<h1>${esc(kitchenName || 'Kitchen')}</h1>
     <div class="c b big">${esc(TYPES[order.order_type] || '')}${order.orders_table_text ? ' · ' + esc(order.orders_table_text) : ''}</div>
-    <div class="c">${esc(order.sale_no)} · ${esc(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))} · ${esc(order.user_name)}</div>
+    <div class="c">${esc(order.sale_no)} · ${esc(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))} · ${esc(order.waiter_name || order.user_name)}</div>
     <div class="line"></div><table data-gk-print="kot">${rows}</table><div class="line"></div>`;
   return page(cat.company.print_format_kot, body);
 }
 
-module.exports = { receipt, kot, money };
+function dayReport(r, cat) {
+  const co = cat.company, tr = (a, b, cls) => `<tr class="${cls || ''}"><td>${esc(a)}</td><td class="r">${b}</td></tr>`;
+  const body = `<h1>${esc(co.business_name)}</h1><div class="c b">Day report · ${esc(r.day)}</div><div class="c muted">This computer · printed ${esc(new Date().toLocaleString())}</div>
+    <div class="line"></div><table>${tr('Sales', r.count)}${tr('Total', money(r.total, co), 'b big')}${r.discount ? tr('Discounts', money(r.discount, co)) : ''}${r.tax ? tr('Tax', money(r.tax, co)) : ''}${r.due ? tr('On credit (not paid)', money(r.due, co)) : ''}</table>
+    <div class="line"></div><div class="b">Payments</div><table>${r.payments.map((p) => tr(p.name, money(p.amount, co))).join('')}</table>
+    <div class="line"></div><div class="b">Staff</div><table>${r.staff.map((p) => tr(p.name, money(p.amount, co))).join('')}</table>
+    <div class="line"></div><div class="b">Items sold</div><table>${r.items.map((i) => tr(i.qty + ' × ' + i.name, money(i.amount, co))).join('')}</table>
+    ${r.waiting ? '<div class="line"></div><div class="c b">' + r.waiting + ' sale(s) not yet on the website</div>' : ''}`;
+  return page(co.print_format_invoice, body);
+}
+
+module.exports = { receipt, kot, dayReport, money, lineAmount };

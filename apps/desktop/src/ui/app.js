@@ -6,7 +6,9 @@
 
   let S = null;            // app state (profile, catalog, counts, online...)
   let cat = null;          // catalog from the website (copy kept in the app's database)
-  let menus = [];          // sellable items
+  let menus = [];          // items shown on the till (no variations)
+  let allMenus = [];       // every item, variations included
+  let staff = null;        // who is selling now (staff PIN lock)
   let catFilter = 'all';
   let held = [];
   let cart = newCart();
@@ -72,21 +74,24 @@
     prepareCatalog();
     held = await gk.call('held:list');
     cart = newCart();
+    restoreStaff();
     renderHeader(); renderStatus(); renderCats(); renderItems(); renderTypes(); renderCart();
-    $('search').focus();
+    if ($('lock').hidden) $('search').focus();
   }
 
   function prepareCatalog() {
+    // Items with sizes/flavours (variations) show once; the size is chosen after tapping.
     const ids = new Set();
-    menus = (cat.menus || []).filter((m) => !(Number(m.is_variation) === 0 && (cat.menus || []).some((v) => String(v.parent_id) === String(m.id))))
-      .filter((m) => { if (ids.has(m.id)) return false; ids.add(m.id); return true; });
+    allMenus = (cat.menus || []).filter((m) => { if (ids.has(m.id)) return false; ids.add(m.id); return true; });
+    menus = allMenus.filter((m) => !Number(m.parent_id));
   }
 
   function renderHeader() {
     const pr = S.profile;
     const outlet = (pr.outlets || []).find((o) => String(o.id) === String(pr.outlet_id)) || {};
     $('bizName').textContent = pr.restaurant.name;
-    $('outletName').textContent = (outlet.outlet_name && outlet.outlet_name !== pr.restaurant.name ? outlet.outlet_name + ' · ' : '') + pr.user.name;
+    $('outletName').textContent = (outlet.outlet_name && outlet.outlet_name !== pr.restaurant.name ? outlet.outlet_name + ' · ' : '') + (staff ? staff.name : pr.user.name);
+    $('lockBtn').hidden = !pinStaff().length;
     $('outletAct').hidden = (pr.outlets || []).length < 2;
     $('kotBtn').hidden = retail();
     $('tableBtn').hidden = retail() || !(cat.tables || []).length;
@@ -135,7 +140,7 @@
     if (e.key !== 'Enter') return;
     const q = e.target.value.trim().toLowerCase();
     if (!q) return;
-    const exact = menus.find((m) => String(m.code || '').toLowerCase() === q) || menus.filter((m) => m.name.toLowerCase().includes(q))[0];
+    const exact = allMenus.find((m) => String(m.code || '').toLowerCase() === q) || menus.filter((m) => m.name.toLowerCase().includes(q))[0];
     if (exact) { add(exact.id); e.target.value = ''; renderItems(); }
   };
 
@@ -145,17 +150,48 @@
     return kit ? { id: kit.id, name: kit.name } : { id: '', name: '' };
   }
 
+  const variationsOf = (m) => allMenus.filter((v) => String(v.parent_id) === String(m.id));
+  const extrasOf = (m) => {
+    const ids = (cat.menu_modifiers || []).filter((x) => String(x.food_menu_id) === String(m.id) || String(x.food_menu_id) === String(m.parent_id)).map((x) => String(x.modifier_id));
+    return (cat.modifiers || []).filter((x) => ids.includes(String(x.id)));
+  };
+
+  // Tap an item: choose the size (variations) and extras (modifiers) when it has them, then add it.
   function add(id) {
-    const m = menus.find((x) => String(x.id) === String(id));
+    const m = allMenus.find((x) => String(x.id) === String(id));
     if (!m) return;
-    const line = cart.items.find((l) => String(l.id) === String(m.id) && !l.note && !l.sent);
+    const vars = variationsOf(m);
+    if (vars.length) {
+      return modal(m.name + ': choose', `<div class="methods">${vars.map((v) => `<button data-v="${esc(v.id)}">${esc(v.name.replace(m.name, '').trim() || v.name)}<br><span class="muted small">${money(GkCalc.price(v, cat.outlet, orderType()))}</span></button>`).join('')}</div>`, (b) => {
+        b.querySelectorAll('[data-v]').forEach((x) => x.onclick = () => { closeModal(); add(x.dataset.v); });
+      });
+    }
+    const extras = extrasOf(m);
+    if (extras.length) {
+      return modal(m.name + ': extras', `<div class="list">${extras.map((x) => `<div><label class="grow" style="margin:0;color:inherit;display:flex;gap:10px;align-items:center"><input type="checkbox" value="${esc(x.id)}" style="width:auto"> ${esc(x.name)}</label><b>${Number(x.price) ? '+' + money(x.price) : ''}</b></div>`).join('')}</div>
+        <div class="split"><button class="btn" id="xNone">No extras</button><button class="btn primary" id="xOk">Add</button></div>`, (b) => {
+        b.querySelector('#xNone').onclick = () => { closeModal(); addLine(m, []); };
+        b.querySelector('#xOk').onclick = () => {
+          const picked = [...b.querySelectorAll('input:checked')].map((c) => extras.find((x) => String(x.id) === c.value)).map((x) => ({ id: x.id, name: x.name, price: Number(x.price) || 0 }));
+          closeModal(); addLine(m, picked);
+        };
+      });
+    }
+    addLine(m, []);
+  }
+
+  function addLine(m, mods) {
+    const key = mods.map((x) => x.id).sort().join(',');
+    const parent = Number(m.parent_id) ? allMenus.find((p) => String(p.id) === String(m.parent_id)) : null;
+    const name = parent && !m.name.includes(parent.name) ? parent.name + ' ' + m.name : m.name;
+    const line = cart.items.find((l) => String(l.id) === String(m.id) && !l.note && !l.sent && (l.mods || []).map((x) => x.id).sort().join(',') === key);
     if (line) line.qty = Number(line.qty) + 1;
-    else { const k = kitchenOf(m); cart.items.push({ id: m.id, name: m.name, qty: 1, price: GkCalc.price(m, cat.outlet, orderType()), note: '', taxes: GkCalc.taxesOf(m), kitchen_id: k.id, kitchen_name: k.name }); }
+    else { const k = kitchenOf(parent || m); cart.items.push({ id: m.id, name, qty: 1, price: GkCalc.price(m, cat.outlet, orderType()), note: '', mods, taxes: GkCalc.taxesOf(m), kitchen_id: k.id, kitchen_name: k.name }); }
     renderCart();
   }
 
   function repriceAll() {
-    cart.items.forEach((l) => { const m = menus.find((x) => String(x.id) === String(l.id)); if (m) l.price = GkCalc.price(m, cat.outlet, orderType()); });
+    cart.items.forEach((l) => { const m = allMenus.find((x) => String(x.id) === String(l.id)); if (m) l.price = GkCalc.price(m, cat.outlet, orderType()); });
   }
 
   function renderTypes() {
@@ -169,7 +205,7 @@
   function renderCart() {
     const t = totals();
     $('lines').innerHTML = cart.items.length ? t.lines.map((l, i) => `<div class="line">
-        <div><div class="nm">${esc(l.name)}</div><div class="nt" data-note="${i}">${l.note ? '✎ ' + esc(l.note) : money(l.price) + ' · add note'}${l.sent ? ' · sent to kitchen' : ''}</div></div>
+        <div><div class="nm">${esc(l.name)}</div>${(l.mods || []).length ? `<div class="nt">+ ${esc(l.mods.map((x) => x.name).join(', '))}</div>` : ''}<div class="nt" data-note="${i}">${l.note ? '✎ ' + esc(l.note) : money(l.price) + ' · add note'}${l.sent ? ' · sent to kitchen' : ''}</div></div>
         <div class="qty"><button data-dec="${i}">−</button><input data-qty="${i}" value="${esc(l.qty)}"><button data-inc="${i}">+</button></div>
         <div class="am">${money(l.amount)}</div></div>`).join('')
       : '<div class="empty">Tap an item to start a sale.</div>';
@@ -307,13 +343,27 @@
       <div class="methods">${methods.map((m) => `<button data-m="${esc(m.id)}">${esc(m.name)}</button>`).join('')}</div>
       <label>Amount received</label><input id="given" type="number" min="0" step="any" value="${t.total}">
       <div class="cash"><button data-g="${t.total}">Exact</button>${notes.map((n) => `<button data-g="${n}">${money(n)}</button>`).join('')}</div>
+      <p class="small" style="margin:8px 0 0"><a href="#" id="splitBtn">Split between payment methods</a></p>
+      <div id="splitBox" hidden><div class="list">${methods.map((m) => `<div><span class="grow">${esc(m.name)}</span><input data-split="${esc(m.id)}" type="number" min="0" step="any" placeholder="0" style="max-width:160px"></div>`).join('')}</div></div>
       <div class="change" id="chg"><span>Change</span><b>${money(0)}</b></div>
       <label class="muted small" ${retail() ? 'hidden' : ''}><input type="checkbox" id="payKot" style="width:auto"> Also send new items to the kitchen</label>
       <div class="split"><button class="btn" id="pCancel">Cancel</button><button class="btn primary big" id="pOk">Complete sale (Enter)</button></div>`, (b) => {
       const given = b.querySelector('#given');
+      let split = false;
+      const splitRows = () => [...b.querySelectorAll('[data-split]')].map((i) => ({ m: methods.find((x) => String(x.id) === i.dataset.split), amount: Number(i.value) || 0 })).filter((r) => r.amount > 0);
+      const received = () => (split ? splitRows().reduce((a, r) => a + r.amount, 0) : Number(given.value) || 0);
+      b.querySelector('#splitBtn').onclick = (e) => {
+        e.preventDefault(); split = !split;
+        b.querySelector('#splitBox').hidden = !split;
+        [given, ...b.querySelectorAll('.methods [data-m], .cash button')].forEach((x) => { x.disabled = split; });
+        e.target.textContent = split ? 'Pay with one method' : 'Split between payment methods';
+        if (split) { const first = b.querySelector('[data-split]'); first.value = ''; first.focus(); }
+        draw();
+      };
+      b.querySelectorAll('[data-split]').forEach((i) => { i.oninput = () => draw(); i.onkeydown = (e) => { if (e.key === 'Enter') ok(); }; });
       const draw = () => {
-        b.querySelectorAll('[data-m]').forEach((x) => x.classList.toggle('on', String(x.dataset.m) === String(method.id)));
-        const g = Number(given.value) || 0, c = b.querySelector('#chg');
+        b.querySelectorAll('[data-m]').forEach((x) => x.classList.toggle('on', !split && String(x.dataset.m) === String(method.id)));
+        const g = received(), c = b.querySelector('#chg');
         if (g >= t.total) { c.className = 'change'; c.innerHTML = `<span>Change</span><b>${money(g - t.total)}</b>`; }
         else { c.className = 'change due'; c.innerHTML = `<span>Still to pay (credit)</span><b>${money(t.total - g)}</b>`; }
       };
@@ -323,11 +373,20 @@
       const kotBox = b.querySelector('#payKot'); if (kotBox) kotBox.checked = !retail() && S.printKot && cart.items.some((l) => !l.sent);
       b.querySelector('#pCancel').onclick = closeModal;
       const ok = async () => {
-        const g = Math.max(0, Number(given.value) || 0);
+        const g = Math.max(0, received());
         if (g < t.total && (!cart.customer || String(cart.customer.id) === String(co().default_customer))) return toast('For a sale on credit, choose the customer first.', 'error');
         const btn = b.querySelector('#pOk'); btn.disabled = true;
         const fresh = cart.items.filter((l) => !l.sent);
-        const r = await gk.call('sale:save', { ...cart, order_type: orderType(), given: g, payments: [{ id: method.id, name: method.name, amount: Math.min(g, t.total) }],
+        // Amounts applied to the bill: any change comes out of the cash part (or the first method).
+        let payments;
+        if (split) {
+          const rows = splitRows(); let change = Math.max(0, g - t.total);
+          const cashFirst = [...rows].sort((a, z) => (/cash/i.test(z.m.name) ? 1 : 0) - (/cash/i.test(a.m.name) ? 1 : 0));
+          cashFirst.forEach((r) => { const take = Math.min(change, r.amount); r.amount -= take; change -= take; });
+          payments = rows.filter((r) => r.amount > 0).map((r) => ({ id: r.m.id, name: r.m.name, amount: r.amount }));
+          if (!payments.length) return toast('Type the amount paid with each method.', 'error');
+        } else payments = [{ id: method.id, name: method.name, amount: Math.min(g, t.total) }];
+        const r = await gk.call('sale:save', { ...cart, staff, order_type: orderType(), given: g, payments,
           sendKot: !!(kotBox && kotBox.checked && fresh.length) });
         if (!r.ok) { btn.disabled = false; return toast(r.error, 'error'); }
         if (cart.uid) held = await gk.call('held:drop', cart.uid);
@@ -361,6 +420,53 @@
   }
   $('salesBtn').onclick = () => openSales();
 
+  /* ------------------------------------------------------------- staff lock (PINs from the back office: Users) */
+
+  const pinStaff = () => (cat.staff || []).filter((u) => u.login_pin);
+  function restoreStaff() {
+    try { const s0 = JSON.parse(localStorage.getItem('gk_staff') || 'null'); staff = s0 && pinStaff().some((u) => String(u.id) === String(s0.id)) ? s0 : null; } catch (e) { staff = null; }
+    if (localStorage.getItem('gk_locked') === '1' && pinStaff().length) lock();
+  }
+  let lockPick = null;
+  function lock() {
+    localStorage.setItem('gk_locked', '1');
+    const list = pinStaff();
+    lockPick = list.length === 1 ? list[0] : null;
+    $('lockBiz').textContent = S.profile.restaurant.name;
+    $('lockStaff').innerHTML = list.map((u) => `<button data-u="${esc(u.id)}" class="${lockPick && lockPick.id === u.id ? 'on' : ''}">${esc(u.full_name)}<br><span class="muted small">${esc(u.designation || '')}</span></button>`).join('');
+    $('lockStaff').querySelectorAll('[data-u]').forEach((b) => b.onclick = () => { lockPick = list.find((u) => String(u.id) === b.dataset.u); $('lockStaff').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); $('lockPin').focus(); });
+    $('lockErr').hidden = true; $('lockPin').value = ''; $('lock').hidden = false;
+    setTimeout(() => $('lockPin').focus(), 50);
+  }
+  $('lockPin').onkeydown = (e) => {
+    if (e.key !== 'Enter') return;
+    const pin = $('lockPin').value.trim();
+    const u = pinStaff().find((x) => String(x.login_pin) === pin && (!lockPick || String(x.id) === String(lockPick.id)));
+    if (!u) { $('lockErr').textContent = 'Wrong PIN.'; $('lockErr').hidden = false; $('lockPin').value = ''; return; }
+    staff = { id: u.id, name: u.full_name };
+    localStorage.setItem('gk_staff', JSON.stringify(staff)); localStorage.removeItem('gk_locked');
+    $('lock').hidden = true; renderHeader(); $('search').focus();
+    toast('Selling as ' + u.full_name);
+  };
+  $('lockBtn').onclick = () => lock();
+
+  /* ------------------------------------------------------------- day report */
+
+  async function openReport(day) {
+    day = day || new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const r = await gk.call('report:day', day);
+    const rows = (list) => list.map((x) => `<div><span class="grow">${esc(x.name)}</span><b>${money(x.amount)}</b></div>`).join('') || '<div class="muted">None</div>';
+    modal('Day report', `<div class="row" style="align-items:center;margin-bottom:10px"><input type="date" id="rDay" value="${day}" style="max-width:180px"><span class="muted">This computer</span><button class="btn primary" id="rPrint" style="flex:0 0 auto">Print</button></div>
+      <div class="pay-total">${money(r.total)}</div><p class="muted" style="text-align:center;margin-top:-8px">${r.count} sale(s)${r.due ? ' · ' + money(r.due) + ' on credit' : ''}${r.discount ? ' · ' + money(r.discount) + ' discounts' : ''}</p>
+      <h3 style="font-size:15px;margin:12px 0 6px">Payments</h3><div class="list">${rows(r.payments)}</div>
+      <h3 style="font-size:15px;margin:12px 0 6px">Staff</h3><div class="list">${rows(r.staff)}</div>
+      <h3 style="font-size:15px;margin:12px 0 6px">Items sold</h3><div class="list">${r.items.map((i) => `<div><span class="grow">${esc(i.qty)} × ${esc(i.name)}</span><b>${money(i.amount)}</b></div>`).join('') || '<div class="muted">None</div>'}</div>
+      ${r.waiting ? `<p class="err">${r.waiting} sale(s) are not on the website yet.</p>` : ''}<p class="muted small">Reports for all tills and days are in the back office.</p>`, (b) => {
+      b.querySelector('#rDay').onchange = (e) => openReport(e.target.value);
+      b.querySelector('#rPrint').onclick = async () => { await gk.call('report:print', day); toast('Day report printed'); };
+    });
+  }
+
   /* ------------------------------------------------------------- top menu */
 
   $('officeBtn').onclick = async () => { const r = await gk.call('backoffice:open', 'overview'); if (r && !r.ok) toast(r.error, 'error'); };
@@ -371,6 +477,7 @@
     if (act === 'refresh') { toast('Refreshing items and prices…'); const r = await gk.call('data:refresh'); if (r.ok) { S = r.state; toast('Items and prices are up to date'); } else toast(r.error, 'error'); }
     if (act === 'sync') { S = await gk.call('sync:now'); renderStatus(); toast(S.counts.waiting ? S.counts.waiting + ' sale(s) still waiting' : 'All sales sent'); }
     if (act === 'settings') gk.call('settings:open');
+    if (act === 'report') openReport();
     if (act === 'outlet') {
       const pr = S.profile;
       modal('Switch outlet', `<div class="methods">${pr.outlets.map((o) => `<button data-o="${esc(o.id)}" class="${String(o.id) === String(pr.outlet_id) ? 'on' : ''}">${esc(o.outlet_name)}</button>`).join('')}</div>`, (b) => {
@@ -380,6 +487,7 @@
     if (act === 'logout') {
       if (!confirm('Sign out of ' + S.profile.restaurant.name + ' on this computer?')) return;
       const r = await gk.call('auth:logout'); if (!r.ok) return toast(r.error, 'error');
+      localStorage.removeItem('gk_staff'); localStorage.removeItem('gk_locked'); staff = null;
       S = await gk.call('app:state'); showLogin();
     }
   };
@@ -387,7 +495,7 @@
   /* ------------------------------------------------------------- keys */
 
   document.addEventListener('keydown', (e) => {
-    if ($('till').hidden) return;
+    if ($('till').hidden || !$('lock').hidden) return;
     if (e.key === 'Escape' && !$('modal').hidden) { closeModal(); return; }
     if (!$('modal').hidden) return;
     if (e.key === 'F2') { e.preventDefault(); $('search').focus(); $('search').select(); }

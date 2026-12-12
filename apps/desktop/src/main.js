@@ -128,7 +128,7 @@ function saveSale(cart) {
   const uid = crypto.randomUUID();
   const counter = (cat.counters || [])[0] || {};
   const o = Calc.order(cart, t, { company: cat.company, uid, sale_no: nextSaleNo(), date_time: nowLocal(), user_id: pr.user.id, user_name: pr.user.name,
-    counter_id: counter.id, counter_name: counter.name });
+    counter_id: counter.id, counter_name: counter.name, waiter_id: cart.staff && cart.staff.id, waiter_name: cart.staff && cart.staff.name });
   const payments = (cart.payments || []).filter((x) => Number(x.amount) > 0).map((x) => ({ name: x.name, amount: Number(x.amount) }));
   db.addSale({ uid, sale_no: o.sale_no, created_at: new Date().toISOString(), total: t.total, customer: o.customer_name,
     payment: payments.map((x) => x.name).join(', '), order: o });
@@ -216,6 +216,24 @@ function printKot(order) {
   });
 }
 
+// End-of-day figures from the sales made on this computer (all tills together are in the back office).
+function dayReport(day) {
+  const rows = db.sales(day).map((r) => db.sale(r.uid));
+  const pay = {}, items = {}, staff = {};
+  let total = 0, due = 0, disc = 0, tax = 0;
+  rows.forEach((s) => {
+    const o = s.order;
+    total += Number(o.total_payable); due += Number(o.due_amount); disc += Number(o.total_discount_amount); tax += Number(o.total_vat);
+    try { JSON.parse(JSON.parse(o.payment_object)).forEach((p) => { pay[p.payment_name] = (pay[p.payment_name] || 0) + Number(p.amount); }); } catch (e) {}
+    o.items.forEach((it) => { const k = it.menu_name; items[k] = items[k] || { qty: 0, amount: 0 }; items[k].qty += Number(it.qty); items[k].amount += Print.lineAmount(it); });
+    const w = o.waiter_name || o.user_name; staff[w] = (staff[w] || 0) + Number(o.total_payable);
+  });
+  return { day, count: rows.length, total, due, discount: disc, tax, waiting: rows.filter((s) => s.status !== 'sent').length,
+    payments: Object.entries(pay).map(([name, amount]) => ({ name, amount })),
+    items: Object.entries(items).map(([name, v]) => ({ name, ...v })).sort((a, b) => b.qty - a.qty),
+    staff: Object.entries(staff).map(([name, amount]) => ({ name, amount })) };
+}
+
 /* ------------------------------------------------------------------ till screen calls */
 
 const handlers = {
@@ -288,6 +306,8 @@ const handlers = {
     printReceipt({ uid, order: s.order, payments: pay }, true);
     return true;
   },
+  'report:day': (_e, day) => dayReport(day),
+  'report:print': (_e, day) => printHtml(Print.dayReport(dayReport(day), db.catalog()), cfg.receiptPrinter, 1, 'day-report'),
   'backoffice:open': (_e, next) => openSite(next),
   'site:signup': () => { const w = new BrowserWindow({ width: 1100, height: 820, title: 'Create your Gokatale account', icon: icon(), autoHideMenuBar: true, parent: win, webPreferences: sitePrefs() }); guard(w.webContents); w.loadURL(server() + '/signup'); return true; },
   'settings:open': () => { settingsWindow(); return true; },

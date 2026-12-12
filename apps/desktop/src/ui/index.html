@@ -29,12 +29,14 @@
     <div class="brand"><img src="../icon.png" alt=""><div><b id="bizName"></b><span id="outletName" class="muted small"></span></div></div>
     <div class="bar-mid"><span id="syncPill" class="pill">…</span></div>
     <nav class="bar-right">
+      <button class="btn ghost" id="lockBtn" hidden title="Lock the till; staff unlock with their PIN">🔒 Lock</button>
       <button class="btn ghost" id="heldBtn">Held <span id="heldCount" class="count" hidden></span></button>
       <button class="btn ghost" id="salesBtn">Sales</button>
       <button class="btn ghost" id="officeBtn" title="F3">Back office</button>
       <button class="btn ghost" id="moreBtn">⋯</button>
       <div id="moreMenu" class="menu" hidden>
         <button data-act="refresh">Refresh items and prices</button>
+        <button data-act="report">Day report</button>
         <button data-act="sync">Send sales now (F9)</button>
         <button data-act="settings">Printers and settings</button>
         <button data-act="outlet" id="outletAct" hidden>Switch outlet</button>
@@ -70,6 +72,18 @@
       </div>
     </aside>
   </main>
+</section>
+
+<!-- Staff lock -->
+<section id="lock" class="lock" hidden>
+  <div class="login-card">
+    <img src="../icon.png" alt="" class="login-logo">
+    <h1 id="lockBiz"></h1>
+    <p class="muted">Tap your name and type your PIN.</p>
+    <div id="lockStaff" class="methods"></div>
+    <input id="lockPin" type="password" inputmode="numeric" placeholder="PIN" style="margin-top:12px;font-size:22px;text-align:center;letter-spacing:6px">
+    <p id="lockErr" class="err" hidden></p>
+  </div>
 </section>
 
 <!-- Dialogs -->

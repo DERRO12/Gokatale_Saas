@@ -34,9 +34,12 @@
     const exclusive = String(company.tax_type) === '1';
     let sub = 0, qty = 0;
     const lines = cart.items.map((it) => {
-      const amount = round(Number(it.price) * Number(it.qty), p);
+      const unitMods = (it.mods || []).reduce((a, m) => a + Number(m.price || 0), 0);
+      const itemAmount = round(Number(it.price) * Number(it.qty), p);
+      const modsAmount = round(unitMods * Number(it.qty), p);
+      const amount = round(itemAmount + modsAmount, p);
       sub += amount; qty += Number(it.qty);
-      return { ...it, amount };
+      return { ...it, amount, itemAmount, modsAmount };
     });
     sub = round(sub, p);
     const d = cart.discount || {};
@@ -72,10 +75,11 @@
     const items = t.lines.map((l, i) => ({
       food_menu_id: String(l.id), cart_row_key: 'cart_' + l.id + '_' + Date.now() + '_' + i, is_print: '1', is_kot_print: '1', menu_name: l.name,
       kitchen_id: l.kitchen_id ? String(l.kitchen_id) : '', kitchen_name: l.kitchen_name || '', is_free: '0', rounding_amount_hidden: '0',
-      item_vat: l.vat, menu_discount_value: '', discount_type: 'fixed', menu_price_without_discount: fix(l.amount, p), menu_unit_price: fix(l.price, p),
+      item_vat: l.vat, menu_discount_value: '', discount_type: 'fixed', menu_price_without_discount: fix(l.itemAmount, p), menu_unit_price: fix(l.price, p),
       qty: String(l.qty), tmp_qty: String(l.qty), p_qty: '0', item_previous_id: '', item_cooking_done_time: '', item_cooking_start_time: '',
-      item_cooking_status: '', item_type: '', menu_price_with_discount: fix(l.amount, p), item_discount_amount: '0', modifiers_id: '', modifiers_name: '',
-      modifiers_price: '', modifier_vat: '', item_note: l.note || '', discount_reason: '', menu_combo_items: '',
+      item_cooking_status: '', item_type: '', menu_price_with_discount: fix(l.itemAmount, p), item_discount_amount: '0',
+      modifiers_id: (l.mods || []).map((m) => m.id).join(','), modifiers_name: (l.mods || []).map((m) => m.name).join(', '),
+      modifiers_price: (l.mods || []).map((m) => fix(Number(m.price) * Number(l.qty), p)).join(','), modifier_vat: '', item_note: l.note || '', discount_reason: '', menu_combo_items: '',
     }));
     const dt = ctx.date_time;
     return {
@@ -84,7 +88,7 @@
       random_code: ctx.uid.replace(/-/g, '').slice(0, 15), token_number: '', customer_id: String(cart.customer ? cart.customer.id : ctx.company.default_customer || 1),
       customer_address: '', customer_gst_number: '', status: 'Pending', user_name: ctx.user_name, user_id: String(ctx.user_id), zatca_invoice_value: '',
       customer_name: cart.customer ? cart.customer.name : 'Walk-in Customer', delivery_partner_id: '', self_order_table_id: '0', self_order_table_person: '',
-      rounding_amount_hidden: '0', previous_due_tmp: '', waiter_id: String(ctx.user_id), waiter_name: ctx.user_name,
+      rounding_amount_hidden: '0', previous_due_tmp: '', waiter_id: String(ctx.waiter_id || ctx.user_id), waiter_name: ctx.waiter_name || ctx.user_name,
       open_invoice_date_hidden: dt.slice(0, 10), total_items_in_cart: String(t.lines.length), total_items_in_cart_qty: String(t.qty),
       sub_total: fix(t.sub, p), sale_date: dt.slice(0, 10), date_time: dt, order_time: dt.slice(11), charge_type: 'service',
       total_vat: fix(t.vatTotal, p), total_payable: fix(t.total, p), total_item_discount_amount: '0', sub_total_with_discount: fix(t.sub - t.discount, p),
