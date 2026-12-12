@@ -553,4 +553,12 @@ class Gk_migrator {
             KEY idx_wa_company (company_id, id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     }
+
+    /** Clean-up: Restora's OAuth tables are not used by any code (Gokatale apps use gk_api_tokens). Only empty ones are dropped. */
+    public function m20261212_1_drop_unused_oauth() {
+        foreach (array('oauth_access_tokens', 'oauth_authorization_codes', 'oauth_clients', 'oauth_jwt', 'oauth_refresh_tokens', 'oauth_scopes', 'oauth_users') as $t) {
+            if (!$this->db->table_exists($t)) continue;
+            if ((int) $this->db->query("SELECT COUNT(*) AS n FROM `$t`")->row()->n === 0) $this->db->query("DROP TABLE `$t`");
+        }
+    }
 }
