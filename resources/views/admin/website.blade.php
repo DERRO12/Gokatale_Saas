@@ -57,6 +57,21 @@
     <button class="gk-btn gk-btn-primary">Save logo, icon and banner</button>
   </form>
 
+  <form class="gk-card gkw-sec" method="post" action="{{ route('admin.website.video') }}" enctype="multipart/form-data">@csrf
+    <h2>How it works video</h2>
+    <p class="gk-help">Plays under "How it works" on the home page. MP4 is best (up to {{ $uploadLimit }}). Upload a new file to replace it.</p>
+    @if ($video['path'])
+      <video src="{{ asset('storage/'.$video['path']) }}" @if ($video['poster']) poster="{{ asset('storage/'.$video['poster']) }}" @endif controls preload="metadata" style="width:100%;border-radius:10px;background:#000;margin-bottom:10px"></video>
+    @endif
+    <div class="gk-field"><label>Heading above the video (optional)</label><input name="title" maxlength="120" value="{{ $video['title'] }}" placeholder="See Gokatale in 2 minutes"></div>
+    <div class="gkw-two">
+      <div class="gk-field"><label>{{ $video['path'] ? 'Replace video' : 'Video file' }}</label><input type="file" name="video" accept="video/mp4,video/webm"></div>
+      <div class="gk-field"><label>Cover picture (optional)</label><input type="file" name="poster" accept="image/*"></div>
+    </div>
+    <div class="gkw-tools"><button class="gk-btn gk-btn-primary gk-btn-sm">Save video</button>
+      @if ($video['path'])<button class="gk-btn gk-btn-ghost gk-btn-sm" name="remove" value="1" style="color:#b42318!important" onclick="return confirm('Remove the video from the home page?')">Remove video</button>@endif</div>
+  </form>
+
   <form class="gk-card gkw-sec" method="post" action="{{ route('admin.website.slides.store') }}" enctype="multipart/form-data">@csrf
     <h2>Add a hero slide</h2>
     <p class="gk-help">Slides rotate at the top of the home page. With no slides, the standard hero shows. Links can be a page here (<code>signup</code>, <code>download</code>, <code>bar-pos</code>, <code>#pricing</code>) or a full https link.</p>

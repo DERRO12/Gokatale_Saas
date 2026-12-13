@@ -16,6 +16,7 @@ Route::controller(SiteController::class)->group(function () {
     Route::get('/welcome', 'welcome')->name('welcome');
     Route::get('/download', 'download')->name('download');
     Route::get('/download/{platform}', 'downloadFile')->whereIn('platform', ['windows', 'android'])->name('download.file');
+    Route::get('/download/{platform}/{id}', 'downloadVersion')->whereIn('platform', ['windows', 'android'])->whereNumber('id')->name('download.version');
 });
 
 // Search engines: a landing page per kind of business (config/gokatale_seo.php), the sitemap and robots.txt.

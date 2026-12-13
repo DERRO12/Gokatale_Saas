@@ -32,7 +32,19 @@ class SiteController extends Controller
     /** Download page for the Windows till and the Android app; buttons show once a release is uploaded in Super admin, App versions. */
     public function download(): View
     {
-        return view('site.download', ['apps' => self::apps()]);
+        $all = AppRelease::where('is_published', 1)->whereNotNull('download_url')->where('download_url', '!=', '')
+            ->orderByDesc('version_code')->orderByDesc('id')->get()->groupBy('platform');
+
+        return view('site.download', ['apps' => self::apps(), 'versions' => $all]);
+    }
+
+    /** One chosen version, for people who need an older or a beta build. */
+    public function downloadVersion(string $platform, int $id): RedirectResponse
+    {
+        $r = AppRelease::where('platform', $platform)->where('is_published', 1)->findOrFail($id);
+        abort_unless($r->download_url, 404);
+
+        return redirect()->away($r->download_url);
     }
 
     public function downloadFile(string $platform): RedirectResponse

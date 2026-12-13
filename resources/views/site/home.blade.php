@@ -77,9 +77,19 @@
 <section class="gk-section alt">
   <div class="gk-wrap">
     <div class="gk-section-head">
-      <h2>Open for business in three steps</h2>
+      <h2 id="how-it-works">How it works</h2>
       <p>No installer, no consultant, no waiting. You can sell before your next service starts.</p>
     </div>
+    @php($gkVid = \App\Models\PlatformSetting::read('howto_video'))
+    @if ($gkVid)
+      @php($gkPoster = \App\Models\PlatformSetting::read('howto_poster'))
+      <div class="gk-howto-vid" id="how-it-works-video">
+        @if ($t = \App\Models\PlatformSetting::read('howto_title'))<h3>{{ $t }}</h3>@endif
+        <video src="{{ asset('storage/'.$gkVid) }}" @if ($gkPoster) poster="{{ asset('storage/'.$gkPoster) }}" @endif controls muted playsinline preload="metadata"></video>
+      </div>
+      <style>.gk-howto-vid{max-width:960px;margin:0 auto 34px;text-align:center}.gk-howto-vid h3{margin:0 0 12px;font-size:20px}.gk-howto-vid video{width:100%;border-radius:16px;box-shadow:0 18px 50px rgba(5,40,28,.22);background:#000;aspect-ratio:16/9}</style>
+      <script>(function(){var v=document.querySelector('.gk-howto-vid video');if(!('IntersectionObserver'in window)||!v)return;var io=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting&&v.paused&&!v.dataset.done){v.play().catch(function(){});}else if(!x.isIntersecting&&!v.paused){v.pause();}});},{threshold:.5});io.observe(v);v.addEventListener('volumechange',function(){v.dataset.done=1;});})();</script>
+    @endif
     <div class="gk-steps">
       <div class="gk-step"><h3>Create your account</h3><p>Enter your restaurant name and phone number. Start on the free plan, or try any paid plan free.</p></div>
       <div class="gk-step"><h3>Add your menu and staff</h3><p>Type in your dishes or import them from Excel, set prices, then add cashiers, waiters and cooks.</p></div>

@@ -34,7 +34,44 @@ class WebsiteController extends Controller
                 'style' => PlatformSetting::read('banner_style') ?: 'brand',
             ],
             'uploadLimit' => ini_get('upload_max_filesize'),
+            'video' => [
+                'path' => PlatformSetting::read('howto_video'),
+                'poster' => PlatformSetting::read('howto_poster'),
+                'title' => PlatformSetting::read('howto_title'),
+            ],
         ]);
+    }
+
+    /** The "How it works" video on the home page: upload, replace or remove. */
+    public function video(Request $request): RedirectResponse
+    {
+        $d = $request->validate([
+            'video' => ['nullable', 'file', 'mimetypes:video/mp4,video/webm', 'max:300000'],
+            'poster' => ['nullable', ...self::IMAGE],
+            'title' => ['nullable', 'string', 'max:120'],
+            'remove' => ['nullable', 'boolean'],
+        ], ['video.mimetypes' => 'Upload an MP4 or WebM video.', 'video.max' => 'The video can be up to 300 MB.']);
+        if ($request->boolean('remove')) {
+            $this->deleteFile(PlatformSetting::read('howto_video'));
+            $this->deleteFile(PlatformSetting::read('howto_poster'));
+            PlatformSetting::write('howto_video', '');
+            PlatformSetting::write('howto_poster', '');
+            Cache::forget('gk.settings');
+
+            return back()->with('ok', 'Video removed. The home page shows the three steps without it.');
+        }
+        if ($request->hasFile('video')) {
+            $this->deleteFile(PlatformSetting::read('howto_video'));
+            PlatformSetting::write('howto_video', $request->file('video')->store('site/video', 'public'));
+        }
+        if ($request->hasFile('poster')) {
+            $this->deleteFile(PlatformSetting::read('howto_poster'));
+            PlatformSetting::write('howto_poster', $request->file('poster')->store('site/video', 'public'));
+        }
+        PlatformSetting::write('howto_title', trim((string) ($d['title'] ?? '')));
+        Cache::forget('gk.settings');
+
+        return back()->with('ok', PlatformSetting::read('howto_video') ? 'Video saved. It plays under "How it works" on the home page.' : 'Saved. Upload a video to show it on the home page.');
     }
 
     public function brand(Request $request): RedirectResponse

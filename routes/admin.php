@@ -65,6 +65,7 @@ Route::middleware(['auth', 'super-admin'])->group(function () {
     Route::controller(WebsiteController::class)->prefix('website')->name('website.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('brand', 'brand')->name('brand');
+        Route::post('video', 'video')->name('video');
         Route::post('slides', 'store')->name('slides.store');
         Route::post('slides/{slide}', 'update')->name('slides.update');
         Route::post('slides/{slide}/{dir}', 'move')->whereIn('dir', ['up', 'down'])->name('slides.move');
