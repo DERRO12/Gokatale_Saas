@@ -118,7 +118,7 @@ if (!function_exists('gk_sidenav_items')) {
 
         $h = '<aside class="gk-sidenav" id="gk-sidenav" data-pulse="' . $e($url('overview/pulse')) . '" data-welcome-mark="' . $e($url('Authentication/welcomeSeen')) . '"'
             . (!empty($c['admin']) ? ' data-welcome-setup="' . $e($url('setup')) . '"' : '')
-            . (!empty($c['welcome']) ? ' data-welcome="1"' : '') . ' data-welcome-user="' . $e($c['user'] ?? '') . '">';
+            . (!empty($c['welcome']) ? ' data-welcome="1"' : '') . (!empty($c['welcome_video']) ? ' data-welcome-video="' . $e($c['welcome_video']) . '"' : '') . ' data-welcome-user="' . $e($c['user'] ?? '') . '">';
         $h .= '<div class="gk-sn-head"><a class="gk-sidenav-brand" href="' . $e($url($can('view-1') ? 'overview' : ($can('pos_1-73') ? 'POSChecker/posAndWaiterMiddleman' : 'Authentication/userProfile'))) . '" title="' . $e($name) . '"><span class="gk-logo-mark">' . $e($initial) . '</span><span class="gk-sn-names"><b>' . $e($name) . '</b>';
         if (!empty($c['outlet']) && strcasecmp(trim($c['outlet']), $name) !== 0) $h .= '<small>' . $e($c['outlet']) . '</small>';
         $h .= '</span></a><button type="button" class="gk-sn-collapse" title="Collapse menu" aria-label="Collapse menu">' . $icon('M15 18l-6-6 6-6') . '</button></div>';

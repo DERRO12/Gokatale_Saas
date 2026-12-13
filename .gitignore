@@ -38,3 +38,5 @@ yarn-error.log
 legacy/assets/cart_data_*.json
 /setup/
 /legacy/qr_code/*.png
+
+marketing/*.mp4

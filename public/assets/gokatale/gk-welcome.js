@@ -169,8 +169,32 @@
   });
   window.gkWelcomeStart = start;
 
+  /* First login: the "How it works" video comes first (Super admin sets it). It can be skipped; the tour follows. */
+  function startVideo() {
+    var src = nav.getAttribute('data-welcome-video');
+    if (!src) return start();
+    var box = document.createElement('div'); box.className = 'gkw-scrim gkw-vid-scrim'; box.style.display = 'block';
+    var c = document.createElement('div'); c.className = 'gkw-card center gkw-vid'; c.setAttribute('role', 'dialog');
+    c.innerHTML = '<h3>See how Gokatale works</h3><p>A two-minute video of everything you can do. You can skip it at any time.</p>' +
+      '<video controls playsinline preload="auto"></video>' +
+      '<div class="gkw-row"><button type="button" class="gkw-skip">Skip video</button><button type="button" class="gkw-go">Continue</button></div>';
+    document.body.appendChild(box); document.body.appendChild(c);
+    var v = c.querySelector('video'); v.src = src;
+    var p = v.play(); if (p && p.catch) p.catch(function () { v.muted = true; v.play().catch(function () {}); });
+    var done = function () { try { v.pause(); } catch (e) {} box.remove(); c.remove(); document.removeEventListener('keydown', esc, true); start(); };
+    var esc = function (e) { if (e.key === 'Escape') { e.preventDefault(); done(); } };
+    document.addEventListener('keydown', esc, true);
+    v.addEventListener('ended', done);
+    c.querySelector('.gkw-skip').onclick = done; c.querySelector('.gkw-go').onclick = done;
+  }
+  var vcss = document.createElement('style');
+  vcss.textContent = '.gkw-card.gkw-vid{width:min(880px,94vw)!important;max-width:none!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%);position:fixed;z-index:99992}' +
+    '.gkw-vid video{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;margin:6px 0 12px;display:block}';
+  document.head.appendChild(vcss);
+  window.gkWelcomeVideo = startVideo;
+
   if (nav.getAttribute('data-welcome') === '1') {
-    if (document.readyState === 'complete') setTimeout(start, 500);
-    else window.addEventListener('load', function () { setTimeout(start, 500); });
+    if (document.readyState === 'complete') setTimeout(startVideo, 500);
+    else window.addEventListener('load', function () { setTimeout(startVideo, 500); });
   }
 })();
