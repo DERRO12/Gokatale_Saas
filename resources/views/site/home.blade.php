@@ -62,6 +62,11 @@
       <div class="gk-feature"><div class="ico">&#9881;</div><h3>Printers and cash drawers</h3><p>Receipt, bill and kitchen printers per outlet, with automatic KOT printing and cash drawer kick.</p></div>
       <div class="gk-feature"><div class="ico">&#9741;</div><h3>QR self-ordering</h3><p>Guests scan the table QR code, browse your menu and order. You approve and it goes to the kitchen.</p></div>
       <div class="gk-feature"><div class="ico">&#9733;</div><h3>Customers and loyalty</h3><p>Customer history, credit and due collection, loyalty points, reservations and SMS or WhatsApp receipts.</p></div>
+      <div class="gk-feature"><div class="ico">&#128202;</div><h3>Accounts built in</h3><p>Cash book, profit and loss, balance sheet, cash flow and trial balance. Sales, purchases and expenses post themselves; add bank deposits, loans and bills directly.</p></div>
+      <div class="gk-feature"><div class="ico">&#128196;</div><h3>Quotations and invoices</h3><p>Send a quotation for catering or a big order, turn it into an invoice, take part payments and share it on WhatsApp or as a PDF.</p></div>
+      <div class="gk-feature"><div class="ico">&#128229;</div><h3>Excel downloads</h3><p>Sales, items sold, purchases, expenses, payments and a full workbook for your accountant, in one click.</p></div>
+      <div class="gk-feature"><div class="ico">&#128179;</div><h3>Barcodes and labels</h3><p>Scan barcodes at the till and print price labels for your products.</p></div>
+      <div class="gk-feature"><div class="ico">&#128190;</div><h3>Daily backups</h3><p>Your data is backed up every night, and the Windows till keeps its own copy when the internet is off.</p></div>
       <div class="gk-feature"><div class="ico">&#9873;</div><h3>Many outlets, one login</h3><p>Run several branches with their own menus, prices and staff, and compare them on one dashboard.</p></div>
     </div>
   </div>
@@ -76,7 +81,7 @@
       <p>No installer, no consultant, no waiting. You can sell before your next service starts.</p>
     </div>
     <div class="gk-steps">
-      <div class="gk-step"><h3>Create your account</h3><p>Enter your restaurant name and phone number. Your free trial starts straight away.</p></div>
+      <div class="gk-step"><h3>Create your account</h3><p>Enter your restaurant name and phone number. Start on the free plan, or try any paid plan free.</p></div>
       <div class="gk-step"><h3>Add your menu and staff</h3><p>Type in your dishes or import them from Excel, set prices, then add cashiers, waiters and cooks.</p></div>
       <div class="gk-step"><h3>Start selling</h3><p>Open the POS in your browser or install the Windows till app, connect a printer and take your first order.</p></div>
     </div>

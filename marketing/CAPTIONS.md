@@ -71,3 +71,14 @@ Hashtags: #Uganda #Kampala #RestaurantsUganda #SmallBusinessUganda #POS #MobileM
 - Facebook groups for Kampala restaurant, bar and shop owners, and business groups.
 - WhatsApp status every few days, and the flyer in person, on visits.
 - Every receipt printed by a Gokatale customer says "Powered by Gokatale POS", so each customer advertises for you.
+
+## New features (December 2026)
+
+**Free plan**
+> Restaurant owners: you can now use Gokatale POS free, with no end date. Till, tables, kitchen tickets and daily reports for one outlet, no card needed. 🎉
+> gokatale.tech/free-restaurant-pos
+
+**Accounts, invoices and Excel**
+> Your till and your books in one place. 📒
+> Gokatale now keeps your accounts as you sell: cash book, profit and loss, balance sheet and cash flow. Send quotations and invoices on WhatsApp, and download everything to Excel for your accountant.
+> gokatale.tech/pos-accounting-software

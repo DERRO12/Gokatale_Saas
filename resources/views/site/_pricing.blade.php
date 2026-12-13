@@ -32,7 +32,7 @@
           @php($gkOn = gk_plan_feature_keys($p->gk_features))
           @if ($p->isFree())
           @elseif (count($gkOn) === count(gk_plan_features()))
-          <li><b>Every feature</b>: kitchen screens, stock, purchases, profit reports, online orders, apps and more</li>
+          <li><b>Every feature</b>: kitchen screens, stock, purchases, accounts, invoices, Excel downloads, online orders, apps and more</li>
           @else
           @foreach (gk_plan_catalog() as $gkGroup => $gkEntries)
           @php($gkIn = array_intersect(array_keys($gkEntries), $gkOn))
