@@ -29,6 +29,7 @@ return new class
         'plan',
         'order',
         'whatsapp-orders',
+        'accounts',
         'manage',
         'welcome',
         'download',

@@ -110,3 +110,20 @@ Route::middleware('restaurant')->post('overview/daily-summary', function () {
 
     return back();
 })->name('dashboard.summary');
+
+// Manage → Accounts: books, typed entries, reports and Excel downloads.
+Route::middleware('restaurant')->prefix('accounts')->name('accounts.')->controller(\App\Http\Controllers\Restaurant\AccountsController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('chart', 'chart')->name('chart');
+    Route::post('chart', 'saveAccount')->name('account.save');
+    Route::get('journal', 'journal')->name('journal');
+    Route::get('ledger', 'ledger')->name('ledger');
+    Route::get('cash-book', 'cashbook')->name('cashbook');
+    Route::get('trial-balance', 'trial')->name('trial');
+    Route::get('profit-and-loss', 'pnl')->name('pnl');
+    Route::get('balance-sheet', 'balance')->name('balance');
+    Route::get('excel', 'exports')->name('exports');
+    Route::get('new/{kind}', 'create')->name('create');
+    Route::post('new/{kind}', 'store')->middleware('throttle:60,1')->name('store');
+    Route::post('entry/{id}/delete', 'destroy')->whereNumber('id')->name('destroy');
+});

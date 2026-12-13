@@ -576,4 +576,45 @@ class Gk_migrator {
             'link_for_paypal' => '', 'link_for_stripe' => '', 'del_status' => 'Live',
         ));
     }
+
+    /** Accounting: chart of accounts and manual entries. POS sales, purchases, expenses and payments are read from their own tables. */
+    public function m20261213_2_accounting() {
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_acc_accounts (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            company_id INT NOT NULL,
+            code VARCHAR(20) NOT NULL DEFAULT '',
+            name VARCHAR(120) NOT NULL,
+            type ENUM('asset','liability','equity','income','expense') NOT NULL,
+            is_money TINYINT(1) NOT NULL DEFAULT 0,
+            payment_method_id INT NULL,
+            system_key VARCHAR(40) NULL,
+            is_active TINYINT(1) NOT NULL DEFAULT 1,
+            created_at DATETIME NULL,
+            UNIQUE KEY uq_acc_key (company_id, system_key),
+            KEY idx_acc_company (company_id, type)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_acc_entries (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            company_id INT NOT NULL,
+            outlet_id INT NULL,
+            entry_date DATE NOT NULL,
+            kind VARCHAR(20) NOT NULL,
+            reference VARCHAR(60) NOT NULL DEFAULT '',
+            party VARCHAR(120) NOT NULL DEFAULT '',
+            description VARCHAR(255) NOT NULL DEFAULT '',
+            user_id INT NULL,
+            created_at DATETIME NULL,
+            del_status VARCHAR(10) NOT NULL DEFAULT 'Live',
+            KEY idx_acc_entry (company_id, entry_date)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_acc_lines (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            entry_id INT UNSIGNED NOT NULL,
+            account_id INT UNSIGNED NOT NULL,
+            debit DECIMAL(16,2) NOT NULL DEFAULT 0,
+            credit DECIMAL(16,2) NOT NULL DEFAULT 0,
+            KEY idx_acc_line_entry (entry_id),
+            KEY idx_acc_line_account (account_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
 }

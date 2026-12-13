@@ -51,6 +51,11 @@ if (!function_exists('gk_sidenav_items')) {
                     ['Stock', 'Report/inventoryReport', 'view-171'], ['Running low', 'Report/getInventoryAlertList', 'view-173'], ['Ingredients used', 'Report/consumptionReport', 'view-169'], ['Waste', 'Report/wasteReport', 'view-193'], ['Transfers', 'Report/transferReport', 'view-307'], ['Production', 'Report/productionReport', 'view-337'],
                     ['Purchases', 'Report/purchaseReportByDate', 'view-189'], ['Supplier balances', 'Report/supplierDueReport', 'view-183'], ['Supplier statement', 'Report/supplierLedgerReport', 'view-181'], ['Customer balances', 'Report/customerDueReport', 'view-185'], ['Customer statement', 'Report/customerLedgerReport', 'view-187'], ['Loyalty points', 'Report/availableLoyaltyPointReport', 'view-205'], ['Loyalty points used', 'Report/usageLoyaltyPointReport', 'view-203'], ['Attendance', 'Report/attendanceReport', 'view-179'], ['Activity log', 'Report/auditLogReport', 'view-201'],
                 ]],
+                ['Accounts', 'accounts', 'view-175', 'M3 6h18v12H3zM3 10h18M7 15h4', ['accounts'], [
+                    ['Overview and money', 'accounts', 'view-175'], ['Cash book', 'accounts/cash-book', 'view-175'], ['Journal', 'accounts/journal', 'view-175'], ['Account statement', 'accounts/ledger', 'view-175'],
+                    ['Profit and loss', 'accounts/profit-and-loss', 'view-175'], ['Balance sheet', 'accounts/balance-sheet', 'view-175'], ['Trial balance', 'accounts/trial-balance', 'view-175'],
+                    ['Chart of accounts', 'accounts/chart', 'view-175'], ['Excel downloads', 'accounts/excel', 'view-175'],
+                ]],
                 ['Staff', 'User/users', 'view-291', 'M17 21v-2a4 4 0 00-3-3.87M9 11a4 4 0 100-8 4 4 0 000 8zm14 10v-2a4 4 0 00-3-3.87', ['user', 'role', 'attendance'], [
                     ['Staff', 'User/users', 'view-291'], ['Add staff', 'User/addEditUser', 'add-291'], ['Roles and rights', 'Role/roles', 'view-285'], ['Add a role', 'Role/addEditRole', 'add-285'], ['Attendance', 'Attendance/attendances', 'view-155'],
                 ]],
