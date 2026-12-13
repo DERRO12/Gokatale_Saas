@@ -561,4 +561,19 @@ class Gk_migrator {
             if ((int) $this->db->query("SELECT COUNT(*) AS n FROM `$t`")->row()->n === 0) $this->db->query("DROP TABLE `$t`");
         }
     }
+
+    /** Free plan to win new users: no end date, one outlet, the till, kitchen and basic reports. Admins can change it in Super admin > Plans. */
+    public function m20261213_1_free_plan() {
+        if ($this->db->where('monthly_cost', 0)->where('del_status', 'Live')->count_all_results('tbl_pricing_plans') > 0) return;
+        $features = array('m1', 'm98', 'm104', 'm123', 'm151', 'm249', 'm234', 'm229', 'm223', 'm161', 'm314', 'm165', 'm163',
+            'm291', 'm285', 'm6', 'm67', 'm353', 'm280', 'm260', 'm265', 'm52', 'm55');
+        $this->db->insert('tbl_pricing_plans', array(
+            'plan_name' => 'Free', 'monthly_cost' => 0, 'price_for_month2' => 0,
+            'number_of_maximum_users' => 2, 'number_of_maximum_outlets' => 1, 'number_of_maximum_invoices' => 1000,
+            'trail_days' => 0, 'free_trial_status' => 'No', 'is_recommended' => 'No',
+            'description' => 'Till with tables and kitchen tickets, Menu and customers, Daily summary and Z report, No card needed',
+            'gk_features' => json_encode($features), 'price_interval' => 'monthly', 'payment_type' => 1,
+            'link_for_paypal' => '', 'link_for_stripe' => '', 'del_status' => 'Live',
+        ));
+    }
 }

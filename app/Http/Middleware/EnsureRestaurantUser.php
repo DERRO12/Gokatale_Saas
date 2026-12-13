@@ -31,6 +31,10 @@ class EnsureRestaurantUser
         }
         $company = Company::find($user->company_id);
         $support = ! empty($s['gk_impersonated_by']);
+        if ($company && ! $company->isPlatform() && $company->subscription_status === 'trial' && ! $this->subscriptions->state($company)['can_use']) {
+            $this->subscriptions->syncLegacyAccess($company);   // an ended trial moves to the free plan
+            $company->refresh();
+        }
         if (! $company || (! $company->isPlatform() && ! $support && ! $this->subscriptions->state($company)['can_use'])) {
             return $this->toLogin($request);
         }

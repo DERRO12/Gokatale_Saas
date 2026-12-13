@@ -33,6 +33,8 @@ class RestaurantProvisioner
         if (User::where('email_address', $d['email'])->where('del_status', 'Live')->exists()) {
             throw new SignupException('An account with this email already exists. Try logging in instead.');
         }
+        // A free plan (price 0) never ends; every other plan starts with its free trial.
+        $free = $plan->isFree();
         $trialDays = (int) ($plan->trail_days ?: PlatformSetting::read('default_trial_days'));
 
         $country = $d['country'] ?? 'Uganda';
@@ -40,7 +42,7 @@ class RestaurantProvisioner
         $type = isset($d['business_type']) && config("gokatale.business_types.{$d['business_type']}")
             ? $d['business_type'] : RestaurantSetup::detectType($d['business_name']);
 
-        $result = DB::transaction(function () use ($d, $plan, $trialDays, $country, $money, $type) {
+        $result = DB::transaction(function () use ($d, $plan, $free, $trialDays, $country, $money, $type) {
             $template = Company::findOrFail(Company::PLATFORM_ID)->getAttributes();
             unset($template['id']);
             foreach (['default_customer', 'default_payment', 'default_waiter', 'last_activity_at'] as $k) {
@@ -61,7 +63,7 @@ class RestaurantProvisioner
                 'number_of_maximum_outlets' => $plan->number_of_maximum_outlets,
                 'number_of_maximum_invoices' => $plan->number_of_maximum_invoices,
                 'outlet_qty' => $plan->number_of_maximum_outlets,
-                'access_day' => $trialDays + 1,
+                'access_day' => $free ? Plan::FREE_ACCESS_DAYS : $trialDays + 1,
                 'payment_clear' => 'Yes',
                 'is_block_all_user' => 'No',
                 'is_active' => 1,
@@ -74,8 +76,8 @@ class RestaurantProvisioner
                 'currency' => $money['currency'],
                 'zone_name' => $money['zone'],
                 'precision' => $money['round_to'] < 1 ? 2 : 0,
-                'subscription_status' => 'trial',
-                'subscription_ends_at' => $now->copy()->addDays($trialDays)->toDateString(),
+                'subscription_status' => $free ? 'free' : 'trial',
+                'subscription_ends_at' => $free ? null : $now->copy()->addDays($trialDays)->toDateString(),
                 'billing_interval' => 'monthly',
                 'saas_landing_page' => 0,
                 'gk_business_type' => $type,

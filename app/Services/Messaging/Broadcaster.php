@@ -18,6 +18,7 @@ class Broadcaster
         'all' => 'All restaurants',
         'active' => 'Paying restaurants',
         'trial' => 'Restaurants on trial',
+        'free' => 'Restaurants on the free plan',
         'expiring' => 'Renewal due in the next 7 days',
         'expired' => 'Expired restaurants',
         'suspended' => 'Suspended restaurants',
@@ -33,7 +34,7 @@ class Broadcaster
         $q = Company::tenants()->with('plan:id,plan_name');
 
         return match ($audience) {
-            'active', 'trial', 'expired', 'suspended' => $q->where('subscription_status', $audience),
+            'active', 'trial', 'free', 'expired', 'suspended' => $q->where('subscription_status', $audience),
             'expiring' => $q->whereIn('subscription_status', ['active', 'trial'])
                 ->whereBetween('subscription_ends_at', [today()->toDateString(), today()->addDays(7)->toDateString()]),
             'one' => $q->whereKey($companyId ?? 0),

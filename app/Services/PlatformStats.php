@@ -79,7 +79,7 @@ class PlatformStats
             + $this->tenants()->where('c.subscription_status', 'expired')->whereBetween('c.subscription_ends_at', [$this->from->toDateString(), $this->to->toDateString()])->count();
 
         $activeUsers = $this->sales()->where('s.sale_date', '>=', $this->today->subDays(6)->toDateString())->distinct()->count('s.company_id');
-        $live = $this->tenants()->whereIn('c.subscription_status', ['active', 'trial'])->count();
+        $live = $this->tenants()->whereIn('c.subscription_status', ['active', 'trial', 'free'])->count();
 
         return [
             'signups' => ['value' => $signups, 'change' => self::pct($signups, $signupsPrev)],
@@ -144,7 +144,7 @@ class PlatformStats
 
     public function statusMix(): array
     {
-        $names = ['trial' => 'Trial', 'active' => 'Paying', 'expired' => 'Expired', 'suspended' => 'Deactivated'];
+        $names = ['trial' => 'Trial', 'free' => 'Free plan', 'active' => 'Paying', 'expired' => 'Expired', 'suspended' => 'Deactivated'];
 
         return $this->tenants()->selectRaw('c.subscription_status s, COUNT(*) v')->groupBy('s')->orderByDesc('v')->get()
             ->map(fn ($r) => (object) ['name' => $names[$r->s] ?? ucfirst((string) $r->s), 'v' => (float) $r->v])->all();

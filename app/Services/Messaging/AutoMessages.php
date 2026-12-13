@@ -68,7 +68,7 @@ class AutoMessages
         $kind = 'daily:'.today()->toDateString();
         $summary = app(\App\Services\DailySummary::class);
         $sent = 0;
-        Company::tenants()->where('gk_daily_summary', 1)->whereIn('subscription_status', ['active', 'trial', 'grace'])
+        Company::tenants()->where('gk_daily_summary', 1)->whereIn('subscription_status', ['active', 'trial', 'grace', 'free'])
             ->whereExists(fn ($q) => $q->from('tbl_sales')->whereColumn('tbl_sales.company_id', 'tbl_companies.id')
                 ->where('sale_date', today()->toDateString())->where('order_status', 3)->where('del_status', 'Live'))
             ->each(function (Company $c) use ($channels, $kind, $summary, &$sent) {

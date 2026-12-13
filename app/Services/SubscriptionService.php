@@ -49,7 +49,24 @@ class SubscriptionService
         }
         $c->refresh();
         $state = $this->state($c);
-        $grace = $state['status'] === 'trial' ? 0 : (int) PlatformSetting::read('grace_days');
+        // A trial that ends unpaid carries on with the free plan, so the restaurant keeps selling.
+        if ($state['status'] === 'expired' && $c->subscription_status === 'trial'
+            && ($free = Plan::live()->where('monthly_cost', '<=', 0)->orderBy('id')->first())) {
+            $c->forceFill([
+                'plan_id' => $free->id, 'monthly_cost' => 0, 'subscription_status' => 'free', 'subscription_ends_at' => null,
+                'number_of_maximum_users' => $free->number_of_maximum_users,
+                'number_of_maximum_outlets' => $free->number_of_maximum_outlets,
+                'number_of_maximum_invoices' => $free->number_of_maximum_invoices,
+                'outlet_qty' => $free->number_of_maximum_outlets,
+            ])->save();
+            $state = $this->state($c);
+        }
+        if ($state['status'] === 'free') {
+            $c->forceFill(['access_day' => Plan::FREE_ACCESS_DAYS, 'payment_clear' => 'Yes'])->save();
+
+            return;
+        }
+        $grace =$state['status'] === 'trial' ? 0 : (int) PlatformSetting::read('grace_days');
         $ends = $c->getRawOriginal('subscription_ends_at') ?: now()->addDays((int) PlatformSetting::read('default_trial_days'))->toDateString();
         $start = CarbonImmutable::parse($c->created_date ?: 'today')->startOfDay();
         $last = Payment::where('company_id', $c->id)->where('del_status', 'Live')->latest('id')->first();

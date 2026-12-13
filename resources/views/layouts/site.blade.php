@@ -75,7 +75,7 @@
       <a href="{{ route('home') }}#pricing">Pricing</a>
       <a href="{{ route('home') }}#faq">FAQ</a>
       <a href="{{ $platform['login_url'] }}">Log in</a>
-      <a class="gk-btn gk-btn-primary gk-btn-sm" href="{{ route('signup') }}">Start free trial</a>
+      <a class="gk-btn gk-btn-primary gk-btn-sm" href="{{ \App\Models\Plan::free() ? route('signup', ['plan' => \App\Models\Plan::free()->id]) : route('signup') }}">{{ \App\Models\Plan::free() ? 'Start free' : 'Start free trial' }}</a>
     </div>
   </div>
 </nav>

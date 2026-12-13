@@ -335,6 +335,13 @@ class Authentication extends Cl_Controller {
                 if ($user_information->active_status == 'Active') {
                     
                     $company_info = $this->Authentication_model->getCompanyInformation($user_information->company_id);
+                    // Gokatale: a trial that ended unpaid moves to the free plan here, before the access check.
+                    if ($company_info && (int) $company_info->id !== 1 && $company_info->subscription_status === 'trial'
+                        && $company_info->subscription_ends_at && $company_info->subscription_ends_at < date('Y-m-d')) {
+                        $this->load->helper('gk');
+                        gk_sync_restora_access($company_info->id);
+                        $company_info = $this->Authentication_model->getCompanyInformation($user_information->company_id);
+                    }
                     if($company_info){
                         if($company_info->is_active==1){
                             $is_block = "No";
@@ -3676,6 +3683,13 @@ class Authentication extends Cl_Controller {
                 if ($user_information->active_status == 'Active') {
                     
                     $company_info = $this->Authentication_model->getCompanyInformation($user_information->company_id);
+                    // Gokatale: a trial that ended unpaid moves to the free plan here, before the access check.
+                    if ($company_info && (int) $company_info->id !== 1 && $company_info->subscription_status === 'trial'
+                        && $company_info->subscription_ends_at && $company_info->subscription_ends_at < date('Y-m-d')) {
+                        $this->load->helper('gk');
+                        gk_sync_restora_access($company_info->id);
+                        $company_info = $this->Authentication_model->getCompanyInformation($user_information->company_id);
+                    }
                     if($company_info){
                         if($company_info->is_active==1){
                             $is_block = "No";

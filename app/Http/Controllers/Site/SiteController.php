@@ -63,7 +63,7 @@ class SiteController extends Controller
             session(['gk_ref' => substr(preg_replace('/[^a-z0-9-]/', '', strtolower((string) $request->query('ref'))), 0, 120)]);
         }
         $plans = $this->plans();
-        $default = $plans->count() > 1 ? $plans[1]->id : $plans->first()?->id;
+        $default = ($plans->firstWhere("is_recommended", "Yes") ?? $plans->first(fn ($p) => ! $p->isFree()) ?? $plans->first())?->id;
 
         return view('site.signup', [
             'plans' => $plans,

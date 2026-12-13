@@ -95,6 +95,14 @@ class RestaurantController extends Controller
             'number_of_maximum_invoices' => $plan->number_of_maximum_invoices,
             'outlet_qty' => $plan->number_of_maximum_outlets,
         ])->save();
+        // The free plan has no end date; leaving it for a paid plan starts that plan's free trial.
+        if ($plan->isFree()) {
+            $company->forceFill(['subscription_status' => 'free', 'subscription_ends_at' => null])->save();
+        } elseif ($company->subscription_status === 'free') {
+            $days = (int) ($plan->trail_days ?: \App\Models\PlatformSetting::read('default_trial_days'));
+            $company->forceFill(['subscription_status' => 'trial', 'subscription_ends_at' => now()->addDays($days)->toDateString()])->save();
+        }
+        $this->subscriptions->syncLegacyAccess($company);
 
         return back()->with('ok', "Plan changed to {$plan->plan_name}.");
     }

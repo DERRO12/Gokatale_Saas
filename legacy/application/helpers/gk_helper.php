@@ -129,7 +129,25 @@ if (!function_exists('gk_sync_restora_access')) {
         $c = $CI->db->where('id', $company_id)->get('tbl_companies')->row();
         if (!$c || (int) $c->id === 1) return;
         $state = gk_subscription_state($c);
-        $grace = $state['status'] === 'trial' ? 0 : (int) gk_setting('grace_days', 3);
+        // A trial that ends unpaid carries on with the free plan, so the restaurant keeps selling.
+        if ($state['status'] === 'expired' && $c->subscription_status === 'trial') {
+            $free = $CI->db->where('monthly_cost <=', 0)->where('del_status', 'Live')->order_by('id')->get('tbl_pricing_plans')->row();
+            if ($free) {
+                $CI->db->where('id', $company_id)->update('tbl_companies', array(
+                    'plan_id' => $free->id, 'monthly_cost' => 0, 'subscription_status' => 'free', 'subscription_ends_at' => null,
+                    'number_of_maximum_users' => $free->number_of_maximum_users,
+                    'number_of_maximum_outlets' => $free->number_of_maximum_outlets,
+                    'number_of_maximum_invoices' => $free->number_of_maximum_invoices,
+                    'outlet_qty' => $free->number_of_maximum_outlets,
+                ));
+                $state['status'] = 'free';
+            }
+        }
+        if ($state['status'] === 'free') { // free plan: no end date
+            $CI->db->where('id', $company_id)->update('tbl_companies', array('access_day' => 36500, 'payment_clear' => 'Yes'));
+            return;
+        }
+        $grace =$state['status'] === 'trial' ? 0 : (int) gk_setting('grace_days', 3);
         $ends = $c->subscription_ends_at ?: date('Y-m-d', strtotime('+' . (int) gk_setting('default_trial_days', 14) . ' days'));
         $start = date('Y-m-d', strtotime($c->created_date ?: 'today'));
         $last = $CI->db->where('company_id', $company_id)->where('del_status', 'Live')->order_by('id', 'DESC')->get('tbl_payment_histories')->row();

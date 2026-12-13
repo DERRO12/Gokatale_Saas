@@ -1,8 +1,8 @@
 @extends('layouts.backoffice', ['title' => 'My plan'])
 
 @php
-  $statusText = ['trial' => 'Free trial', 'active' => 'Active', 'grace' => 'Payment overdue', 'expired' => 'Ended', 'suspended' => 'Suspended', 'platform' => 'Platform'][$state['status']] ?? ucfirst($state['status']);
-  $statusClass = ['trial' => 'info', 'active' => 'ok', 'grace' => 'warn', 'expired' => 'bad', 'suspended' => 'bad'][$state['status']] ?? 'info';
+  $statusText = ['trial' => 'Free trial', 'free' => 'Free plan', 'active' => 'Active', 'grace' => 'Payment overdue', 'expired' => 'Ended', 'suspended' => 'Suspended', 'platform' => 'Platform'][$state['status']] ?? ucfirst($state['status']);
+  $statusClass = ['trial' => 'info', 'free' => 'ok', 'active' => 'ok', 'grace' => 'warn', 'expired' => 'bad', 'suspended' => 'bad'][$state['status']] ?? 'info';
   $money = fn ($v) => $currency.' '.number_format((float) $v);
   $daysLeft = $state['days_left'];
 @endphp
@@ -46,11 +46,13 @@
         <h2>Your plan</h2><span class="gk-mp-badge {{ $statusClass }}">{{ $statusText }}</span>
       </div>
       <div class="gk-mp-big">{{ $plan?->plan_name ?? 'No plan' }}</div>
-      @if ($plan)<div class="gk-help">{{ $money($company->billing_interval === 'yearly' ? ($plan->price_for_month2 ?: $plan->monthly_cost) : $plan->monthly_cost) }} a month, billed {{ $company->billing_interval ?: 'monthly' }}</div>@endif
+      @if ($plan?->isFree())<div class="gk-help">Free, no end date</div>
+      @elseif ($plan)<div class="gk-help">{{ $money($company->billing_interval === 'yearly' ? ($plan->price_for_month2 ?: $plan->monthly_cost) : $plan->monthly_cost) }} a month, billed {{ $company->billing_interval ?: 'monthly' }}</div>@endif
       <p class="gk-mp-days">
         @if ($state['status'] === 'trial' && $daysLeft !== null) Your free trial ends in <b>{{ $daysLeft }} {{ Str::plural('day', $daysLeft) }}</b> ({{ \Carbon\Carbon::parse($state['ends_at'])->format('j M Y') }}).
         @elseif ($state['status'] === 'active' && $daysLeft !== null) Paid until <b>{{ \Carbon\Carbon::parse($state['ends_at'])->format('j M Y') }}</b> ({{ $daysLeft }} {{ Str::plural('day', $daysLeft) }} left).
         @elseif ($state['status'] === 'grace') Your plan ended on <b>{{ \Carbon\Carbon::parse($state['ends_at'])->format('j M Y') }}</b>. Please pay now to keep using Gokatale.
+        @elseif ($state['status'] === 'free') You are on the free plan. Upgrade any time for stock, purchases, profit reports, WhatsApp orders, the offline Windows till and more outlets.
         @elseif ($state['status'] === 'platform') This is the platform account.
         @endif
       </p>
@@ -79,7 +81,8 @@
       @php($has = $missingKey !== '' ? gk_plan_has($p->gk_features, $missingKey) : true)
       <div class="gk-mp-plan {{ $plan && $plan->id === $p->id ? 'cur' : '' }}" @if (!$has) style="opacity:.55" @endif>
         <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">{{ $p->plan_name }}</b>@if ($plan && $plan->id === $p->id)<span class="gk-mp-badge ok">Current</span>@elseif ($p->is_recommended === 'Yes')<span class="gk-mp-badge info">Popular</span>@endif</div>
-        <div style="font-size:22px;font-weight:800">{{ $money($p->monthly_cost) }}<small style="font-size:12px;font-weight:500"> / month</small></div>
+        @if ($p->isFree())<div style="font-size:22px;font-weight:800">Free<small style="font-size:12px;font-weight:500"> no end date</small></div>
+        @else<div style="font-size:22px;font-weight:800">{{ $money($p->monthly_cost) }}<small style="font-size:12px;font-weight:500"> / month</small></div>@endif
         @if ((float) $p->price_for_month2 > 0 && (float) $p->price_for_month2 < (float) $p->monthly_cost)<div class="gk-help">or {{ $money($p->price_for_month2) }} a month paid yearly</div>@endif
         <ul>
           <li>{{ (int) $p->number_of_maximum_outlets }} {{ Str::plural('outlet', (int) $p->number_of_maximum_outlets) }}, {{ (int) $p->number_of_maximum_users }} staff</li>
@@ -88,7 +91,14 @@
           <li>{{ count($pOn) === count(gk_plan_features()) ? 'Every module' : count($pOn).' of '.count(gk_plan_features()).' modules' }}</li>
           @if ($missingKey !== '')<li>{{ $has ? 'Includes' : 'Does not include' }} {{ $missing[0] ?? '' }}</li>@endif
         </ul>
-        @if ($has)
+        @if ($p->isFree())
+        @if (in_array($state['status'], ['trial', 'expired', 'grace'], true))
+        <form method="post" action="{{ route('plan.request') }}" onsubmit="return confirm('Move to the free plan? Modules that are not on it will be hidden until you upgrade.')">@csrf
+          <input type="hidden" name="plan_id" value="{{ $p->id }}">
+          <button class="gk-btn gk-btn-ghost gk-btn-sm" name="interval" value="monthly">Use the free plan</button>
+        </form>
+        @endif
+        @elseif ($has)
         <form method="post" action="{{ route('plan.request') }}">@csrf
           <input type="hidden" name="plan_id" value="{{ $p->id }}">
           <button class="gk-btn gk-btn-primary gk-btn-sm" name="interval" value="monthly">{{ $plan && $plan->id === $p->id ? 'Renew' : 'Choose' }} monthly</button>

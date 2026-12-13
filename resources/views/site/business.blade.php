@@ -18,10 +18,11 @@
       <h1>{{ $page['h1'] }}</h1>
       <p class="lead">{{ $page['intro'] }}</p>
       <div class="gk-hero-cta">
-        <a class="gk-btn gk-btn-primary" href="{{ route('signup') }}">Start your free trial</a>
+        @php($gkFree = $plans->first(fn ($p) => $p->isFree()))
+        <a class="gk-btn gk-btn-primary" href="{{ $gkFree ? route('signup', ['plan' => $gkFree->id]) : route('signup') }}">{{ $gkFree ? 'Start free' : 'Start your free trial' }}</a>
         <a class="gk-btn gk-btn-ghost" href="#pricing">See pricing</a>
       </div>
-      <div class="gk-hero-note">No card needed. Your menu, tables and till are set up for you.</div>
+      <div class="gk-hero-note">{{ $gkFree ? 'Free plan with no end date. No card needed.' : 'No card needed. Your menu, tables and till are set up for you.' }}</div>
       <div class="gk-trust"><span>Works offline</span><span>Mobile money ready</span><span>Local WhatsApp support</span></div>
     </div>
   </div>

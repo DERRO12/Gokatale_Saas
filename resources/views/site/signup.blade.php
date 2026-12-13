@@ -1,4 +1,4 @@
-@extends('layouts.site', ['title' => 'Start your free trial | ' . $platform['name'], 'description' => 'Create your restaurant account in 2 minutes. Free trial, no card needed. Menu, tables and till set up for your kind of business.', 'bare' => true])
+@extends('layouts.site', ['title' => 'Create your free account | ' . $platform['name'], 'description' => 'Create your restaurant account in 2 minutes. Free plan, no card needed. Menu, tables and till set up for your kind of business.', 'bare' => true])
 
 @section('content')
 <div class="gk-auth">
@@ -7,7 +7,7 @@
     <div>
       <h2>Your restaurant, running smoothly by tonight.</h2>
       <ul style="padding-left:18px;line-height:2">
-        <li>Free trial, no card needed</li>
+        <li>Free plan for restaurants, no card needed</li>
         <li>POS, kitchen display, tables and stock</li>
         <li>Windows till app that works offline</li>
         <li>Help on WhatsApp when you need it</li>
@@ -26,10 +26,10 @@
           <label>Choose a plan</label>
           <div class="gk-plan-pick">
             @foreach ($plans as $p)
-            <label><input type="radio" name="plan_id" value="{{ $p->id }}" @checked((int) old('plan_id', $selectedPlan) === (int) $p->id)><span>{{ $p->plan_name }}</span><small>{{ $platform['currency'] }} {{ number_format((float) $p->monthly_cost) }}/mo</small></label>
+            <label><input type="radio" name="plan_id" value="{{ $p->id }}" @checked((int) old('plan_id', $selectedPlan) === (int) $p->id)><span>{{ $p->plan_name }}</span><small>{{ $p->isFree() ? 'Free forever' : $platform['currency'].' '.number_format((float) $p->monthly_cost).'/mo' }}</small></label>
             @endforeach
           </div>
-          <div class="gk-help">You won't pay anything during the trial, and you can change plans later.</div>
+          <div class="gk-help">The free plan has no end date. Paid plans start with a free trial. You can change plans later.</div>
         </div>
         <div class="gk-field"><label for="business_name">Business name</label><input id="business_name" type="text" name="business_name" value="{{ old('business_name') }}" required maxlength="50" placeholder="e.g. Mama's Kitchen"></div>
         <div class="gk-row">
@@ -61,7 +61,7 @@
           <span>Set me up with a starter menu, kitchen and tables I can edit, so I can sell straight away</span>
         </label>
         <input type="text" name="website" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
-        <button class="gk-btn gk-btn-primary gk-btn-block" type="submit">Start my free trial</button>
+        <button class="gk-btn gk-btn-primary gk-btn-block" type="submit">Create my account</button>
         <p class="gk-help" style="text-align:center;margin-top:14px">By signing up you agree to our terms of service.</p>
       </form>
     </div>

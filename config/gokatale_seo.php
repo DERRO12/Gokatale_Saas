@@ -13,6 +13,7 @@ return [
     'home_faq' => [
         ['Do I need special hardware?', 'No. Gokatale runs on any Windows PC, laptop, tablet or phone with a browser. It works with standard 58mm and 80mm thermal receipt printers and cash drawers.'],
         ['What happens when the internet goes off?', 'The Windows till app keeps taking orders and printing receipts offline. It sends the sales to the cloud as soon as you are back online.'],
+        ['Is there a free plan?', 'Yes. Restaurants, cafés, bars and shops can use Gokatale free with no end date: the till, kitchen tickets, tables, menu and daily reports for one outlet. Upgrade when you need stock, purchases, profit reports or more outlets.'],
         ['How do I pay for my subscription?', 'By mobile money or card, monthly or yearly. You get a reminder before your plan renews, and a few days of grace if a payment is late.'],
         ['Can I move my menu from another system?', 'Yes. Import your menu items and ingredients from Excel, or send them to us and our team will help you set up.'],
         ['Does it work for bars, cafés, hotels and fast food too?', 'Yes. When you sign up you choose your kind of business, and Gokatale sets up a starter menu, tables and settings that fit it.'],
@@ -45,11 +46,31 @@ return [
             'caption' => 'WhatsApp ordering: customers open your link, pick items and the order comes to your WhatsApp and till.'],
     ],
     'pages' => [
+        'free-restaurant-pos' => [
+            'type' => 'restaurant',
+            'title' => 'Free Restaurant POS Software in Uganda',
+            'h1' => 'A free POS for your restaurant, with no end date',
+            'description' => 'Free restaurant POS for Uganda: till, tables, kitchen tickets, receipts, mobile money and daily reports. No card needed and no end date. Upgrade when you grow.',
+            'intro' => 'Start selling today without paying anything. The free plan gives you the Gokatale till, tables, kitchen tickets and daily reports for one restaurant, café, bar or food stall, for as long as you like.',
+            'features' => [
+                ['Free till', 'Take dine in, take away and delivery orders, print receipts and close the day, all free.'],
+                ['Kitchen tickets', 'Orders print in the kitchen and the bar, or show on a kitchen screen.'],
+                ['Tables and waiters', 'Open tables, move orders and let waiters take orders on their phones.'],
+                ['Mobile money and cash', 'Record MTN MoMo, Airtel Money, card and cash payments.'],
+                ['Daily reports', 'Daily summary, Z report, sales by date and best sellers.'],
+                ['Upgrade any time', 'Add stock and recipes, purchases, profit reports, WhatsApp orders, the offline Windows till and more outlets when you need them.'],
+            ],
+            'faq' => [
+                ['Is it really free?', 'Yes. The free plan has no end date and needs no card. You only pay if you choose a bigger plan.'],
+                ['What is the catch?', 'The free plan is for one outlet with a few staff accounts and a monthly sales limit. Stock, purchases, profit reports, WhatsApp orders and the offline Windows till are on the paid plans.'],
+                ['Can I move to a paid plan later?', 'Yes. Your menu, sales and settings stay when you upgrade, and paid plans start with a free trial.'],
+            ],
+        ],
         'restaurant-pos' => [
             'type' => 'restaurant',
             'title' => 'Restaurant POS Software in Uganda',
             'h1' => 'Restaurant POS software that runs the whole restaurant',
-            'description' => 'Restaurant POS for Uganda: take orders by table, send tickets to the kitchen, track stock and see daily profit. Mobile money, receipts, works offline. Free trial.',
+            'description' => 'Restaurant POS for Uganda: take orders by table, send tickets to the kitchen, track stock and see daily profit. Mobile money, receipts, works offline. Free plan.',
             'intro' => 'From the first order to the end-of-day report, Gokatale POS keeps your tables, kitchen, stock and money in one place, on a phone, tablet, laptop or Windows till.',
             'features' => [
                 ['Orders by table', 'Open a table, add dishes, split the bill and print the receipt. Busy tables show at a glance.'],
@@ -69,7 +90,7 @@ return [
             'type' => 'bar',
             'title' => 'Bar and Lounge POS System in Uganda',
             'h1' => 'A bar POS that stops stock walking out the door',
-            'description' => 'Bar POS for Uganda: fast drink orders, tabs per table, stock by the bottle, staff accountability and nightly Z reports. Works offline. Free trial.',
+            'description' => 'Bar POS for Uganda: fast drink orders, tabs per table, stock by the bottle, staff accountability and nightly Z reports. Works offline. Free plan.',
             'intro' => 'Busy nights need fast orders and tight stock. Gokatale POS tracks every bottle and every shilling, and shows who sold what.',
             'features' => [
                 ['Tabs per table', 'Keep a running tab for each table or customer and close it when they leave.'],
@@ -89,7 +110,7 @@ return [
             'type' => 'cafe',
             'title' => 'Café and Coffee Shop POS in Uganda',
             'h1' => 'A café POS as quick as your baristas',
-            'description' => 'Café and coffee shop POS for Uganda: tap-to-sell menu, extras like milk and sugar, loyalty points, stock of beans and bakes, mobile money. Free trial.',
+            'description' => 'Café and coffee shop POS for Uganda: tap-to-sell menu, extras like milk and sugar, loyalty points, stock of beans and bakes, mobile money. Free plan.',
             'intro' => 'Serve the morning queue fast. Gokatale POS keeps orders, extras, stock and loyalty simple for cafés and coffee shops.',
             'features' => [
                 ['Tap-to-sell menu', 'Big buttons for coffees, teas and bakes, with photos and prices.'],
@@ -201,7 +222,7 @@ return [
             ],
             'faq' => [
                 ['Do I need a computer?', 'No. A smartphone with a browser is enough.'],
-                ['Is it expensive?', 'Plans are monthly, start with a free trial, and are paid by mobile money.'],
+                ['Is it expensive?', 'No. There is a free plan with no end date, and paid plans are monthly, paid by mobile money.'],
                 ['Can I use it without a printer?', 'Yes. Receipts are optional.'],
             ],
         ],
@@ -277,7 +298,7 @@ return [
                 ['Works offline', 'The Windows till keeps selling without internet and syncs later.'],
                 ['Phone, tablet or PC', 'Use it in the browser, on the Windows till app or the Android app.'],
                 ['WhatsApp ordering', 'A free order page: customers pick items and send the order on WhatsApp.'],
-                ['Monthly plans', 'Start with a free trial, then pay monthly as you go.'],
+                ['Free plan to start', 'Start free with no end date, and upgrade to a monthly plan when you grow.'],
             ],
             'faq' => [
                 ['Is Gokatale made in Uganda?', 'Yes. It is built and supported in Uganda, for businesses in Uganda.'],

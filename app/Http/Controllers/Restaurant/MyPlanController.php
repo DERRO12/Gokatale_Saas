@@ -72,6 +72,9 @@ class MyPlanController extends Controller
             'interval' => ['required', Rule::in(['monthly', 'yearly'])],
         ]);
         $plan = Plan::findOrFail($d['plan_id']);
+        if ($plan->isFree()) {
+            return $this->moveToFree($tenant, $plan);
+        }
         $currency = PlatformSetting::read('currency') ?: 'UGX';
         $perMonth = $d['interval'] === 'yearly' ? (float) ($plan->price_for_month2 ?: $plan->monthly_cost) : (float) $plan->monthly_cost;
         $total = $d['interval'] === 'yearly' ? $perMonth * 12 : $perMonth;
@@ -99,5 +102,27 @@ class MyPlanController extends Controller
 
         return redirect()->route('plan.show')->with('ok', "Request sent for the {$plan->plan_name} plan. Pay {$currency} ".number_format($total)
             .' using the steps below; your plan changes as soon as the payment is confirmed.');
+    }
+
+    /** A trial that ends, or a plan that is not renewed, can carry on free. Paid days still left are never thrown away. */
+    private function moveToFree(Tenant $tenant, Plan $plan): RedirectResponse
+    {
+        $c = $tenant->company;
+        $subs = app(SubscriptionService::class);
+        $state = $subs->state($c);
+        if (! in_array($state['status'], ['trial', 'expired', 'grace'], true)) {
+            return redirect()->route('plan.show')->withErrors(['plan' => $state['status'] === 'free'
+                ? 'You are already on the free plan.' : 'Your paid plan is still running. You can move to the free plan after it ends.']);
+        }
+        $c->forceFill([
+            'plan_id' => $plan->id, 'monthly_cost' => 0, 'subscription_status' => 'free', 'subscription_ends_at' => null,
+            'number_of_maximum_users' => $plan->number_of_maximum_users,
+            'number_of_maximum_outlets' => $plan->number_of_maximum_outlets,
+            'number_of_maximum_invoices' => $plan->number_of_maximum_invoices,
+            'outlet_qty' => $plan->number_of_maximum_outlets,
+        ])->save();
+        $subs->syncLegacyAccess($c);
+
+        return redirect()->route('plan.show')->with('ok', 'You are now on the free plan. It has no end date, and you can upgrade any time.');
     }
 }
