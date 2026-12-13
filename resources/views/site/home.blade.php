@@ -66,6 +66,8 @@
   </div>
 </section>
 
+@include('site._shots', ['shotsFor' => 'all'])
+
 <section class="gk-section alt">
   <div class="gk-wrap">
     <div class="gk-section-head">
@@ -79,7 +81,7 @@
     </div>
     <div style="margin-top:40px;text-align:center">
       <p class="gk-help" style="margin-bottom:12px">Built for</p>
-      <div class="gk-who"><span>Restaurants</span><span>Cafes</span><span>Bars and lounges</span><span>Fast food</span><span>Hotels</span><span>Bakeries</span><span>Food courts</span><span>Cloud kitchens</span></div>
+      <div class="gk-who"><a href="{{ url('restaurant-pos') }}">Restaurants</a><a href="{{ url('cafe-pos') }}">Cafes</a><a href="{{ url('bar-pos') }}">Bars and lounges</a><a href="{{ url('fast-food-pos') }}">Fast food</a><a href="{{ url('hotel-pos') }}">Hotels</a><a href="{{ url('bakery-pos') }}">Bakeries</a><a href="{{ url('supermarket-pos') }}">Supermarkets</a><a href="{{ url('retail-shop-pos') }}">Shops</a><a href="{{ url('street-food-pos') }}">Kiosks and food trucks</a></div>
     </div>
   </div>
 </section>

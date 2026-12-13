@@ -1,7 +1,9 @@
 @php
   $crumbs = [[$page['title'], url($slug)]];
+  $shotsFor = $page['shots'] ?? (($page['type'] ?? null) === 'retail' ? 'retail' : 'food');
+  $typeLabel = $page['type'] ? ($types[$page['type']]['label'] ?? 'restaurants') : null;
   $schema = [
-    \App\Http\Controllers\Site\SeoController::softwareSchema($plans, $platform['name'] . ' for ' . ($types[$page['type']]['label'] ?? 'restaurants'), $platform['currency'], $page['description']),
+    \App\Http\Controllers\Site\SeoController::softwareSchema($plans, $platform['name'] . ($typeLabel ? ' for ' . $typeLabel : ''), $platform['currency'], $page['description'], $shotsFor),
     \App\Http\Controllers\Site\SeoController::faqSchema($page['faq']),
   ];
 @endphp
@@ -38,6 +40,8 @@
     </div>
   </div>
 </section>
+
+@include('site._shots', ['shotsFor' => $shotsFor, 'shotsTitle' => 'What it looks like'])
 
 <section class="gk-section alt">
   <div class="gk-wrap">

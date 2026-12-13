@@ -213,7 +213,7 @@ body.gk { font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif
 .gk-step h3 { font-size: 17px; }
 .gk-step p { color: var(--gk-ink-2); margin: 0; }
 .gk-who { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-.gk-who span { background: #fff; border: 1px solid var(--gk-line); border-radius: 999px; padding: 8px 16px; font-weight: 600; color: var(--gk-ink-2); }
+.gk-who span, .gk-who a { background: #fff; border: 1px solid var(--gk-line); border-radius: 999px; padding: 8px 16px; font-weight: 600; color: var(--gk-ink-2); }
 .gk-plan.featured { border: 2px solid transparent; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, #059669, #f59e0b) border-box; }
 .gk-plan .tag { background: linear-gradient(135deg, #f59e0b, #ef4444); }
 .gk-cta-band { background: var(--gk-grad); position: relative; overflow: hidden; }
@@ -330,3 +330,14 @@ body.gk { font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif
 .gk-sup-st.open{background:#fff4dc;color:#8a5a00}.gk-sup-st.pending{background:#e6f0ff;color:#1d4ed8}.gk-sup-st.answered{background:#dcfce7;color:#166534}
 @media (max-width:900px){.gk-sup,.gk-sup-two{grid-template-columns:1fr}}
 @media (max-width:760px){.gk-slide::before{background:linear-gradient(180deg,rgba(4,30,22,.9) 0%,rgba(4,30,22,.82) 60%,rgba(4,30,22,.7) 100%)}.gk-slide-bg{object-position:72% center}.gk-logo-img{height:42px}}
+
+/* Screenshot gallery (site/_shots) */
+.gk-shots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 26px; align-items: start; }
+.gk-shot { margin: 0; background: #fff; border: 1px solid var(--gk-line); border-radius: var(--gk-radius); overflow: hidden; box-shadow: 0 10px 30px rgba(6, 95, 70, .08); }
+.gk-shot a { display: block; background: #eef3f0; }
+.gk-shot img { display: block; width: 100%; height: auto; }
+.gk-shot.tall a { display: flex; justify-content: center; padding: 18px 0; }
+.gk-shot.tall img { width: auto; max-width: 70%; max-height: 520px; border-radius: 18px; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+.gk-shot figcaption { padding: 14px 18px; font-size: 15px; color: var(--gk-muted, #4b5563); line-height: 1.5; }
+@media (max-width: 760px) { .gk-shots { grid-template-columns: 1fr; } }
+.gk-who a { text-decoration: none; } .gk-who a:hover { border-color: var(--gk-brand); color: var(--gk-brand-dark); }

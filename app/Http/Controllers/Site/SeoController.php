@@ -24,8 +24,22 @@ class SeoController extends Controller
         ]);
     }
 
-    /** Google rich results: the software with its plan prices. */
-    public static function softwareSchema($plans, string $name, string $currency, string $description): array
+    /** Screenshots for a kind of page (see config gokatale_seo.shots), with their public URLs. */
+    public static function shots(string $for = "all"): array
+    {
+        $out = [];
+        foreach (config("gokatale_seo.shots", []) as $s) {
+            if (! in_array($for, $s["for"], true) || ! is_file(public_path("assets/gokatale/shots/".$s["file"].".webp"))) {
+                continue;
+            }
+            $out[] = $s + ["url" => asset("assets/gokatale/shots/".$s["file"].".webp"), "small" => asset("assets/gokatale/shots/".$s["file"]."-700.webp")];
+        }
+
+        return $out;
+    }
+
+    /** Google rich results: the software with its plan prices and screenshots. */
+    public static function softwareSchema($plans, string $name, string $currency, string $description, string $shotsFor = "all"): array
     {
         $offers = [];
         foreach ($plans as $p) {
@@ -39,6 +53,7 @@ class SeoController extends Controller
             'operatingSystem' => 'Web browser, Windows, Android', 'description' => $description,
             'image' => asset('assets/gokatale/og-image.png'), 'publisher' => ['@id' => url('/').'#org'],
             'featureList' => 'Orders by table, Kitchen display and kitchen printing, Inventory from recipes, Mobile money, Offline Windows till, Reports and Z report, Staff roles and rights, Online and QR ordering',
+            'screenshot' => array_map(fn ($x) => ['@type' => 'ImageObject', 'url' => $x['url'], 'caption' => $x['caption'], 'width' => $x['w'], 'height' => $x['h']], self::shots($shotsFor)),
             'offers' => $offers ?: ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => $currency, 'description' => 'Free trial']];
     }
 
@@ -52,13 +67,18 @@ class SeoController extends Controller
     public function sitemap(): Response
     {
         $today = now()->toDateString();
-        $urls = [[url('/'), '1.0', 'weekly'], [route('download'), '0.7', 'monthly'], [route('signup'), '0.8', 'monthly']];
-        foreach (array_keys(config('gokatale_seo.pages')) as $slug) {
-            $urls[] = [url($slug), '0.9', 'monthly'];
+        // Each page lists its screenshots, so they can show in Google Images.
+        $urls = [[url('/'), '1.0', 'weekly', 'all'], [route('download'), '0.7', 'monthly', null], [route('signup'), '0.8', 'monthly', null]];
+        foreach (config('gokatale_seo.pages') as $slug => $page) {
+            $urls[] = [url($slug), '0.9', 'monthly', $page['shots'] ?? (($page['type'] ?? null) === 'retail' ? 'retail' : 'food')];
         }
-        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
-        foreach ($urls as [$loc, $prio, $freq]) {
-            $xml .= '  <url><loc>'.e($loc).'</loc><lastmod>'.$today.'</lastmod><changefreq>'.$freq.'</changefreq><priority>'.$prio.'</priority></url>'."\n";
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n";
+        foreach ($urls as [$loc, $prio, $freq, $shots]) {
+            $img = '';
+            foreach ($shots ? self::shots($shots) : [] as $sh) {
+                $img .= '<image:image><image:loc>'.e($sh['url']).'</image:loc></image:image>';
+            }
+            $xml .= '  <url><loc>'.e($loc).'</loc><lastmod>'.$today.'</lastmod><changefreq>'.$freq.'</changefreq><priority>'.$prio.'</priority>'.$img.'</url>'."\n";
         }
 
         return response($xml."</urlset>\n", 200, ['Content-Type' => 'application/xml; charset=UTF-8', 'Cache-Control' => 'public, max-age=3600']);
