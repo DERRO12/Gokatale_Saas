@@ -229,6 +229,19 @@ cat > /etc/cron.d/gokatale <<CRON
 15 0 * * * www-data cd $APP && env \$(grep -E '^(DB_|GK_)' $APP/.env | tr -d '"' | xargs) php$PHPV legacy/index.php gk_cli expire_subscriptions >> /dev/null 2>&1
 CRON
 chmod 644 /etc/cron.d/gokatale
+
+# Daily database backup at 02:30, kept for 14 days in /var/backups/gokatale.
+mkdir -p /var/backups/gokatale && chmod 700 /var/backups/gokatale
+cat > /usr/local/bin/gokatale-backup <<BAK
+#!/usr/bin/env bash
+set -o pipefail
+f=/var/backups/gokatale/$DB-\$(date +%F).sql.gz
+mysqldump --single-transaction --quick --routines "$DB" | gzip > "\$f.tmp" && mv "\$f.tmp" "\$f"
+find /var/backups/gokatale -name '*.sql.gz' -mtime +14 -delete
+BAK
+chmod 700 /usr/local/bin/gokatale-backup
+echo "30 2 * * * root /usr/local/bin/gokatale-backup >> /var/log/gokatale-backup.log 2>&1" > /etc/cron.d/gokatale-backup
+chmod 644 /etc/cron.d/gokatale-backup
 cat > /usr/local/bin/gokatale-update <<'UPD'
 #!/usr/bin/env bash
 # Pulls the latest Gokatale code from GitHub and applies it (runs a copy, since the update replaces the script).

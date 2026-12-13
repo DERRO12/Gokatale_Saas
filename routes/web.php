@@ -122,8 +122,25 @@ Route::middleware('restaurant')->prefix('accounts')->name('accounts.')->controll
     Route::get('trial-balance', 'trial')->name('trial');
     Route::get('profit-and-loss', 'pnl')->name('pnl');
     Route::get('balance-sheet', 'balance')->name('balance');
+    Route::get('cash-flow', 'cashflow')->name('cashflow');
+    Route::get('staff-performance', 'staff')->name('staff');
     Route::get('excel', 'exports')->name('exports');
     Route::get('new/{kind}', 'create')->name('create');
     Route::post('new/{kind}', 'store')->middleware('throttle:60,1')->name('store');
     Route::post('entry/{id}/delete', 'destroy')->whereNumber('id')->name('destroy');
+});
+
+// Sales → Quotations and Invoices.
+Route::middleware('restaurant')->prefix('documents')->name('docs.')->controller(\App\Http\Controllers\Restaurant\DocumentsController::class)->group(function () {
+    Route::get('{plural}', 'index')->whereIn('plural', ['quotes', 'invoices'])->name('index');
+    Route::get('{plural}/new', 'create')->whereIn('plural', ['quotes', 'invoices'])->name('create');
+    Route::post('{plural}', 'store')->whereIn('plural', ['quotes', 'invoices'])->middleware('throttle:60,1')->name('store');
+    Route::get('{id}', 'show')->whereNumber('id')->name('show');
+    Route::get('{id}/edit', 'edit')->whereNumber('id')->name('edit');
+    Route::post('{id}', 'update')->whereNumber('id')->name('update');
+    Route::post('{id}/convert', 'convert')->whereNumber('id')->name('convert');
+    Route::post('{id}/status', 'setStatus')->whereNumber('id')->name('status');
+    Route::post('{id}/pay', 'pay')->whereNumber('id')->name('pay');
+    Route::post('{id}/payment/{payment}/delete', 'unpay')->whereNumber('id')->whereNumber('payment')->name('unpay');
+    Route::post('{id}/delete', 'destroy')->whereNumber('id')->name('destroy');
 });

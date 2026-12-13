@@ -30,6 +30,7 @@ return new class
         'order',
         'whatsapp-orders',
         'accounts',
+        'documents',
         'manage',
         'welcome',
         'download',

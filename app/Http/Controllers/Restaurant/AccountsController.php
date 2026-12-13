@@ -379,6 +379,85 @@ class AccountsController extends Controller
             'Money in and out of every money account: cash, mobile money, bank and card.');
     }
 
+    /** Cash flow statement (direct method): where money came from and went, by activity. */
+    private function cashflowRows(Books $b, string $from, string $to): array
+    {
+        $acc = $b->accounts();
+        $money = $acc->where('is_money', 1)->keys()->all();
+        $flow = [];
+        foreach ($b->entries($from, $to) as $e) {
+            $moves = array_filter($e['lines'], fn ($l) => in_array($l[0], $money, true));
+            if (! $moves) continue;
+            foreach ($e['lines'] as [$a, $d, $c]) {
+                if (in_array($a, $money, true)) continue;
+                $flow[$a] = ($flow[$a] ?? 0) + $c - $d;
+            }
+        }
+        $section = function ($a) {
+            $k = (string) $a->system_key;
+            if (in_array($a->type, ['income', 'expense'], true) || in_array($k, ['ar', 'stock', 'ap', 'tax'], true)) return 'Operating';
+            if ($a->type === 'asset') return 'Investing';
+
+            return 'Financing';
+        };
+        $label = ['Operating' => 'Running the business', 'Investing' => 'Equipment and other assets', 'Financing' => 'Owner and loans'];
+        $rows = [];
+        $net = 0;
+        foreach ($label as $sec => $name) {
+            $rows[] = ['_bold' => 1, $name, null];
+            $sum = 0;
+            foreach ($flow as $a => $v) {
+                if (abs($v) < 0.005 || $section($acc[$a]) !== $sec) continue;
+                $rows[] = ['   '.$acc[$a]->name, round($v, 2)];
+                $sum += $v;
+            }
+            $rows[] = ['_bold' => 1, 'Net cash from '.strtolower($name), round($sum, 2)];
+            $rows[] = ['', null];
+            $net += $sum;
+        }
+        $open = $b->totals(null, CarbonImmutable::parse($from)->subDay()->toDateString());
+        $start = array_sum(array_map(fn ($id) => ($open[$id][0] ?? 0) - ($open[$id][1] ?? 0), $money));
+        $rows[] = ['_bold' => 1, 'Net change in money', round($net, 2)];
+        $rows[] = ['Money at the start', round($start, 2)];
+        $rows[] = ['_bold' => 1, 'Money at the end', round($start + $net, 2)];
+
+        return $rows;
+    }
+
+    public function cashflow(Request $r, Tenant $t)
+    {
+        $s = $this->scope($r, $t);
+
+        return $this->report($r, $s, 'Cash flow '.$s['from'].' to '.$s['to'], ['', 'Amount'], $this->cashflowRows($s['books'], $s['from'], $s['to']),
+            'cash-flow-'.$s['from'].'-to-'.$s['to'], 'Money in and out of cash, mobile money, bank and card, grouped by what it was for. Transfers between your own accounts are left out.');
+    }
+
+    /** Staff performance: sales, average bill, items, discounts and refunds per cashier and per waiter. */
+    public function staff(Request $r, Tenant $t)
+    {
+        $s = $this->scope($r, $t);
+        $ids = $s['books']->outletIds;
+        $names = DB::table('tbl_users')->where('company_id', $t->company->id)->pluck('full_name', 'id');
+        $base = fn () => DB::table('tbl_sales as s')->where('s.company_id', $t->company->id)->where('s.del_status', 'Live')->where('s.order_status', 3)
+            ->whereIn('s.outlet_id', $ids)->whereBetween('s.sale_date', [$s['from'], $s['to']]);
+        $rows = [];
+        foreach (['user_id' => 'Cashier (took the payment)', 'waiter_id' => 'Waiter (took the order)'] as $col => $title) {
+            $list = $base()->groupBy("s.$col")->selectRaw("s.$col uid, COUNT(*) n, SUM(s.total_payable) total, SUM(s.total_items) items, SUM(s.total_discount_amount) disc, SUM(COALESCE(s.total_refund,0)) refund")
+                ->orderByDesc('total')->get();
+            if ($list->isEmpty()) continue;
+            $rows[] = ['_bold' => 1, $title, null, null, null, null, null, null];
+            $all = max(1, (float) $list->sum('total'));
+            foreach ($list as $x) {
+                $rows[] = ['   '.($names[$x->uid] ?? ($x->uid ? 'Staff #'.$x->uid : 'Not set')), (int) $x->n, round((float) $x->total, 2), round((float) $x->total / max(1, $x->n), 2),
+                    (float) $x->items, round((float) $x->disc, 2), round((float) $x->refund, 2), round((float) $x->total / $all * 100, 1)];
+            }
+            $rows[] = ['', null, null, null, null, null, null, null];
+        }
+
+        return $this->report($r, $s, 'Staff performance '.$s['from'].' to '.$s['to'], ['Staff', 'Sales', 'Total sold', 'Average bill', 'Items', 'Discounts given', 'Refunds', '% of sales'], $rows,
+            'staff-performance-'.$s['from'].'-to-'.$s['to'], 'Who sold how much. Sales count closed and paid orders.');
+    }
+
     /* ---------------------------------------------------------------- Excel */
 
     public function exports(Request $r, Tenant $t)
@@ -475,6 +554,7 @@ class AccountsController extends Controller
                 return Xlsx::download('accounts-'.$f.'-to-'.$to.'.xlsx', [
                     'Profit and loss' => array_merge([['Profit and loss '.$f.' to '.$to, '']], $strip($this->pnlRows($b, $f, $to))),
                     'Balance sheet' => array_merge([['Balance sheet at '.$to, '']], $strip($this->balanceRows($b, $to))),
+                    'Cash flow' => array_merge([['Cash flow '.$f.' to '.$to, '']], $this->cashflowRows($b, $f, $to)),
                     'Trial balance' => $tb,
                     'Journal' => $j,
                 ]);

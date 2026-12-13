@@ -617,4 +617,59 @@ class Gk_migrator {
             KEY idx_acc_line_account (account_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     }
+
+    /** Quotations and invoices: documents for customers outside the till, with payments on invoices. */
+    public function m20261213_3_quotes_invoices() {
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_docs (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            company_id INT NOT NULL,
+            outlet_id INT NULL,
+            kind ENUM('quote','invoice') NOT NULL,
+            number VARCHAR(30) NOT NULL,
+            doc_date DATE NOT NULL,
+            due_date DATE NULL,
+            customer_id INT NULL,
+            customer_name VARCHAR(120) NOT NULL DEFAULT '',
+            customer_phone VARCHAR(40) NOT NULL DEFAULT '',
+            customer_address VARCHAR(255) NOT NULL DEFAULT '',
+            notes TEXT NULL,
+            subtotal DECIMAL(16,2) NOT NULL DEFAULT 0,
+            discount DECIMAL(16,2) NOT NULL DEFAULT 0,
+            tax_percent DECIMAL(6,2) NOT NULL DEFAULT 0,
+            tax DECIMAL(16,2) NOT NULL DEFAULT 0,
+            total DECIMAL(16,2) NOT NULL DEFAULT 0,
+            paid DECIMAL(16,2) NOT NULL DEFAULT 0,
+            status VARCHAR(20) NOT NULL DEFAULT 'open',
+            from_doc_id INT UNSIGNED NULL,
+            user_id INT NULL,
+            created_at DATETIME NULL,
+            updated_at DATETIME NULL,
+            del_status VARCHAR(10) NOT NULL DEFAULT 'Live',
+            KEY idx_docs (company_id, kind, doc_date)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_doc_items (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            doc_id INT UNSIGNED NOT NULL,
+            food_menu_id INT NULL,
+            name VARCHAR(190) NOT NULL,
+            qty DECIMAL(12,3) NOT NULL DEFAULT 1,
+            price DECIMAL(16,2) NOT NULL DEFAULT 0,
+            total DECIMAL(16,2) NOT NULL DEFAULT 0,
+            KEY idx_doc_items (doc_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_doc_payments (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            doc_id INT UNSIGNED NOT NULL,
+            company_id INT NOT NULL,
+            pay_date DATE NOT NULL,
+            amount DECIMAL(16,2) NOT NULL,
+            payment_method_id INT NULL,
+            note VARCHAR(190) NOT NULL DEFAULT '',
+            user_id INT NULL,
+            created_at DATETIME NULL,
+            del_status VARCHAR(10) NOT NULL DEFAULT 'Live',
+            KEY idx_doc_pay (company_id, pay_date),
+            KEY idx_doc_pay_doc (doc_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
 }

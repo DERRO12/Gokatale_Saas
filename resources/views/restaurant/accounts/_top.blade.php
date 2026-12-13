@@ -1,7 +1,7 @@
 @php
   $q = array_filter(['from' => $from, 'to' => $to, 'outlet' => $pick ?: null]);
   $tabs = ['index' => ['Overview', 'accounts.index'], 'cashbook' => ['Cash book', 'accounts.cashbook'], 'journal' => ['Journal', 'accounts.journal'], 'ledger' => ['Account statement', 'accounts.ledger'],
-    'pnl' => ['Profit and loss', 'accounts.pnl'], 'balance' => ['Balance sheet', 'accounts.balance'], 'trial' => ['Trial balance', 'accounts.trial'], 'chart' => ['Chart of accounts', 'accounts.chart'], 'exports' => ['Excel', 'accounts.exports']];
+    'pnl' => ['Profit and loss', 'accounts.pnl'], 'balance' => ['Balance sheet', 'accounts.balance'], 'cashflow' => ['Cash flow', 'accounts.cashflow'], 'staff' => ['Staff performance', 'accounts.staff'], 'trial' => ['Trial balance', 'accounts.trial'], 'chart' => ['Chart of accounts', 'accounts.chart'], 'exports' => ['Excel', 'accounts.exports']];
   $current = request()->route()->getActionMethod();
   $current = ['saveAccount' => 'chart', 'create' => 'index', 'store' => 'index'][$current] ?? $current;
   $asOf = in_array($current, ['balance', 'trial', 'chart'], true);

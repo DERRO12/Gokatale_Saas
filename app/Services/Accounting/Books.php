@@ -162,6 +162,21 @@ class Books
             ->when($from, fn ($q) => $q->where('e.date', '>=', $from))->where('e.date', '<=', $to);
     }
 
+    /** Invoices from Sales → Invoices (not quotations, not cancelled). */
+    private function invoices(?string $from, string $to)
+    {
+        return DB::table('gk_docs as d')->where('d.company_id', $this->company->id)->where('d.kind', 'invoice')->where('d.del_status', 'Live')
+            ->where('d.status', '!=', 'cancelled')->where(fn ($q) => $q->whereNull('d.outlet_id')->orWhereIn('d.outlet_id', $this->outletIds))
+            ->when($from, fn ($q) => $q->where('d.doc_date', '>=', $from))->where('d.doc_date', '<=', $to);
+    }
+
+    private function invoicePayments(?string $from, string $to)
+    {
+        return DB::table('gk_doc_payments as p')->join('gk_docs as d', 'd.id', '=', 'p.doc_id')->where('p.company_id', $this->company->id)->where('p.del_status', 'Live')
+            ->where('d.del_status', 'Live')->where(fn ($q) => $q->whereNull('d.outlet_id')->orWhereIn('d.outlet_id', $this->outletIds))
+            ->when($from, fn ($q) => $q->where('p.pay_date', '>=', $from))->where('p.pay_date', '<=', $to);
+    }
+
     private function manual(?string $from, string $to)
     {
         return DB::table('gk_acc_entries as m')->where('m.company_id', $this->company->id)->where('m.del_status', 'Live')
@@ -217,6 +232,14 @@ class Books
         foreach ($this->expenses($from, $to)->groupBy('e.category_id', 'e.payment_id')->selectRaw('e.category_id cat, e.payment_id pid, SUM(e.amount) amt')->get() as $r) {
             $put($this->expenseFor($r->cat), (float) $r->amt, 0);
             $put($this->moneyFor($r->pid), 0, (float) $r->amt);
+        }
+        $inv = $this->invoices($from, $to)->selectRaw('COALESCE(SUM(d.total),0) total, COALESCE(SUM(d.tax),0) tax')->first();
+        $put($this->key('ar'), (float) $inv->total, 0);
+        $put($this->key('sales'), 0, (float) $inv->total - (float) $inv->tax);
+        $put($this->key('tax'), 0, (float) $inv->tax);
+        foreach ($this->invoicePayments($from, $to)->groupBy('p.payment_method_id')->selectRaw('p.payment_method_id pid, SUM(p.amount) amt')->get() as $r) {
+            $put($this->moneyFor($r->pid), (float) $r->amt, 0);
+            $put($this->key('ar'), 0, (float) $r->amt);
         }
         foreach ($this->manual($from, $to)->join('gk_acc_lines as l', 'l.entry_id', '=', 'm.id')->groupBy('l.account_id')
             ->selectRaw('l.account_id acc, SUM(l.debit) dr, SUM(l.credit) cr')->get() as $r) {
@@ -287,6 +310,15 @@ class Books
         foreach ($this->expenses($from, $to)->get(['e.id', 'e.date', 'e.amount', 'e.payment_id', 'e.category_id', 'e.note']) as $e) {
             $out[] = ['date' => $e->date, 'ref' => 'EX-'.$e->id, 'source' => 'Expense', 'description' => $e->note ?: 'Expense', 'party' => '', 'manual_id' => null,
                 'lines' => [[$this->expenseFor($e->category_id), (float) $e->amount, 0], [$this->moneyFor($e->payment_id), 0, (float) $e->amount]]];
+        }
+        foreach ($this->invoices($from, $to)->get(['d.number', 'd.doc_date', 'd.total', 'd.tax', 'd.customer_name']) as $d) {
+            $lines = [[$this->key('ar'), (float) $d->total, 0], [$this->key('sales'), 0, (float) $d->total - (float) $d->tax]];
+            if ((float) $d->tax) $lines[] = [$this->key('tax'), 0, (float) $d->tax];
+            $out[] = ['date' => $d->doc_date, 'ref' => $d->number, 'source' => 'Invoice', 'description' => 'Invoice', 'party' => $d->customer_name, 'manual_id' => null, 'lines' => $lines];
+        }
+        foreach ($this->invoicePayments($from, $to)->get(['d.number', 'd.customer_name', 'p.pay_date', 'p.amount', 'p.payment_method_id', 'p.note']) as $p) {
+            $out[] = ['date' => $p->pay_date, 'ref' => $p->number, 'source' => 'Invoice payment', 'description' => $p->note ?: 'Payment on invoice', 'party' => $p->customer_name, 'manual_id' => null,
+                'lines' => [[$this->moneyFor($p->payment_method_id), (float) $p->amount, 0], [$this->key('ar'), 0, (float) $p->amount]]];
         }
         $man = $this->manual($from, $to)->orderBy('m.id')->get(['m.id', 'm.entry_date', 'm.kind', 'm.reference', 'm.party', 'm.description']);
         $lines = DB::table('gk_acc_lines')->whereIn('entry_id', $man->pluck('id'))->orderBy('id')->get()->groupBy('entry_id');
