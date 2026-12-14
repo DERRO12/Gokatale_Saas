@@ -697,3 +697,12 @@ if (!function_exists('gk_seed_role_templates')) {
         return $made;
     }
 }
+
+if (!function_exists('gk_ai_tag')) {
+    /** Gokatale AI chat button for full-screen pages without the sidebar (POS, kitchen and waiter screens). */
+    function gk_ai_tag($place = 'edge') {
+        if (gk_setting('ai_assistant', '1') !== '1' || (gk_setting('anthropic_api_key') === '' && !getenv('ANTHROPIC_API_KEY'))) return '';
+        $f = FCPATH . '../public/assets/gokatale/gk-assistant.js';
+        return '<script src="' . base_url('assets/gokatale/gk-assistant.js') . '?v=' . @filemtime($f) . '" data-assistant="' . htmlspecialchars(base_url('assistant'), ENT_QUOTES) . '" data-place="' . htmlspecialchars($place, ENT_QUOTES) . '" defer></script>';
+    }
+}

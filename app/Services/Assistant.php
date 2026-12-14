@@ -19,7 +19,8 @@ class Assistant
 {
     public const MODEL = 'claude-opus-5-5';
 
-    public function __construct(private Tenant $t) {}
+    /** $t is null on the public website: then it only answers questions about Gokatale (no business data). */
+    public function __construct(private ?Tenant $t, private string $visitor = '') {}
 
     public static function apiKey(): string
     {
@@ -36,20 +37,50 @@ class Assistant
         return max(0, (int) PlatformSetting::read('ai_daily_limit', '40'));
     }
 
-    /** Questions this business has left today (all its users together). */
+    /** Website visitors: questions per visitor per day, and for all visitors together. */
+    public static function siteLimits(): array
+    {
+        return [max(0, (int) PlatformSetting::read('ai_site_visitor_limit', '10')), max(0, (int) PlatformSetting::read('ai_site_daily_limit', '300'))];
+    }
+
+    public static function siteEnabled(): bool
+    {
+        return self::enabled() && PlatformSetting::read('ai_site', '1') === '1' && self::siteLimits()[0] > 0;
+    }
+
+    /** Questions left today: for the business (all its users together), or for this website visitor. */
     public function left(): int
     {
+        if (! $this->t) {
+            [$per, $all] = self::siteLimits();
+
+            return max(0, min($per - (int) Cache::get($this->usageKey(), 0), $all - (int) Cache::get($this->siteKey(), 0)));
+        }
+
         return max(0, self::dailyLimit() - (int) Cache::get($this->usageKey(), 0));
     }
 
     private function usageKey(): string
     {
-        return 'gk.ai.'.$this->t->company->id.'.'.today()->toDateString();
+        return $this->t ? 'gk.ai.'.$this->t->company->id.'.'.today()->toDateString() : 'gk.ai.v.'.sha1($this->visitor).'.'.today()->toDateString();
+    }
+
+    private function siteKey(): string
+    {
+        return 'gk.ai.site.'.today()->toDateString();
+    }
+
+    private function count(int $by): void
+    {
+        foreach ($this->t ? [$this->usageKey()] : [$this->usageKey(), $this->siteKey()] as $k) {
+            Cache::add($k, 0, now()->endOfDay());
+            $by > 0 ? Cache::increment($k) : Cache::decrement($k);
+        }
     }
 
     private function seesFigures(): bool
     {
-        return $this->t->can('view', 161);   // the same right as the daily summary report
+        return $this->t !== null && $this->t->can('view', 161);   // the same right as the daily summary report
     }
 
     /**
@@ -59,10 +90,12 @@ class Assistant
     public function ask(array $history, string $question): array
     {
         if ($this->left() <= 0) {
-            return ['ok' => false, 'error' => 'Your business has used today\'s '.self::dailyLimit().' questions. The assistant is back tomorrow.', 'left' => 0];
+            $why = $this->t ? 'Your business has used today\'s '.self::dailyLimit().' questions. The assistant is back tomorrow.'
+                : 'You have asked all the questions for today. For more help, contact us on WhatsApp or start your free trial.';
+
+            return ['ok' => false, 'error' => $why, 'left' => 0];
         }
-        Cache::add($this->usageKey(), 0, now()->endOfDay());
-        Cache::increment($this->usageKey());
+        $this->count(1);
 
         $messages = [];
         foreach (array_slice($history, -16) as $m) {
@@ -85,7 +118,7 @@ class Assistant
                     betas: ['server-side-fallback-2026-07-01'],
                 );
                 if ($r->stopReason === 'refusal') {
-                    return ['ok' => true, 'reply' => 'Sorry, I can\'t help with that one. I can help with using Gokatale and with your business figures.', 'left' => $this->left()];
+                    return ['ok' => true, 'reply' => 'Sorry, I can\'t help with that one. I can help with Gokatale'.($this->t ? ' and with your business figures.' : '.'), 'left' => $this->left()];
                 }
                 if ($r->stopReason !== 'tool_use') {
                     $text = '';
@@ -111,16 +144,16 @@ class Assistant
 
             return ['ok' => true, 'reply' => 'That needed too many steps. Please ask a smaller question, for example one date range at a time.', 'left' => $this->left()];
         } catch (\Anthropic\Core\Exceptions\RateLimitException|\Anthropic\Core\Exceptions\OverloadedException) {
-            Cache::decrement($this->usageKey());
+            $this->count(-1);
 
             return ['ok' => false, 'error' => 'The assistant is busy right now. Please try again in a minute.', 'left' => $this->left()];
         } catch (\Anthropic\Core\Exceptions\AuthenticationException|\Anthropic\Core\Exceptions\PermissionDeniedException) {
-            Cache::decrement($this->usageKey());
+            $this->count(-1);
             report(new \RuntimeException('Gokatale AI: the Anthropic API key was refused'));
 
             return ['ok' => false, 'error' => 'The assistant is not set up correctly. Please tell Gokatale support.', 'left' => $this->left()];
         } catch (\Throwable $e) {
-            Cache::decrement($this->usageKey());
+            $this->count(-1);
             report($e);
 
             return ['ok' => false, 'error' => 'The assistant could not answer just now. Please try again.', 'left' => $this->left()];
@@ -131,6 +164,7 @@ class Assistant
 
     private function system(): string
     {
+        if (! $this->t) return $this->siteSystem();
         $c = $this->t->company;
         $u = $this->t->user;
         $retail = $this->t->isRetail();
@@ -164,8 +198,82 @@ Useful to know:
 - The Windows app keeps selling without internet and sends sales when it is back online.
 - Books (accounts), quotations and invoices are under Accounts and Sales.
 
+This business's account and limits:
+{$this->account()}
+
+Gokatale plans (prices per month in UGX):
+{$this->plans()}
+
+Help from people: {$this->contacts()}. Apps: Windows and Android apps at /download.
+
 Pages this user can open:
 {$this->pages()}
+
+Today is {$this->today()}.
+TXT;
+    }
+
+    /** Plan, subscription, how much of the plan is used, and this assistant's own limit. */
+    private function account(): string
+    {
+        $c = $this->t->company;
+        $st = app(SubscriptionService::class)->state($c);
+        $plan = $c->plan_id ? DB::table('tbl_pricing_plans')->where('id', $c->plan_id)->first() : null;
+        $users = DB::table('tbl_users')->where('company_id', $c->id)->where('del_status', 'Live')->count();
+        $outlets = DB::table('tbl_outlets')->where('company_id', $c->id)->where('del_status', 'Live')->count();
+        $l = [];
+        $l[] = '- Plan: '.($plan ? $plan->plan_name : 'none').'; status: '.$st['status']
+            .($st['ends_at'] ? ', ends '.Carbon::parse($st['ends_at'])->format('j M Y').' ('.$st['days_left'].' days left)' : '')
+            .'. Renew or upgrade at /plan (My plan) or /upgrade.';
+        if ($plan) {
+            $l[] = '- Users: '.$users.' of '.($plan->number_of_maximum_users ?: 'unlimited').'; outlets (branches): '.$outlets.' of '.($plan->number_of_maximum_outlets ?: 'unlimited').'.';
+        }
+        if ($this->t->blocked) {
+            require_once resource_path('gk/plan_features.php');
+            $names = array_unique(array_filter(array_map(function ($m) { $k = gk_plan_feature_of_module((int) $m); return $k ? (gk_plan_features()[$k][0] ?? null) : null; }, $this->t->blocked)));
+            $l[] = '- Not in this plan (needs an upgrade): '.($names ? implode(', ', $names) : 'some modules').'.';
+        }
+        if ($this->t->noApps) $l[] = '- The Windows and Android apps are not in this plan.';
+        $l[] = '- This assistant: '.self::dailyLimit().' questions a day for the whole business (the chat window shows how many are left).';
+        if ($this->t->supportSession) $l[] = '- This is Gokatale support looking at the account.';
+
+        return implode("\n", $l);
+    }
+
+    private function plans(): string
+    {
+        return DB::table('tbl_pricing_plans')->where('del_status', 'Live')->orderBy('monthly_cost')->get()
+            ->map(fn ($p) => '- '.$p->plan_name.': '.number_format((float) $p->monthly_cost).' a month, up to '.($p->number_of_maximum_users ?: 'unlimited').' users and '
+                .($p->number_of_maximum_outlets ?: 'unlimited').' outlets'.($p->gk_features ? ' (basic features only)' : ' (all features)'))->implode("\n");
+    }
+
+    private function contacts(): string
+    {
+        $c = array_filter(['WhatsApp '.PlatformSetting::read('support_whatsapp', '') => PlatformSetting::read('support_whatsapp', ''),
+            'phone '.PlatformSetting::read('support_phone', '') => PlatformSetting::read('support_phone', ''),
+            'email '.PlatformSetting::read('support_email', '') => PlatformSetting::read('support_email', '')]);
+
+        return ($c ? implode(', ', array_keys($c)).', or ' : '').'a support ticket at /support';
+    }
+
+    /** The public website: questions from people deciding whether to use Gokatale. */
+    private function siteSystem(): string
+    {
+        $name = PlatformSetting::read('platform_name');
+        $trial = PlatformSetting::read('default_trial_days');
+
+        return <<<TXT
+You are Gokatale AI on the website of {$name}, a point of sale (POS) and back office system for restaurants, bars, cafes, hotels, fast food and shops in Uganda and East Africa. You talk to visitors who are deciding whether to use it.
+
+What Gokatale does: a POS that works on any phone, tablet or computer in the browser, plus Windows and Android apps (the Windows app keeps selling without internet); kitchen and bar screens and kitchen ticket (KOT) printing to each kitchen's own printer; waiter screen and tables; menu with modifiers, recipes and stock that goes down as you sell; purchases, suppliers and expenses; customers, customer credit and loyalty points; mobile money, cash and card payments; more than 30 reports including the Z report, best sellers and profit; books of accounts (cash book, profit and loss, balance sheet, cash flow); quotations and invoices; WhatsApp ordering page for customers; several outlets (branches) and staff roles; daily sales summary to the owner; a built-in AI assistant.
+
+Plans (prices per month in UGX):
+{$this->plans()}
+Every new business gets a {$trial}-day free trial with all features, no card needed. Sign up at /signup. Prices: /pricing. Apps: /download.
+
+Contact: {$this->contacts()}.
+
+How you write: short, friendly and simple; reply in the visitor's language (English, Luganda, Swahili or another); write links as markdown, for example [Start free trial](/signup). Only talk about Gokatale and running a business with it. Do not invent features or prices that are not listed here; if you are not sure, suggest contacting the team. You cannot see any business's data and cannot log anyone in or change accounts; for account problems, send them to the contacts above.
 
 Today is {$this->today()}.
 TXT;

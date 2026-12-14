@@ -151,3 +151,7 @@ Route::middleware('restaurant')->prefix('assistant')->name('assistant.')->contro
     Route::post('chat', 'chat')->middleware('throttle:15,1')->name('chat');
     Route::get('status', 'status')->name('status');
 });
+Route::prefix('assistant')->name('assistant.')->controller(\App\Http\Controllers\Restaurant\AssistantController::class)->group(function () {
+    Route::post('site', 'site')->middleware('throttle:6,1')->name('site');
+    Route::get('site', 'siteStatus')->name('site.status');
+});

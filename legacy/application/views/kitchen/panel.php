@@ -291,6 +291,7 @@
     <script type="text/javascript" src="<?php echo base_url(); ?>frequent_changing/kitchen_panel/js/custom.js"></script>
     <!-- material icon -->
 
+<?php $this->load->helper('gk'); echo gk_ai_tag('edge'); ?>
 </body>
 
 </html>

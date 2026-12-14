@@ -1,10 +1,13 @@
 /* Gokatale AI: chat button on every back-office page. The sidebar carries data-assistant="<base url>/assistant"
    when the super admin has switched it on. The conversation stays in this browser tab only (sessionStorage). */
 (function () {
-  var nav = document.getElementById('gk-sidenav');
-  var base = nav && nav.getAttribute('data-assistant');
+  // Settings come from the sidebar (back office) or from this script tag (POS, kitchen, waiter screens, public website).
+  var me = document.currentScript, nav = document.getElementById('gk-sidenav');
+  var base = (me && me.getAttribute('data-assistant')) || (nav && nav.getAttribute('data-assistant'));
+  var place = (me && me.getAttribute('data-place')) || '', site = place === 'site';
   if (!base || document.getElementById('gk-ai-btn') || window.top !== window.self) return;
-  var KEY = 'gk-ai-chat', root = base.replace(/\/assistant\/?$/, '');
+  var KEY = site ? 'gk-ai-site' : 'gk-ai-chat', root = base.replace(/\/assistant\/?$/, '');
+  var ASK = base + (site ? '/site' : '/chat'), STATUS = base + (site ? '/site' : '/status');
 
   var css = '#gk-ai-btn{position:fixed;right:18px;bottom:18px;z-index:9990;display:flex;align-items:center;gap:8px;border:0;border-radius:999px;'
     + 'background:#0b7a4b;color:#fff;font:600 14px/1 "Segoe UI",Arial,sans-serif;padding:12px 16px;box-shadow:0 6px 18px rgba(0,0,0,.22);cursor:pointer}'
@@ -24,7 +27,12 @@
     + '#gk-ai form button{border:0;border-radius:10px;background:#0b7a4b;color:#fff;font-weight:600;padding:0 14px;cursor:pointer}#gk-ai form button:disabled{opacity:.5}'
     + '#gk-ai .foot{font-size:11px;color:#8a978f;text-align:center;padding:0 10px 8px;background:#fff}'
     + '@media (max-width:600px){#gk-ai{right:0;left:0;bottom:0;width:auto;max-width:none;height:100dvh;max-height:none;border-radius:0}#gk-ai-btn{right:12px;bottom:12px;padding:12px}#gk-ai-btn span{display:none}}'
-    + '@media print{#gk-ai,#gk-ai-btn{display:none!important}}';
+    + '@media print{#gk-ai,#gk-ai-btn{display:none!important}}'
+    // POS, kitchen and waiter screens: a small tab on the right edge, clear of the order buttons.
+    + '#gk-ai-btn.edge{right:0;bottom:auto;top:46%;border-radius:12px 0 0 12px;padding:10px 7px;flex-direction:column;gap:4px;font-size:11px;box-shadow:-2px 2px 10px rgba(0,0,0,.25)}#gk-ai-btn.edge span{display:block!important;writing-mode:vertical-rl;transform:rotate(180deg)}'
+    + '#gk-ai.edge{bottom:auto;top:50%;transform:translateY(-50%);right:44px}@media (max-width:600px){#gk-ai.edge{top:0;transform:none;right:0}}'
+    // Public website: left of the WhatsApp bubble.
+    + '#gk-ai-btn.site{right:92px;bottom:28px}#gk-ai.site{bottom:96px}@media (max-width:600px){#gk-ai-btn.site{right:88px;bottom:28px}}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   var btn = document.createElement('button');
@@ -35,7 +43,8 @@
   box.innerHTML = '<header><b>Gokatale AI</b><small class="left"></small><button type="button" class="new" title="New chat">&#8635;</button><button type="button" class="x" title="Close">&times;</button></header>'
     + '<div class="log" aria-live="polite"></div>'
     + '<form><textarea rows="1" placeholder="Ask Gokatale AI…" maxlength="2000"></textarea><button type="submit">Send</button></form>'
-    + '<div class="foot">AI can make mistakes. Check important figures in Reports.</div>';
+    + '<div class="foot">' + (site ? 'AI can make mistakes. For exact prices see the Pricing page.' : 'AI can make mistakes. Check important figures in Reports.') + '</div>';
+  if (place) { btn.classList.add(place); box.classList.add(place); }
   document.body.appendChild(btn); document.body.appendChild(box);
   var log = box.querySelector('.log'), ta = box.querySelector('textarea'), send = box.querySelector('form button');
 
@@ -72,9 +81,11 @@
   function render() {
     log.innerHTML = '';
     if (!chat.length) {
-      var hi = add('m a', ''); hi.innerHTML = md('Hello! I am **Gokatale AI**. Ask me how to do anything in Gokatale, or about your business.');
+      var hi = add('m a', ''); hi.innerHTML = md(site ? 'Hello! I am **Gokatale AI**. Ask me anything about Gokatale POS: features, prices, apps or how to start.' : 'Hello! I am **Gokatale AI**. Ask me how to do anything in Gokatale, or about your business.');
       var c = document.createElement('div'); c.className = 'chips';
-      ['How much did we sell today?', 'What sold best this week?', 'How do I add a menu item?', 'How do I set up a kitchen printer?'].forEach(function (q) {
+      (site ? ['How much does it cost?', 'Does it work without internet?', 'Can it print to the kitchen?', 'How do I start?']
+        : place === 'edge' ? ['How do I split a bill?', 'How do I send an order to the kitchen?', 'How do I reprint a ticket?', 'How much did we sell today?']
+        : ['How much did we sell today?', 'What sold best this week?', 'How do I add a menu item?', 'What does my plan include?']).forEach(function (q) {
         var b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = function () { ask(q); }; c.appendChild(b);
       });
       log.appendChild(c);
@@ -92,11 +103,12 @@
     if (!chat.length) log.innerHTML = '';
     add('user', q); ta.value = '';
     var wait = add('typing', 'Thinking…');
-    fetch(base + '/chat', { method: 'POST', credentials: 'same-origin',
+    fetch(ASK, { method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
       body: JSON.stringify({ question: q, history: history }) })
       .then(function (r) {
         if (r.status === 401) return { ok: false, error: 'Please log in again.' };
+        if (r.status === 503) return { ok: false, error: 'The assistant is switched off for now.' };
         if (r.status === 429) return { ok: false, error: 'Too many questions at once. Wait a minute and try again.' };
         return r.json().catch(function () { return { ok: false, error: 'The assistant could not answer just now. Please try again.' }; });
       })
@@ -116,7 +128,7 @@
 
   function open() {
     box.hidden = false; render(); ta.focus();
-    fetch(base + '/status', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+    fetch(STATUS, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
       .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) setLeft(j.left); }).catch(function () {});
   }
   btn.onclick = function () { if (box.hidden) open(); else box.hidden = true; };

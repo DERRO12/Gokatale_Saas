@@ -107,6 +107,7 @@
 @if ($platform['whatsapp'])
 <a class="gk-wa" href="https://wa.me/{{ $platform['whatsapp'] }}?text={{ rawurlencode('Hello, I would like to know more about ' . $platform['name']) }}" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">&#9990;</a>
 @endif
+@if (\App\Services\Assistant::siteEnabled())<script src="{{ asset('assets/gokatale/gk-assistant.js') }}?v={{ @filemtime(public_path('assets/gokatale/gk-assistant.js')) }}" data-assistant="{{ url('assistant') }}" data-place="site" defer></script>@endif
 @stack('scripts')
 </body>
 </html>
