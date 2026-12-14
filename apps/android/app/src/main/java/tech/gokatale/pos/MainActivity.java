@@ -91,6 +91,8 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setBuiltInZoomControls(true);
         s.setDisplayZoomControls(false);
+        // Very large phone font settings push the till buttons off the screen; keep text within 110%.
+        s.setTextZoom(Math.min(s.getTextZoom(), 110));
         s.setSupportMultipleWindows(true);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         s.setMediaPlaybackRequiresUserGesture(false);
@@ -121,6 +123,7 @@ public class MainActivity extends Activity {
         @Override public void onPageFinished(WebView v, String url) {
             if (url != null && url.startsWith("http")) lastUrl = url;
             v.evaluateJavascript(hook(), null);
+            if (url != null && sameSite(url) && !url.contains("/Authentication/index")) printers.refreshSite();
         }
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return outside(r.getUrl().toString()); }
         @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {

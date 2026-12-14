@@ -146,3 +146,30 @@ body.gk-no-kitchen li:has(> #notification_button) { display: none !important; }
 
 /* Until the POS's local order store is open (a moment after the page loads). */
 body.gk-db-wait .place_order_operation, body.gk-db-wait #finalize_order_button, body.gk-db-wait #hold_sale { pointer-events: none; opacity: .55; }
+
+/* ---- Phones and tablets (Android app and mobile browsers): everything fits the screen, no cut-off buttons ---- */
+@media (max-width: 767px) {
+  #main-wrapper-content { display: flex !important; flex-direction: column; height: 100vh !important; height: 100dvh !important; overflow: hidden; }
+  .top_header_for_mobile { flex: none; padding: 6px 8px !important; height: auto !important; }
+  .top_header_for_mobile .for-mobile-mode { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px !important; height: auto !important; }
+  .for-mobile-mode > button, .for-mobile-mode > .type-btn-list, .for-mobile-mode .type-dropdown { width: 100% !important; margin: 0 !important; height: 40px !important; min-width: 0; font-size: 13px !important; border-radius: 10px !important; }
+  .for-mobile-mode > button span, .for-mobile-mode .type-dropdown span { font-size: 13px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #main_part { flex: 1 1 auto; min-height: 0; height: auto !important; }
+  #main_part > .left_item, #main_part .main_middle { height: 100% !important; min-height: 0; }
+  #main_part .main_middle { display: flex !important; flex-direction: column; }
+  #main_part .main_middle > .main_center { flex: 1 1 auto; min-height: 0; height: auto !important; overflow: auto; }
+  #main_part .main_middle > .main_top, #main_part .main_middle > .waiter_customer, #bottom_absolute { flex: none; height: auto !important; }
+  .main_top .button_holder button { white-space: normal !important; line-height: 1.15; height: auto !important; min-height: 40px; font-size: 14px !important; }
+  .bottom__info .payable h1 { font-size: 20px !important; margin: 4px 0 !important; }
+  .main_bottom .button_group { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px; height: auto !important; padding-bottom: 4px; }
+  .main_bottom .button_group > button { width: 100% !important; margin: 0 !important; min-height: 44px; height: auto !important; white-space: normal !important; font-size: 15px !important; line-height: 1.15; }
+  .main_bottom .button_group > button[style*="display: none"] { display: none !important; }
+  .modal .modal-content { max-width: calc(100vw - 16px) !important; }
+}
+@media (max-width: 360px) {
+  .for-mobile-mode > button, .for-mobile-mode .type-dropdown, .for-mobile-mode > button span { font-size: 12px !important; }
+  .main_bottom .button_group > button { font-size: 14px !important; }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .main_top .button_holder button, .main_bottom .button_group > button { white-space: normal !important; line-height: 1.15; height: auto !important; min-height: 40px; font-size: 13px !important; padding-left: 4px !important; padding-right: 4px !important; }
+}

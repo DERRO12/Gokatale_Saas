@@ -177,13 +177,13 @@ async function syncNow() {
 /* ------------------------------------------------------------------ printing */
 
 async function printHtml(html, deviceName, copies, label) {
-  if (process.env.GK_PRINT_LOG) { fs.appendFileSync(process.env.GK_PRINT_LOG, label + ' ' + html.length + '\n'); return true; }
+  if (process.env.GK_PRINT_LOG) { fs.appendFileSync(process.env.GK_PRINT_LOG, label + ' ' + html.length + ' @' + (deviceName || 'default') + '\n'); return true; }
   const w = new BrowserWindow({ show: false });
   try {
     await w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
     return await new Promise((resolve) => w.webContents.print({ silent: !!cfg.silent, printBackground: false, deviceName: deviceName || undefined,
       copies: Math.max(1, Number(copies) || 1), margins: { marginType: 'none' } }, (ok, err) => {
-      if (!ok && err && win && !/cancel/i.test(err)) win.webContents.send('toast', { kind: 'error', text: 'Printing failed (' + label + '): ' + err });
+      if (!ok && err && !/cancel/i.test(err)) printFailed(label, deviceName, err, () => printHtml(html, deviceName, copies, label));
       resolve(ok);
     }));
   } finally { setTimeout(() => { if (!w.isDestroyed()) w.destroy(); }, 1500); }
@@ -191,6 +191,45 @@ async function printHtml(html, deviceName, copies, label) {
 
 function printReceipt(sale, copy) {
   return printHtml(Print.receipt(sale, db.catalog(), { copy }), cfg.receiptPrinter, copy ? 1 : cfg.receiptCopies, 'receipt');
+}
+
+/* Kitchen printers: each kitchen can have several Windows printers (the same ticket prints on each).
+   A kitchen with none chosen here uses the printer named in the back office for that kitchen when Windows
+   has a printer with that name, otherwise the default KOT printer. */
+let winPrinters = [];
+async function loadWinPrinters() { try { if (win && !win.isDestroyed()) winPrinters = (await win.webContents.getPrintersAsync()).map((p) => p.name); } catch (e) {} return winPrinters; }
+function ownPrinters(kid) { const v = (cfg.kitchenPrinters || {})[kid]; return (Array.isArray(v) ? v : [v]).map((x) => String(x || '').trim()).filter(Boolean); }
+function sitePrinterName(kid, cat) {
+  cat = cat || db.catalog();
+  const k = cat && (cat.kitchens || []).find((x) => String(x.id) === String(kid));
+  const p = k && (cat.printers || []).find((x) => String(x.id) === String(k.printer_id));
+  const want = p && String(p.title || '').trim().toLowerCase();
+  if (!want) return '';
+  return winPrinters.find((n) => n.toLowerCase() === want) || winPrinters.find((n) => n.toLowerCase().includes(want) || want.includes(n.toLowerCase())) || '';
+}
+function kitchenDevices(kid, cat) {
+  const own = ownPrinters(kid);
+  if (own.length) return own;
+  const s = sitePrinterName(kid, cat);
+  return [s || cfg.kitchenPrinter || ''];
+}
+function kitchenIdByName(name, cat) {
+  cat = cat || db.catalog();
+  const n = String(name || '').trim().toLowerCase();
+  const k = cat && (cat.kitchens || []).find((x) => String(x.name || '').trim().toLowerCase() === n);
+  return k ? k.id : null;
+}
+
+// A ticket that did not print stays on screen until someone deals with it, with a button to print it again.
+function printFailed(label, device, err, again) {
+  if (!win || win.isDestroyed()) return;
+  try { fs.appendFileSync(path.join(app.getPath('userData'), 'print.log'), new Date().toISOString() + ' FAILED ' + label + ' on ' + (device || 'default printer') + ': ' + err + '\n'); } catch (e) {}
+  try { shell.beep(); } catch (e) {}
+  const what = /^kot-/.test(label) ? 'Kitchen ticket for ' + label.slice(4) : label === 'receipt' ? 'Receipt' : label;
+  dialog.showMessageBox(win, { type: 'error', title: 'Printing failed', buttons: ['Print again', 'Close'], defaultId: 0, cancelId: 1,
+    message: what + ' did not print', detail: 'Printer: ' + (device || 'Windows default printer') + '\nReason: ' + err
+      + '\n\nSwitch the printer on, connect it or add paper, then press Print again. If Windows shows the printer as offline it may print by itself when it comes back.' })
+    .then(({ response }) => { if (response === 0) again(); }).catch(() => {});
 }
 
 // One ticket per kitchen, by the items' categories (Kitchens in the back office).
@@ -211,11 +250,10 @@ function printKot(order) {
   });
   Object.entries(groups).forEach(([kid, items]) => {
     const k = kitchens.find((x) => String(x.id) === String(kid)) || {};
-    const printer = (cfg.kitchenPrinters || {})[kid] || cfg.kitchenPrinter;
-    printHtml(Print.kot(order, k.name, items, cat), printer, cfg.kitchenCopies, 'kot-' + (k.name || kid));
+    const html = Print.kot(order, k.name, items, cat);
+    kitchenDevices(kid, cat).forEach((printer) => printHtml(html, printer, cfg.kitchenCopies, 'kot-' + (k.name || kid)));
   });
 }
-
 // End-of-day figures from the sales made on this computer (all tills together are in the back office).
 function dayReport(day) {
   const rows = db.sales(day).map((r) => db.sale(r.uid));
@@ -365,9 +403,21 @@ async function openSite(next) {
 }
 
 // Print pop-ups inside the back office (receipts reprinted there) also print silently.
-ipcMain.handle('gk:print', async (e, kind) => {
+ipcMain.handle('gk:print', async (e, kind, parts) => {
   const contents = e.sender;
   const kot = kind === 'kot';
+  if (kot && Array.isArray(parts) && parts.length) {
+    if (!winPrinters.length) await loadWinPrinters();
+    const cat = db.catalog();
+    for (const p of parts.slice(0, 20)) {
+      const kid = kitchenIdByName(p.kitchen, cat);
+      const devices = kid ? kitchenDevices(kid, cat) : [cfg.kitchenPrinter || ''];
+      for (const d of devices) await printHtml(String(p.html || ''), d, cfg.kitchenCopies, 'kot-' + (p.kitchen || 'kitchen'));
+    }
+    const owner = BrowserWindow.fromWebContents(contents);
+    if (owner && owner !== site && owner !== win && !owner.isDestroyed()) setTimeout(() => { if (!owner.isDestroyed()) owner.close(); }, 400);
+    return true;
+  }
   if (process.env.GK_PRINT_LOG) fs.appendFileSync(process.env.GK_PRINT_LOG, 'site-' + kind + '\n');
   const ok = process.env.GK_PRINT_LOG ? true : await new Promise((resolve) => contents.print({ silent: !!cfg.silent, printBackground: true,
     deviceName: (kot ? cfg.kitchenPrinter : cfg.receiptPrinter) || undefined, copies: 1, margins: { marginType: 'none' } }, (s) => resolve(s)));
@@ -384,7 +434,7 @@ function createWindow() {
     backgroundColor: '#0b3d2c', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, spellcheck: false } });
   win.maximize();
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => { win.show(); loadWinPrinters(); });
   guard(win.webContents);
   win.webContents.on('page-title-updated', (e) => e.preventDefault());
   win.loadFile(path.join(__dirname, 'ui', 'index.html'));
@@ -405,12 +455,18 @@ function settingsWindow() {
 
 ipcMain.handle('set:get', async () => {
   const printers = (await win.webContents.getPrintersAsync()).map((p) => ({ name: p.name, isDefault: p.isDefault }));
+  winPrinters = printers.map((p) => p.name);
   const cat = db.catalog();
-  return { cfg, printers, version: app.getVersion(), kitchens: cat && cat.company.gk_business_type !== 'retail' ? (cat.kitchens || []) : [] };
+  const kitchens = cat && cat.company.gk_business_type !== 'retail' ? (cat.kitchens || []).map((k) => ({ id: k.id, name: k.name, own: ownPrinters(k.id), site: sitePrinterName(k.id, cat) })) : [];
+  return { cfg, printers, version: app.getVersion(), kitchens };
 });
 ipcMain.handle('set:save', (_e, c) => {
   ['receiptPrinter', 'kitchenPrinter'].forEach((k) => { cfg[k] = String(c[k] || ''); });
-  cfg.kitchenPrinters = typeof c.kitchenPrinters === 'object' && c.kitchenPrinters ? c.kitchenPrinters : {};
+  cfg.kitchenPrinters = {};
+  if (typeof c.kitchenPrinters === 'object' && c.kitchenPrinters) Object.entries(c.kitchenPrinters).forEach(([k, v]) => {
+    const l = (Array.isArray(v) ? v : [v]).map((x) => String(x || '').trim()).filter(Boolean).slice(0, 5);
+    if (l.length) cfg.kitchenPrinters[k] = [...new Set(l)];
+  });
   cfg.silent = !!c.silent;
   cfg.printKot = !!c.printKot;
   cfg.receiptCopies = Math.min(5, Math.max(1, Number(c.receiptCopies) || 1));
@@ -426,7 +482,7 @@ ipcMain.handle('set:save', (_e, c) => {
   return { ok: true };
 });
 ipcMain.handle('set:test', async (_e, which) => {
-  const device = which === 'receipt' ? cfg.receiptPrinter : ((cfg.kitchenPrinters || {})[which] || cfg.kitchenPrinter);
+  const device = which === 'receipt' ? cfg.receiptPrinter : which === 'kitchen' ? cfg.kitchenPrinter : String(which).startsWith('dev:') ? String(which).slice(4) : kitchenDevices(which)[0];
   const html = '<html><body style="font-family:Arial;width:72mm;margin:0;padding:6px"><h3 style="margin:0 0 6px">Gokatale POS</h3><p>Test print: '
     + (which === 'receipt' ? 'receipt printer' : 'kitchen printer') + '</p><p>' + new Date().toLocaleString() + '</p><p>If you can read this, printing works.</p></body></html>';
   const w = new BrowserWindow({ show: false });

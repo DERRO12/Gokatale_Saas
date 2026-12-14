@@ -47,7 +47,7 @@
 <html class="gr__localhost">
 
 <head>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <title><?php echo escape_output($site_name); ?></title>
     <link rel="stylesheet" type="text/css" href="<?php echo base_url(); ?>frequent_changing/bar_panel/css/style.css">
@@ -101,6 +101,8 @@
             background-color: <?php echo $base_color?>;
         }
     </style>
+
+    <link rel="stylesheet" href="<?php echo base_url('assets/gokatale/gk-panels.css'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-panels.css'); ?>">
 </head>
 
 <body class="arabic_font">

@@ -76,20 +76,98 @@ final class Printers {
 
     private int cols() { return cfg().optInt("cols", 32); }
 
-    private JSONObject printerFor(String kitchen) {
+    /** The printers this phone has for a kitchen key (older versions kept one printer, newer ones a list). */
+    private List<JSONObject> phonePrinters(String k) {
+        List<JSONObject> out = new ArrayList<>();
         JSONObject map = cfg().optJSONObject("map");
-        if (map == null) return null;
-        JSONObject p = map.optJSONObject(key(kitchen));
-        return p != null ? p : map.optJSONObject(OTHER);
+        if (map == null) return out;
+        JSONArray a = map.optJSONArray(k);
+        if (a != null) { for (int i = 0; i < a.length(); i++) if (a.optJSONObject(i) != null) out.add(a.optJSONObject(i)); }
+        else if (map.optJSONObject(k) != null) out.add(map.optJSONObject(k));
+        return out;
     }
 
-    private void setPrinter(String k, JSONObject p) {
+    /** The network printer set for this kitchen in the back office (Settings > Kitchens), if any. */
+    private JSONObject sitePrinter(String kitchen) {
+        JSONObject site = cfg().optJSONObject("site");
+        JSONObject p = site == null ? null : site.optJSONObject(key(kitchen));
+        if (p == null || p.optString("host").isEmpty()) return null;
+        return p;
+    }
+
+    /** Where a kitchen's tickets go: its own printers on this phone, else the website's printer for it, else "all other kitchens". */
+    private List<JSONObject> printersFor(String kitchen) {
+        List<JSONObject> l = phonePrinters(key(kitchen));
+        if (!l.isEmpty()) return l;
+        JSONObject sp = sitePrinter(kitchen);
+        if (sp != null) { l.add(sp); return l; }
+        return phonePrinters(OTHER);
+    }
+
+    private void savePrinters(String k, List<JSONObject> list) {
         try {
             JSONObject c = cfg(), map = c.optJSONObject("map");
             if (map == null) map = new JSONObject();
-            if (p == null) map.remove(k); else map.put(k, p);
+            if (list.isEmpty()) map.remove(k);
+            else { JSONArray a = new JSONArray(); for (JSONObject p : list) a.put(p); map.put(k, a); }
             c.put("map", map);
             save(c);
+        } catch (Exception ignored) { }
+    }
+
+    private void addPrinter(String k, JSONObject p) {
+        List<JSONObject> l = phonePrinters(k);
+        for (int i = l.size() - 1; i >= 0; i--) if (same(l.get(i), p)) l.remove(i);
+        l.add(p);
+        savePrinters(k, l);
+    }
+
+    private static boolean same(JSONObject a, JSONObject b) {
+        return a.optString("type").equals(b.optString("type")) && a.optString("host").equals(b.optString("host"))
+                && a.optInt("port", 9100) == b.optInt("port", 9100) && a.optString("addr").equals(b.optString("addr"));
+    }
+
+    private static String describeAll(List<JSONObject> l) {
+        if (l.isEmpty()) return describe(null);
+        StringBuilder b = new StringBuilder();
+        for (JSONObject p : l) b.append(b.length() == 0 ? "" : " + ").append(describe(p));
+        return b.toString();
+    }
+
+    /** Keeps the back office's kitchen printers on the phone, so tickets print even before the settings are opened. */
+    void refreshSite() {
+        long last = prefs().getLong("siteAt", 0);
+        if (System.currentTimeMillis() - last < 10 * 60 * 1000) return;
+        prefs().edit().putLong("siteAt", System.currentTimeMillis()).apply();
+        new Thread(() -> { try { storeSite(fetchKitchens()); } catch (Exception ignored) { } }).start();
+    }
+
+    private JSONArray fetchKitchens() throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(server + "/Authentication/app_kitchens").openConnection();
+        c.setConnectTimeout(8000); c.setReadTimeout(8000);
+        String cookie = CookieManager.getInstance().getCookie(server);
+        if (cookie != null) c.setRequestProperty("Cookie", cookie);
+        c.setRequestProperty("Accept", "application/json");
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"))) { String l; while ((l = in.readLine()) != null) sb.append(l); }
+        JSONArray list = new JSONObject(sb.toString()).optJSONArray("kitchens");
+        return list == null ? new JSONArray() : list;
+    }
+
+    private void storeSite(JSONArray list) {
+        if (list.length() == 0) return;
+        try {
+            JSONObject site = new JSONObject();
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject k = list.getJSONObject(i);
+                String ip = k.optString("printer_ip", "").trim();
+                if (ip.isEmpty() || "null".equals(ip)) continue;
+                int port = 9100;
+                try { port = Integer.parseInt(k.optString("printer_port", "9100").trim()); } catch (Exception ignored) { }
+                site.put(key(k.optString("name")), new JSONObject().put("type", "net").put("host", ip).put("port", port)
+                        .put("site", true).put("label", k.optString("printer_name")));
+            }
+            JSONObject c = cfg(); c.put("site", site); save(c);
         } catch (Exception ignored) { }
     }
 
@@ -107,6 +185,7 @@ final class Printers {
 
     private static String describe(JSONObject p) {
         if (p == null) return "Not set (phone print screen)";
+        if (p.optBoolean("site")) return "Wi-Fi · " + p.optString("host") + " (set on the website)";
         return "bt".equals(p.optString("type")) ? "Bluetooth · " + p.optString("label", p.optString("addr"))
                 : "Wi-Fi · " + p.optString("host") + (p.optInt("port", 9100) != 9100 ? ":" + p.optInt("port") : "");
     }
@@ -123,10 +202,10 @@ final class Printers {
                 JSONObject t = tickets.getJSONObject(i);
                 String kitchen = t.optString("kitchen");
                 remember(kitchen);
-                JSONObject p = printerFor(kitchen);
-                if (p == null) { missing.add(kitchen); continue; }
+                List<JSONObject> ps = printersFor(kitchen);
+                if (ps.isEmpty()) { missing.add(kitchen); continue; }
                 printed.put(i);
-                print(kitchen, p, t);
+                for (JSONObject p : ps) print(kitchen, p, t);
             }
         } catch (Exception ignored) { }
         if (!missing.isEmpty()) ui.post(() -> Toast.makeText(act, "No printer set for " + String.join(", ", missing)
@@ -220,15 +299,9 @@ final class Printers {
         new Thread(() -> {
             List<String> kitchens = new ArrayList<>();
             try {
-                HttpURLConnection c = (HttpURLConnection) new URL(server + "/Authentication/app_kitchens").openConnection();
-                c.setConnectTimeout(8000); c.setReadTimeout(8000);
-                String cookie = CookieManager.getInstance().getCookie(server);
-                if (cookie != null) c.setRequestProperty("Cookie", cookie);
-                c.setRequestProperty("Accept", "application/json");
-                StringBuilder sb = new StringBuilder();
-                try (BufferedReader in = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"))) { String l; while ((l = in.readLine()) != null) sb.append(l); }
-                JSONArray list = new JSONObject(sb.toString()).optJSONArray("kitchens");
-                if (list != null) for (int i = 0; i < list.length(); i++) kitchens.add(list.getJSONObject(i).optString("name"));
+                JSONArray list = fetchKitchens();
+                storeSite(list);
+                for (int i = 0; i < list.length(); i++) kitchens.add(list.getJSONObject(i).optString("name"));
             } catch (Exception ignored) { }
             ui.post(() -> showList(kitchens));
         }).start();
@@ -245,16 +318,20 @@ final class Printers {
 
         final List<String> keys = new ArrayList<>(names.keySet());
         final List<String> labels = new ArrayList<>();
-        for (String k : keys) labels.add(names.get(k) + "\n" + describe(map == null ? null : map.optJSONObject(k)));
+        for (String k : keys) {
+            List<JSONObject> own = phonePrinters(k);
+            labels.add(names.get(k) + "\n" + (own.isEmpty() && sitePrinter(k) == null && !phonePrinters(OTHER).isEmpty()
+                    ? "Uses: " + describeAll(phonePrinters(OTHER)) : describeAll(printersFor(k))));
+        }
         keys.add(OTHER);
-        labels.add("All other kitchens\n" + describe(map == null ? null : map.optJSONObject(OTHER)));
+        labels.add("All other kitchens (default KOT printer)\n" + describeAll(phonePrinters(OTHER)));
         keys.add("#cols");
         labels.add("Paper width\n" + (cols() >= 48 ? "80 mm" : "58 mm"));
 
         TextView head = new TextView(act);
         head.setText(fromSite.isEmpty() && keys.size() <= 2
                 ? "Sign in, then open this again to see your kitchens. Kitchens also appear here after their first ticket."
-                : "Tap a kitchen to choose its printer. Its kitchen tickets then print there automatically.");
+                : "Where things print: tap a kitchen to add its printers (Wi-Fi or Bluetooth). Each order's items print at their own kitchen the moment it is placed, on every printer added there.");
         head.setPadding(dp(22), dp(8), dp(22), dp(4));
 
         new AlertDialog.Builder(act).setTitle("Kitchen printers")
@@ -278,21 +355,24 @@ final class Printers {
     }
 
     private void choose(String k, String label) {
-        JSONObject current = cfg().optJSONObject("map") == null ? null : cfg().optJSONObject("map").optJSONObject(k);
-        List<String> opts = new ArrayList<>();
-        opts.add("Wi-Fi / network printer");
-        opts.add("Bluetooth printer");
-        if (current != null) { opts.add("Test print"); opts.add("Remove printer"); }
-        new AlertDialog.Builder(act).setTitle(label + "\n" + describe(current))
-                .setItems(opts.toArray(new String[0]), (d, w) -> {
-                    if (w == 0) askNetwork(k, label, current);
-                    else if (w == 1) withBluetooth(() -> pickBluetooth(k, label));
-                    else if (w == 2) test(label, current);
-                    else { setPrinter(k, null); open(); }
-                })
+        final List<JSONObject> own = phonePrinters(k);
+        final JSONObject site = k.equals(OTHER) ? null : sitePrinter(k);
+        final List<String> opts = new ArrayList<>();
+        final List<Runnable> acts = new ArrayList<>();
+        opts.add(own.isEmpty() ? "Add a Wi-Fi / network printer" : "Add another Wi-Fi / network printer");
+        acts.add(() -> askNetwork(k, label, null));
+        opts.add(own.isEmpty() ? "Add a Bluetooth printer" : "Add another Bluetooth printer");
+        acts.add(() -> withBluetooth(() -> pickBluetooth(k, label)));
+        for (JSONObject p : own) {
+            opts.add("Test print · " + describe(p)); acts.add(() -> test(label, p));
+            opts.add("Remove · " + describe(p)); acts.add(() -> { List<JSONObject> l = phonePrinters(k); for (int i = l.size() - 1; i >= 0; i--) if (same(l.get(i), p)) l.remove(i); savePrinters(k, l); open(); });
+        }
+        if (own.isEmpty() && site != null) { opts.add("Test print · " + describe(site)); acts.add(() -> test(label, site)); }
+        String now = own.isEmpty() ? (site != null ? describe(site) : (k.equals(OTHER) ? describe(null) : "Uses the default KOT printer")) : describeAll(own);
+        new AlertDialog.Builder(act).setTitle(label + "\n" + now)
+                .setItems(opts.toArray(new String[0]), (d, w) -> acts.get(w).run())
                 .setNegativeButton("Back", (d, w) -> open()).show();
     }
-
     private void askNetwork(String k, String label, JSONObject current) {
         LinearLayout box = new LinearLayout(act);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -305,7 +385,7 @@ final class Printers {
         final EditText port = new EditText(act);
         port.setHint("9100");
         port.setInputType(InputType.TYPE_CLASS_NUMBER);
-        if (current != null && !"bt".equals(current.optString("type"))) { host.setText(current.optString("host")); port.setText(String.valueOf(current.optInt("port", 9100))); }
+        if (current != null && !"bt".equals(current.optString("type")) && !current.optBoolean("site")) { host.setText(current.optString("host")); port.setText(String.valueOf(current.optInt("port", 9100))); }
         box.addView(help);
         box.addView(host, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         box.addView(port, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -317,7 +397,7 @@ final class Printers {
                     try { pt = Integer.parseInt(port.getText().toString().trim()); } catch (Exception ignored) { }
                     try {
                         JSONObject p = new JSONObject().put("type", "net").put("host", h).put("port", pt);
-                        setPrinter(k, p);
+                        addPrinter(k, p);
                         test(label, p);
                     } catch (Exception ignored) { }
                     open();
@@ -368,7 +448,7 @@ final class Printers {
                     BluetoothDevice dev = devs.get(w);
                     try {
                         JSONObject p = new JSONObject().put("type", "bt").put("addr", dev.getAddress()).put("label", dev.getName() == null ? dev.getAddress() : dev.getName());
-                        setPrinter(k, p);
+                        addPrinter(k, p);
                         test(label, p);
                     } catch (Exception ignored) { }
                     open();

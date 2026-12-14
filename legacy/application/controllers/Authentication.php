@@ -1142,9 +1142,14 @@ class Authentication extends Cl_Controller {
         $cid = (int) $this->session->userdata('company_id');
         $oid = (int) $this->session->userdata('outlet_id');
         if (!$cid) { echo json_encode(array('ok' => false, 'kitchens' => array())); return; }
-        $this->db->select('id, name')->where('company_id', $cid)->where('del_status', 'Live');
-        if ($oid) $this->db->where('outlet_id', $oid);
-        echo json_encode(array('ok' => true, 'kitchens' => $this->db->order_by('name')->get('tbl_kitchens')->result()));
+        // Each kitchen with the printer set for it in the back office (Settings > Kitchens), so the apps can
+        // print its tickets there by themselves: a network printer by address, or a computer printer by name.
+        $this->db->select('k.id, k.name, p.title AS printer_name, p.type AS printer_type, p.printer_ip_address AS printer_ip, p.printer_port, p.characters_per_line AS printer_cols')
+            ->from('tbl_kitchens k')
+            ->join('tbl_printers p', "p.id = k.printer_id AND p.company_id = k.company_id AND p.del_status = 'Live'", 'left')
+            ->where('k.company_id', $cid)->where('k.del_status', 'Live');
+        if ($oid) $this->db->where('k.outlet_id', $oid);
+        echo json_encode(array('ok' => true, 'kitchens' => $this->db->order_by('k.name')->get()->result()));
     }
 
     public function app_login($token = '') {

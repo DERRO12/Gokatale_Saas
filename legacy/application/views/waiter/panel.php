@@ -55,6 +55,7 @@ $mode = APPLICATION_lcl;
 <html>
 
 <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?php echo escape_output($site_name); ?></title>
     <link rel="stylesheet" type="text/css" href="<?php echo base_url(); ?>frequent_changing/waiter_panel/css/style.css">
     <link href="<?php echo base_url(); ?>frequent_changing/waiter_panel/css/yantramanav.css" rel="stylesheet">
@@ -91,6 +92,8 @@ $mode = APPLICATION_lcl;
     <link rel="stylesheet" href="<?php echo base_url(); ?>assets/css-framework/bootstrap-new/bootstrap.min.css">
     <link rel="stylesheet" href="<?php echo base_url(); ?>frequent_changing/newDesign/style.css">
     <link rel="stylesheet" href="<?php echo base_url(); ?>frequent_changing/waiter_panel/css/inline_custom.css">
+
+    <link rel="stylesheet" href="<?php echo base_url('assets/gokatale/gk-panels.css'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-panels.css'); ?>">
 </head>
 
 <body>
