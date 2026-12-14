@@ -39,4 +39,8 @@ return [
         ],
     ],
 
+
+    // Gokatale AI. The key is normally saved by the super admin in Settings; this is only a fallback.
+    'anthropic' => ['key' => env('ANTHROPIC_API_KEY'), 'base_url' => env('GK_AI_BASE_URL')],
+
 ];

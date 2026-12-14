@@ -145,3 +145,9 @@ Route::middleware('restaurant')->prefix('documents')->name('docs.')->controller(
     Route::post('{id}/payment/{payment}/delete', 'unpay')->whereNumber('id')->whereNumber('payment')->name('unpay');
     Route::post('{id}/delete', 'destroy')->whereNumber('id')->name('destroy');
 });
+
+// Gokatale AI (button on every back-office page)
+Route::middleware('restaurant')->prefix('assistant')->name('assistant.')->controller(\App\Http\Controllers\Restaurant\AssistantController::class)->group(function () {
+    Route::post('chat', 'chat')->middleware('throttle:15,1')->name('chat');
+    Route::get('status', 'status')->name('status');
+});

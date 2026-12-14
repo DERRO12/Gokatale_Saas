@@ -24,6 +24,7 @@ $gk_v = function ($f) { return @filemtime(FCPATH . '../public/assets/gokatale/' 
     'no_apps' => $gk_no_apps,
     'retail' => gk_is_retail(),
     'support_new' => (int) $this->db->where('company_id', (int) $this->session->userdata('company_id'))->where('status', 'answered')->count_all_results('gk_support_tickets'),
+    'assistant' => (gk_setting('ai_assistant', '1') === '1' && (gk_setting('anthropic_api_key') !== '' || getenv('ANTHROPIC_API_KEY'))) ? base_url('assistant') : '',
     'welcome_video' => gk_setting('howto_video') ? base_url('storage/' . gk_setting('howto_video')) : '',
     'welcome' => !(int) $this->db->select('gk_welcome_seen')->where('id', (int) $this->session->userdata('user_id'))->get('tbl_users')->row('gk_welcome_seen'),
 )); ?>
@@ -44,6 +45,7 @@ $GLOBALS['gk_topbar_html'] = gk_topbar_render(array(
 )); ?>
 <script src="<?php echo base_url('assets/gokatale/gk-sidenav.js'); ?>?v=<?php echo $gk_v('gk-sidenav.js'); ?>"></script>
 <script src="<?php echo base_url('assets/gokatale/gk-welcome.js'); ?>?v=<?php echo $gk_v('gk-welcome.js'); ?>" defer></script>
+<script src="<?php echo base_url('assets/gokatale/gk-assistant.js'); ?>?v=<?php echo $gk_v('gk-assistant.js'); ?>" defer></script>
 <script>
 (function () {
   var b = document.body, s = document.getElementById('gk-sidenav');

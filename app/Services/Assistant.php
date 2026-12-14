@@ -1,0 +1,337 @@
+<?php
+
+namespace App\Services;
+
+use Anthropic\Client;
+use App\Models\PlatformSetting;
+use App\Support\Tenant;
+use Carbon\Carbon;
+use GuzzleHttp\Client as GuzzleClient;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Gokatale AI: a chat helper in the back office. It explains how to do things in Gokatale (with links to
+ * the right page) and, for users who may see reports, reads the business's own figures through
+ * read-only tools that are always limited to the user's company and outlets. It never changes data.
+ */
+class Assistant
+{
+    public const MODEL = 'claude-opus-5-5';
+
+    public function __construct(private Tenant $t) {}
+
+    public static function apiKey(): string
+    {
+        return PlatformSetting::readSecret('anthropic_api_key') ?: (string) config('services.anthropic.key', '');
+    }
+
+    public static function enabled(): bool
+    {
+        return PlatformSetting::read('ai_assistant', '1') === '1' && self::apiKey() !== '';
+    }
+
+    public static function dailyLimit(): int
+    {
+        return max(0, (int) PlatformSetting::read('ai_daily_limit', '40'));
+    }
+
+    /** Questions this business has left today (all its users together). */
+    public function left(): int
+    {
+        return max(0, self::dailyLimit() - (int) Cache::get($this->usageKey(), 0));
+    }
+
+    private function usageKey(): string
+    {
+        return 'gk.ai.'.$this->t->company->id.'.'.today()->toDateString();
+    }
+
+    private function seesFigures(): bool
+    {
+        return $this->t->can('view', 161);   // the same right as the daily summary report
+    }
+
+    /**
+     * @param  list<array{role:string,content:string}>  $history  earlier turns as plain text, newest last
+     * @return array{ok:bool, reply?:string, error?:string, left:int}
+     */
+    public function ask(array $history, string $question): array
+    {
+        if ($this->left() <= 0) {
+            return ['ok' => false, 'error' => 'Your business has used today\'s '.self::dailyLimit().' questions. The assistant is back tomorrow.', 'left' => 0];
+        }
+        Cache::add($this->usageKey(), 0, now()->endOfDay());
+        Cache::increment($this->usageKey());
+
+        $messages = [];
+        foreach (array_slice($history, -16) as $m) {
+            $messages[] = ['role' => $m['role'], 'content' => $m['content']];
+        }
+        $messages[] = ['role' => 'user', 'content' => $question];
+
+        $client = new Client(apiKey: self::apiKey(), baseUrl: config('services.anthropic.base_url') ?: null, requestOptions: ['transporter' => new GuzzleClient(['timeout' => 90.0]), 'maxRetries' => 1]);
+        $tools = $this->seesFigures() ? $this->tools() : [];
+        try {
+            for ($round = 0; $round < 6; $round++) {
+                $r = $client->beta->messages->create(
+                    model: self::MODEL,
+                    maxTokens: 16000,
+                    system: [['type' => 'text', 'text' => $this->system(), 'cacheControl' => ['type' => 'ephemeral']]],
+                    messages: $messages,
+                    tools: $tools ?: null,
+                    outputConfig: ['effort' => 'low'],
+                    fallbacks: 'default',
+                    betas: ['server-side-fallback-2026-07-01'],
+                );
+                if ($r->stopReason === 'refusal') {
+                    return ['ok' => true, 'reply' => 'Sorry, I can\'t help with that one. I can help with using Gokatale and with your business figures.', 'left' => $this->left()];
+                }
+                if ($r->stopReason !== 'tool_use') {
+                    $text = '';
+                    foreach ($r->content as $b) {
+                        if ($b->type === 'text') $text .= $b->text;
+                    }
+
+                    return ['ok' => true, 'reply' => trim($text) ?: 'Sorry, I have no answer for that. Try asking in another way.', 'left' => $this->left()];
+                }
+                $results = [];
+                foreach ($r->content as $b) {
+                    if ($b->type !== 'tool_use') continue;
+                    try {
+                        $out = json_encode($this->run($b->name, (array) $b->input), JSON_UNESCAPED_UNICODE);
+                        $results[] = ['type' => 'tool_result', 'toolUseID' => $b->id, 'content' => $out];
+                    } catch (\Throwable $e) {
+                        $results[] = ['type' => 'tool_result', 'toolUseID' => $b->id, 'content' => 'Error: '.$e->getMessage(), 'isError' => true];
+                    }
+                }
+                $messages[] = ['role' => 'assistant', 'content' => $r->content];
+                $messages[] = ['role' => 'user', 'content' => $results];
+            }
+
+            return ['ok' => true, 'reply' => 'That needed too many steps. Please ask a smaller question, for example one date range at a time.', 'left' => $this->left()];
+        } catch (\Anthropic\Core\Exceptions\RateLimitException|\Anthropic\Core\Exceptions\OverloadedException) {
+            Cache::decrement($this->usageKey());
+
+            return ['ok' => false, 'error' => 'The assistant is busy right now. Please try again in a minute.', 'left' => $this->left()];
+        } catch (\Anthropic\Core\Exceptions\AuthenticationException|\Anthropic\Core\Exceptions\PermissionDeniedException) {
+            Cache::decrement($this->usageKey());
+            report(new \RuntimeException('Gokatale AI: the Anthropic API key was refused'));
+
+            return ['ok' => false, 'error' => 'The assistant is not set up correctly. Please tell Gokatale support.', 'left' => $this->left()];
+        } catch (\Throwable $e) {
+            Cache::decrement($this->usageKey());
+            report($e);
+
+            return ['ok' => false, 'error' => 'The assistant could not answer just now. Please try again.', 'left' => $this->left()];
+        }
+    }
+
+    /* ------------------------------------------------------------------ prompt */
+
+    private function system(): string
+    {
+        $c = $this->t->company;
+        $u = $this->t->user;
+        $retail = $this->t->isRetail();
+        $type = $retail ? 'shop or supermarket' : str_replace('_', ' ', (string) ($c->gk_business_type ?: 'restaurant'));
+        $figures = $this->seesFigures()
+            ? 'You can read this business\'s own figures with your tools (sales, best sellers, expenses, staff sales, menu prices). Use them whenever a question needs numbers, and never guess a figure. Say which dates the numbers cover.'
+            : 'This user is not allowed to see sales figures or reports. If they ask for them, say kindly that the owner can give them that right under Settings > Roles.';
+
+        return <<<TXT
+You are Gokatale AI, the helper inside Gokatale POS, a point of sale and back office system for restaurants, bars, cafes, hotels and shops in Uganda and East Africa.
+
+You are talking to {$u->full_name} ({$this->role()}) of "{$c->business_name}", a {$type}. Money is in {$c->currency}.
+
+What you do:
+- Explain how to do things in Gokatale step by step, and link to the page: write links as markdown with the path from the list below, for example [Add expense](/Expense/addEditExpense).
+- Answer questions about the business. {$figures}
+- Give practical advice for running the business (pricing, cutting waste, slow days, staff), based on their figures when you have them.
+
+How you write:
+- Short, friendly and simple. Most users read on a phone. Use short lists for steps. No tables unless asked.
+- Reply in the language the user writes in (English, Luganda, Swahili, or another).
+- Write money like {$c->currency} 25,000.
+- You cannot change anything in the system yourself. Tell the user where to do it.
+- If you are not sure how something works in Gokatale, say so and point to Help & support (/support) instead of guessing.
+- Only talk about this business and Gokatale. You never see other businesses' data.
+
+Useful to know:
+- Selling happens on the POS screen (/POSChecker/posAndWaiterMiddleman). Orders sent to the kitchen print a KOT (kitchen ticket) on the kitchen's printer and show on the kitchen screen.
+- Menu items are added under Menu > Items and prices; each item's category decides which kitchen gets it (set kitchens under Settings > Kitchens).
+- Printers are set per kitchen; the Windows and Android apps can also print each kitchen's tickets on that kitchen's own printers (Printers and settings in the app).
+- The Windows app keeps selling without internet and sends sales when it is back online.
+- Books (accounts), quotations and invoices are under Accounts and Sales.
+
+Pages this user can open:
+{$this->pages()}
+
+Today is {$this->today()}.
+TXT;
+    }
+
+    private function role(): string
+    {
+        $u = $this->t->user;
+        if ($u->isAdmin()) return 'owner';
+
+        return (string) ($u->designation ?: 'staff');
+    }
+
+    private function today(): string
+    {
+        return now()->format('l j F Y, H:i');
+    }
+
+    /** The back-office menu, as far as this user may open it. */
+    private function pages(): string
+    {
+        require_once resource_path('gk/sidenav.php');
+        $groups = gk_sidenav_items();
+        if ($this->t->isRetail() && function_exists('gk_sidenav_retail')) $groups = gk_sidenav_retail($groups);
+        $can = function (string $k): bool {
+            if ($k === '') return true;
+            [$f, $m] = array_pad(explode('-', $k, 2), 2, '');
+
+            return $m === '' || $this->t->can($f, $m);
+        };
+        $out = [];
+        foreach ($groups as $group => $items) {
+            $lines = [];
+            foreach ($items as $it) {
+                $subs = array_filter($it[5] ?? [], fn ($s) => $can((string) ($s[2] ?? '')));
+                if (! $subs && ! $can((string) ($it[2] ?? ''))) continue;
+                $lines[] = '- '.$it[0].($subs ? ': '.implode('; ', array_map(fn ($s) => $s[0].' /'.$s[1], $subs)) : ' /'.$it[1]);
+            }
+            if ($lines) $out[] = (is_string($group) ? $group : 'Main').":\n".implode("\n", $lines);
+        }
+
+        return implode("\n", $out)."\n- Help & support /support";
+    }
+
+    /* ------------------------------------------------------------------ tools (read only) */
+
+    private function tools(): array
+    {
+        $range = [
+            'from' => ['type' => 'string', 'description' => 'First day, YYYY-MM-DD'],
+            'to' => ['type' => 'string', 'description' => 'Last day, YYYY-MM-DD (same as from for one day)'],
+        ];
+
+        return [
+            ['name' => 'sales_summary', 'description' => 'Completed sales between two dates: number of sales, total, amount paid and still owed, discounts, tax, takings by payment method, and the total for each day when the range is 62 days or less.',
+                'inputSchema' => ['type' => 'object', 'properties' => $range, 'required' => ['from', 'to']]],
+            ['name' => 'best_sellers', 'description' => 'Items sold between two dates with quantity and amount, best first. Use order "least" to find slow sellers.',
+                'inputSchema' => ['type' => 'object', 'properties' => $range + [
+                    'limit' => ['type' => 'integer', 'description' => 'How many items, 1 to 30 (default 10)'],
+                    'order' => ['type' => 'string', 'enum' => ['most', 'least'], 'description' => 'most (default) or least sold'],
+                ], 'required' => ['from', 'to']]],
+            ['name' => 'expenses', 'description' => 'Expenses between two dates: total and per expense type, with the largest ones.',
+                'inputSchema' => ['type' => 'object', 'properties' => $range, 'required' => ['from', 'to']]],
+            ['name' => 'staff_sales', 'description' => 'Completed sales between two dates per staff member (the user who made the sale and the waiter).',
+                'inputSchema' => ['type' => 'object', 'properties' => $range, 'required' => ['from', 'to']]],
+            ['name' => 'menu_items', 'description' => 'Find menu items or products by name and show their price and category. Leave search empty to list the first 40 items.',
+                'inputSchema' => ['type' => 'object', 'properties' => ['search' => ['type' => 'string', 'description' => 'Part of the item name']]]],
+        ];
+    }
+
+    private function run(string $name, array $in): array
+    {
+        return match ($name) {
+            'sales_summary' => $this->salesSummary(...$this->range($in)),
+            'best_sellers' => $this->bestSellers(...[...$this->range($in), max(1, min(30, (int) ($in['limit'] ?? 10))), ($in['order'] ?? 'most') === 'least']),
+            'expenses' => $this->expenseFigures(...$this->range($in)),
+            'staff_sales' => $this->staffSales(...$this->range($in)),
+            'menu_items' => $this->menuItems(trim((string) ($in['search'] ?? ''))),
+            default => throw new \InvalidArgumentException('Unknown tool'),
+        };
+    }
+
+    /** @return array{0:string,1:string} */
+    private function range(array $in): array
+    {
+        $from = Carbon::parse((string) ($in['from'] ?? 'today'))->toDateString();
+        $to = Carbon::parse((string) ($in['to'] ?? $from))->toDateString();
+        if ($to < $from) [$from, $to] = [$to, $from];
+        if (Carbon::parse($from)->diffInDays(Carbon::parse($to)) > 400) throw new \InvalidArgumentException('Ask for at most about one year at a time.');
+
+        return [$from, $to];
+    }
+
+    private function outlets(): array
+    {
+        $ids = DB::table('tbl_outlets')->where('company_id', $this->t->company->id)->where('del_status', 'Live')->pluck('id')->map(fn ($i) => (int) $i)->all();
+        if (! $this->t->user->isAdmin()) $ids = array_values(array_intersect($ids, array_map('intval', $this->t->outletIds())));
+
+        return $ids ?: [0];
+    }
+
+    private function sales(string $from, string $to)
+    {
+        return DB::table('tbl_sales')->where('company_id', $this->t->company->id)->whereIn('outlet_id', $this->outlets())
+            ->where('del_status', 'Live')->where('order_status', 3)->whereBetween('sale_date', [$from, $to]);
+    }
+
+    private function salesSummary(string $from, string $to): array
+    {
+        $s = $this->sales($from, $to);
+        $row = (clone $s)->selectRaw('COUNT(*) n, SUM(total_payable) total, SUM(paid_amount) paid, SUM(due_amount) due, SUM(total_discount_amount) disc, SUM(vat) tax')->first();
+        $ids = (clone $s)->pluck('id');
+        $byMethod = $ids->isEmpty() ? [] : DB::table('tbl_sale_payments as p')->leftJoin('tbl_payment_methods as m', 'm.id', '=', 'p.payment_id')
+            ->whereIn('p.sale_id', $ids)->where(fn ($q) => $q->where('p.del_status', 'Live')->orWhereNull('p.del_status'))
+            ->selectRaw('COALESCE(m.name, p.payment_name, "Other") method, SUM(p.amount) amount')->groupBy('method')->orderByDesc('amount')
+            ->get()->map(fn ($r) => ['method' => $r->method, 'amount' => round((float) $r->amount)])->all();
+        $out = ['from' => $from, 'to' => $to, 'currency' => $this->t->company->currency, 'sales' => (int) $row->n, 'total' => round((float) $row->total),
+            'paid' => round((float) $row->paid), 'still_owed' => round((float) $row->due), 'discounts' => round((float) $row->disc), 'tax' => round((float) $row->tax), 'by_payment_method' => $byMethod];
+        if (Carbon::parse($from)->diffInDays(Carbon::parse($to)) <= 62) {
+            $out['by_day'] = (clone $s)->selectRaw('sale_date d, COUNT(*) n, SUM(total_payable) t')->groupBy('sale_date')->orderBy('sale_date')->get()
+                ->map(fn ($r) => ['date' => $r->d, 'sales' => (int) $r->n, 'total' => round((float) $r->t)])->all();
+        }
+
+        return $out;
+    }
+
+    private function bestSellers(string $from, string $to, int $limit, bool $least): array
+    {
+        $ids = $this->sales($from, $to)->pluck('id');
+        $rows = $ids->isEmpty() ? collect() : DB::table('tbl_sales_details')->whereIn('sales_id', $ids)->where('del_status', 'Live')
+            ->selectRaw('TRIM(menu_name) item, SUM(qty) qty, SUM(menu_price_with_discount) amount')->groupBy('item')
+            ->orderBy('qty', $least ? 'asc' : 'desc')->limit($limit)->get();
+
+        return ['from' => $from, 'to' => $to, 'currency' => $this->t->company->currency,
+            'items' => $rows->map(fn ($r) => ['item' => $r->item, 'qty' => 0 + $r->qty, 'amount' => round((float) $r->amount)])->all()];
+    }
+
+    private function expenseFigures(string $from, string $to): array
+    {
+        $q = DB::table('tbl_expenses as e')->leftJoin('tbl_expense_items as i', 'i.id', '=', 'e.category_id')
+            ->whereIn('e.outlet_id', $this->outlets())->where('e.del_status', 'Live')->whereBetween('e.date', [$from, $to]);
+
+        return ['from' => $from, 'to' => $to, 'currency' => $this->t->company->currency, 'total' => round((float) (clone $q)->sum('e.amount')),
+            'by_type' => (clone $q)->selectRaw('COALESCE(i.name, "Other") type, SUM(e.amount) amount, COUNT(*) n')->groupBy('type')->orderByDesc('amount')->get()
+                ->map(fn ($r) => ['type' => $r->type, 'amount' => round((float) $r->amount), 'count' => (int) $r->n])->all(),
+            'largest' => (clone $q)->orderByDesc('e.amount')->limit(5)->get(['e.date', 'e.amount', 'e.note', 'i.name'])
+                ->map(fn ($r) => ['date' => $r->date, 'amount' => round((float) $r->amount), 'type' => $r->name, 'note' => mb_substr((string) $r->note, 0, 80)])->all()];
+    }
+
+    private function staffSales(string $from, string $to): array
+    {
+        $names = DB::table('tbl_users')->where('company_id', $this->t->company->id)->pluck('full_name', 'id');
+        $by = fn (string $col) => $this->sales($from, $to)->selectRaw("$col uid, COUNT(*) n, SUM(total_payable) t")->groupBy($col)->orderByDesc('t')->get()
+            ->filter(fn ($r) => (int) $r->uid > 0)->map(fn ($r) => ['name' => $names[$r->uid] ?? 'User '.$r->uid, 'sales' => (int) $r->n, 'total' => round((float) $r->t)])->values()->all();
+
+        return ['from' => $from, 'to' => $to, 'currency' => $this->t->company->currency, 'by_cashier' => $by('user_id'), 'by_waiter' => $by('waiter_id')];
+    }
+
+    private function menuItems(string $search): array
+    {
+        $q = DB::table('tbl_food_menus as f')->leftJoin('tbl_food_menu_categories as c', 'c.id', '=', 'f.category_id')
+            ->where('f.company_id', $this->t->company->id)->where('f.del_status', 'Live');
+        if ($search !== '') $q->where('f.name', 'like', '%'.addcslashes($search, '%_\\').'%');
+
+        return ['currency' => $this->t->company->currency, 'count' => (clone $q)->count(),
+            'items' => $q->orderBy('f.name')->limit(40)->get(['f.name', 'f.sale_price', 'c.category_name'])
+                ->map(fn ($r) => ['name' => $r->name, 'price' => round((float) $r->sale_price), 'category' => $r->category_name])->all()];
+    }
+}

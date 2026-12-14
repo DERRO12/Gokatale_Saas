@@ -30,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Behind Cloudflare Tunnel / a reverse proxy: trust its X-Forwarded-* so URLs are https.
         $middleware->trustProxies(at: '*');
         $middleware->encryptCookies(except: ['sess']);
+        $middleware->validateCsrfTokens(except: ['assistant/chat']);   // checked in AssistantController instead
         $middleware->redirectGuestsTo(fn () => route('admin.login'));
     })
     ->withExceptions(function (Exceptions $exceptions) {

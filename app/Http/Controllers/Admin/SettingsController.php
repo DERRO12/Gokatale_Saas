@@ -55,6 +55,11 @@ class SettingsController extends Controller
             'twilio_token' => ['Twilio Auth Token. Leave empty to keep the saved one', ['nullable', 'string', 'max:100'], 'secret'],
             'twilio_whatsapp_from' => ['WhatsApp sender number in Twilio, with country code (Sandbox: +14155238886)', ['nullable', 'string', 'max:20', 'regex:/^\+?[\d\s]{8,18}$/'], 'text'],
         ],
+        'AI assistant (Claude)' => [
+            'ai_assistant' => ['Gokatale AI chat button in every back office (1 = on, 0 = off)', ['required', 'in:0,1'], 'text'],
+            'anthropic_api_key' => ['Anthropic API key (from platform.claude.com, starts with sk-ant-). Leave empty to keep the saved one', ['nullable', 'string', 'max:300', 'regex:/^sk-ant-[A-Za-z0-9_\-]+$/'], 'secret'],
+            'ai_daily_limit' => ['Questions each business can ask per day (all its users together). Each question costs about UGX 50-300 in Claude fees', ['required', 'integer', 'min:0', 'max:1000'], 'number'],
+        ],
         'Automatic messages' => [
             'auto_welcome' => ['Welcome email and SMS when a restaurant signs up (1 = on, 0 = off)', ['required', 'in:0,1'], 'text'],
             'reminder_days' => ['Renewal reminders, days before the end (for example 7,3,1; empty = off)', ['nullable', 'regex:/^\s*\d{1,2}(\s*,\s*\d{1,2})*\s*$/'], 'text'],
@@ -63,7 +68,7 @@ class SettingsController extends Controller
         ],
     ];
 
-    public const DEFAULTS = ['smtp_host' => 'smtp.gmail.com', 'smtp_port' => '587', 'auto_welcome' => '1', 'reminder_days' => '7,3,1', 'reminder_channels' => 'email,sms', 'daily_summary_channels' => 'email'];
+    public const DEFAULTS = ['smtp_host' => 'smtp.gmail.com', 'smtp_port' => '587', 'auto_welcome' => '1', 'reminder_days' => '7,3,1', 'reminder_channels' => 'email,sms', 'daily_summary_channels' => 'email', 'ai_assistant' => '1', 'ai_daily_limit' => '40'];
 
     public function edit(PlatformMailer $mailer, EgoSms $sms): View
     {
@@ -77,7 +82,7 @@ class SettingsController extends Controller
         return view('admin.settings', [
             'sections' => self::SECTIONS,
             'values' => $values,
-            'saved' => ['smtp_password' => PlatformSetting::read('smtp_password', '') !== '', 'egosms_password' => PlatformSetting::read('egosms_password', '') !== '', 'twilio_token' => PlatformSetting::read('twilio_token', '') !== ''],
+            'saved' => ['smtp_password' => PlatformSetting::read('smtp_password', '') !== '', 'egosms_password' => PlatformSetting::read('egosms_password', '') !== '', 'twilio_token' => PlatformSetting::read('twilio_token', '') !== '', 'anthropic_api_key' => PlatformSetting::read('anthropic_api_key', '') !== ''],
             'waReady' => app(\App\Services\Messaging\TwilioWhatsApp::class)->configured(),
             'emailReady' => $mailer->configured(),
             'smsReady' => $sms->configured(),
@@ -92,7 +97,7 @@ class SettingsController extends Controller
                 $rules[$k] = $f[1];
             }
         }
-        $d = $request->validate($rules, ['reminder_days.regex' => 'Write reminder days like 7,3,1.', 'reminder_channels.regex' => 'Write email, sms or whatsapp, separated by commas.', 'daily_summary_channels.regex' => 'Write email, sms or whatsapp separated by commas, or off.', 'twilio_sid.regex' => 'The Account SID starts with AC and has 34 characters.']);
+        $d = $request->validate($rules, ['reminder_days.regex' => 'Write reminder days like 7,3,1.', 'reminder_channels.regex' => 'Write email, sms or whatsapp, separated by commas.', 'daily_summary_channels.regex' => 'Write email, sms or whatsapp separated by commas, or off.', 'twilio_sid.regex' => 'The Account SID starts with AC and has 34 characters.', 'anthropic_api_key.regex' => 'The Anthropic API key starts with sk-ant-.']);
         foreach (self::SECTIONS as $fields) {
             foreach ($fields as $k => $f) {
                 $v = trim((string) ($d[$k] ?? ''));

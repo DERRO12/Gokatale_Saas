@@ -34,6 +34,7 @@ return new class
         'manage',
         'welcome',
         'download',
+        'assistant',
         'sitemap.xml',
         'robots.txt',
         'site.webmanifest',

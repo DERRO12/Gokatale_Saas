@@ -36,6 +36,7 @@
       'path' => request()->path(),
       'retail' => $tenant->isRetail(),
       'support_new' => \App\Models\SupportTicket::where('company_id', $tenant->company->id)->where('status', 'answered')->count(),
+      'assistant' => \App\Services\Assistant::enabled() ? url('assistant') : '',
       'welcome_video' => \App\Models\PlatformSetting::read('howto_video') ? asset('storage/'.\App\Models\PlatformSetting::read('howto_video')) : '',
       'welcome' => ! (int) ($tenant->user->gk_welcome_seen ?? 1),
   ]) !!}
@@ -63,6 +64,7 @@
 </div>
 <script src="{{ asset('assets/gokatale/gk-sidenav.js') }}?v={{ @filemtime(public_path('assets/gokatale/gk-sidenav.js')) }}"></script>
 <script src="{{ asset('assets/gokatale/gk-welcome.js') }}?v={{ @filemtime(public_path('assets/gokatale/gk-welcome.js')) }}" defer></script>
+<script src="{{ asset('assets/gokatale/gk-assistant.js') }}?v={{ @filemtime(public_path('assets/gokatale/gk-assistant.js')) }}" defer></script>
 @stack('scripts')
 @if ($tenant->isRetail())<script src="{{ asset('assets/gokatale/gk-retail.js') }}?v={{ @filemtime(public_path('assets/gokatale/gk-retail.js')) }}"></script>@endif
 </body>
