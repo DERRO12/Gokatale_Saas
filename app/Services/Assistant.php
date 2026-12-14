@@ -27,6 +27,17 @@ class Assistant
         return PlatformSetting::readSecret('anthropic_api_key') ?: (string) config('services.anthropic.key', '');
     }
 
+    /** The button shows when the super admin has switched it on; answers need the API key too. */
+    public static function visible(): bool
+    {
+        return PlatformSetting::read('ai_assistant', '1') === '1';
+    }
+
+    public static function siteVisible(): bool
+    {
+        return self::visible() && PlatformSetting::read('ai_site', '1') === '1' && self::siteLimits()[0] > 0;
+    }
+
     public static function enabled(): bool
     {
         return PlatformSetting::read('ai_assistant', '1') === '1' && self::apiKey() !== '';

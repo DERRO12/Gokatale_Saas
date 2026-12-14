@@ -36,7 +36,7 @@
       'path' => request()->path(),
       'retail' => $tenant->isRetail(),
       'support_new' => \App\Models\SupportTicket::where('company_id', $tenant->company->id)->where('status', 'answered')->count(),
-      'assistant' => \App\Services\Assistant::enabled() ? url('assistant') : '',
+      'assistant' => \App\Services\Assistant::visible() ? url('assistant') : '',
       'welcome_video' => \App\Models\PlatformSetting::read('howto_video') ? asset('storage/'.\App\Models\PlatformSetting::read('howto_video')) : '',
       'welcome' => ! (int) ($tenant->user->gk_welcome_seen ?? 1),
   ]) !!}

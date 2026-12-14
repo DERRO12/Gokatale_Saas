@@ -216,7 +216,7 @@ class Api_v1 extends Cl_Controller {
         $available = version_compare($pick->version, $current, '>');
         $forced = $available && ($pick->is_mandatory || ($min && version_compare($current, $min, '<')));
         $this->json(array('ok' => true, 'update_available' => $available, 'mandatory' => (bool) $forced, 'current' => $current,
-            'latest' => array('version' => $pick->version, 'channel' => $pick->channel, 'download_url' => $pick->download_url,
+            'latest' => array('version' => $pick->version, 'channel' => $pick->channel, 'download_url' => (strpos($pick->download_url, '/') === 0 ? rtrim(base_url(), '/') . $pick->download_url : $pick->download_url),
                 'sha256' => $pick->sha256, 'size' => $pick->file_size ? (int) $pick->file_size : null,
                 'notes' => $pick->notes, 'published_at' => $pick->created_at)));
     }

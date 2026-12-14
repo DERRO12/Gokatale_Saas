@@ -14,7 +14,7 @@ return [
         ['Do I need special hardware?', 'No. Gokatale runs on any Windows PC, laptop, tablet or phone with a browser. It works with standard 58mm and 80mm thermal receipt printers and cash drawers.'],
         ['What happens when the internet goes off?', 'The Windows till app keeps taking orders and printing receipts offline. It sends the sales to the cloud as soon as you are back online.'],
         ['Is there a free plan?', 'Yes. Restaurants, cafés, bars and shops can use Gokatale free with no end date: the till, kitchen tickets, tables, menu and daily reports for one outlet. Upgrade when you need stock, purchases, profit reports or more outlets.'],
-        ['How do I pay for my subscription?', 'By mobile money or card, monthly or yearly. You get a reminder before your plan renews, and a few days of grace if a payment is late.'],
+        ['How do I pay for my subscription?', 'Open My plan in your back office and choose a plan. We send you the mobile money or bank details, and your plan is extended as soon as the payment arrives. You get a reminder before your plan ends, and a few days of grace if a payment is late.'],
         ['Does it do accounting?', 'Yes. Gokatale keeps your books as you sell: cash book, profit and loss, balance sheet, cash flow and trial balance, with quotations, invoices and Excel downloads for your accountant.'],
         ['Can I move my menu from another system?', 'Yes. Import your menu items and ingredients from Excel, or send them to us and our team will help you set up.'],
         ['Does it work for bars, cafés, hotels and fast food too?', 'Yes. When you sign up you choose your kind of business, and Gokatale sets up a starter menu, tables and settings that fit it.'],

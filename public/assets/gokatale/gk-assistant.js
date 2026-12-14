@@ -108,7 +108,7 @@
       body: JSON.stringify({ question: q, history: history }) })
       .then(function (r) {
         if (r.status === 401) return { ok: false, error: 'Please log in again.' };
-        if (r.status === 503) return { ok: false, error: 'The assistant is switched off for now.' };
+        if (r.status === 503) return r.json().catch(function () { return { ok: false, error: 'The assistant is not available right now.' }; });
         if (r.status === 429) return { ok: false, error: 'Too many questions at once. Wait a minute and try again.' };
         return r.json().catch(function () { return { ok: false, error: 'The assistant could not answer just now. Please try again.' }; });
       })

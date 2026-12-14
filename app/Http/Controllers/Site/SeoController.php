@@ -72,6 +72,10 @@ class SeoController extends Controller
         foreach (config('gokatale_seo.pages') as $slug => $page) {
             $urls[] = [url($slug), '0.9', 'monthly', $page['shots'] ?? (($page['type'] ?? null) === 'retail' ? 'retail' : 'food')];
         }
+        $urls[] = [route('blog.index'), '0.7', 'weekly', null];
+        foreach (\App\Models\BlogPost::live()->orderByDesc('published_at')->get(['slug']) as $post) {
+            $urls[] = [route('blog.show', $post->slug), '0.6', 'monthly', null];
+        }
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n";
         foreach ($urls as [$loc, $prio, $freq, $shots]) {
             $img = '';

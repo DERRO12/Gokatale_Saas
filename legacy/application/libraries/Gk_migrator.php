@@ -672,4 +672,78 @@ class Gk_migrator {
             KEY idx_doc_pay_doc (doc_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     }
+
+    /** Blog on the website: articles written in the super admin panel; starter articles come from database/blog/*.md. */
+    public function m20261214_1_blog() {
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_blog_posts (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            slug VARCHAR(160) NOT NULL,
+            title VARCHAR(190) NOT NULL,
+            excerpt VARCHAR(400) NOT NULL DEFAULT '',
+            body MEDIUMTEXT NOT NULL,
+            cover VARCHAR(255) NULL,
+            tag VARCHAR(60) NOT NULL DEFAULT '',
+            author VARCHAR(80) NOT NULL DEFAULT '',
+            is_published TINYINT(1) NOT NULL DEFAULT 1,
+            published_at DATETIME NULL,
+            views INT UNSIGNED NOT NULL DEFAULT 0,
+            created_at DATETIME NULL,
+            updated_at DATETIME NULL,
+            UNIQUE KEY uq_blog_slug (slug),
+            KEY idx_blog_pub (is_published, published_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        if ($this->db->count_all_results('gk_blog_posts') > 0) return;
+        $files = glob(FCPATH . '../database/blog/*.md') ?: array();
+        sort($files);
+        $day = 0;
+        foreach ($files as $file) {
+            $raw = file_get_contents($file);
+            if (!preg_match('/^---\s*\n(.*?)\n---\s*\n(.*)$/s', $raw, $m)) continue;
+            $meta = array();
+            foreach (explode("\n", $m[1]) as $line) {
+                if (strpos($line, ':') !== false) { list($k, $v) = explode(':', $line, 2); $meta[trim($k)] = trim($v); }
+            }
+            $when = date('Y-m-d H:i:s', strtotime('-' . (count($files) - $day++) * 3 . ' days 09:00'));
+            $this->db->insert('gk_blog_posts', array(
+                'slug' => preg_replace('/^\d+-/', '', basename($file, '.md')),
+                'title' => isset($meta['title']) ? $meta['title'] : basename($file, '.md'),
+                'excerpt' => isset($meta['excerpt']) ? $meta['excerpt'] : '',
+                'tag' => isset($meta['tag']) ? $meta['tag'] : '',
+                'author' => 'Gokatale team',
+                'body' => trim($m[2]),
+                'is_published' => 1, 'published_at' => $when, 'created_at' => $when, 'updated_at' => $when,
+            ));
+        }
+    }
+
+    /**
+     * App versions: the old RojeyPOS Windows app is not Gokatale, so its release rows are hidden. The Android app
+     * is small enough to ship with the code (public/downloads), so its latest version is published here.
+     * The Windows installer (about 90 MB) is uploaded in Super admin > App releases.
+     */
+    public function m20261214_2_app_versions() {
+        if (!$this->tableExists('gk_app_releases')) return;
+        $this->db->like('download_url', 'rojey-desktop')->update('gk_app_releases', array('is_published' => 0));
+        $this->db->like('download_url', 'RojeyPOS')->update('gk_app_releases', array('is_published' => 0));
+        $apk = FCPATH . '../public/downloads/Gokatale-POS-1.2.0.apk';
+        if (is_file($apk) && !$this->db->where('platform', 'android')->where('version', '1.2.0')->count_all_results('gk_app_releases')) {
+            $this->db->insert('gk_app_releases', array(
+                'platform' => 'android', 'channel' => 'stable', 'version' => '1.2.0', 'version_code' => 3,
+                'download_url' => '/downloads/Gokatale-POS-1.2.0.apk', 'source' => 'link',
+                'sha256' => hash_file('sha256', $apk), 'file_size' => filesize($apk),
+                'notes' => "Fits every phone and tablet size.\nSeveral printers per kitchen; each kitchen ticket prints automatically at its own kitchen.\nUses the network printer set for the kitchen on the website.\nGokatale AI help button.",
+                'is_mandatory' => 0, 'rollout_percent' => 100, 'is_published' => 1, 'created_at' => date('Y-m-d H:i:s'),
+            ));
+        }
+    }
+
+    /** Gokatale AI settings get their defaults written down, so the super admin sees them. */
+    public function m20261214_3_ai_defaults() {
+        if (!$this->tableExists('gk_platform_settings')) return;
+        foreach (array('ai_assistant' => '1', 'ai_daily_limit' => '40', 'ai_site' => '1', 'ai_site_visitor_limit' => '10', 'ai_site_daily_limit' => '300') as $k => $v) {
+            if (!$this->db->where('setting_key', $k)->count_all_results('gk_platform_settings')) {
+                $this->db->insert('gk_platform_settings', array('setting_key' => $k, 'setting_value' => $v, 'updated_at' => date('Y-m-d H:i:s')));
+            }
+        }
+    }
 }

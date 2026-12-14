@@ -35,6 +35,7 @@ return new class
         'welcome',
         'download',
         'assistant',
+        'blog',
         'sitemap.xml',
         'robots.txt',
         'site.webmanifest',

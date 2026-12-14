@@ -155,3 +155,7 @@ Route::prefix('assistant')->name('assistant.')->controller(\App\Http\Controllers
     Route::post('site', 'site')->middleware('throttle:6,1')->name('site');
     Route::get('site', 'siteStatus')->name('site.status');
 });
+
+// Blog
+Route::get('blog', [\App\Http\Controllers\Site\BlogController::class, 'index'])->name('blog.index');
+Route::get('blog/{slug}', [\App\Http\Controllers\Site\BlogController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('blog.show');

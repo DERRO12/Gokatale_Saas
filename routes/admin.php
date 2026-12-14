@@ -55,6 +55,15 @@ Route::middleware(['auth', 'super-admin'])->group(function () {
     Route::patch('releases/{release}/rollout', [ReleaseController::class, 'rollout'])->name('releases.rollout');
     Route::delete('releases/{release}', [ReleaseController::class, 'unpublish'])->name('releases.unpublish');
 
+    Route::controller(\App\Http\Controllers\Admin\BlogController::class)->prefix('blog')->name('blog.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('new', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('{post}', 'edit')->whereNumber('post')->name('edit');
+        Route::post('{post}', 'update')->whereNumber('post')->name('update');
+        Route::delete('{post}', 'destroy')->whereNumber('post')->name('destroy');
+    });
+
     Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
     Route::post('announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
     Route::delete('announcements/{announcement}', [AnnouncementController::class, 'hide'])->name('announcements.hide');
