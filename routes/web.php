@@ -100,6 +100,8 @@ Route::middleware('restaurant')->prefix('whatsapp-orders')->name('wa.')->control
     Route::post('settings', 'settings')->name('settings');
     Route::get('feed', 'feed')->name('feed');
     Route::get('poster', 'poster')->name('poster');
+    Route::get('qr', 'qr')->name('qr');
+    Route::post('page', 'page')->name('page');
     Route::post('{order}/status', 'status')->whereNumber('order')->middleware('throttle:60,1')->name('status');
 });
 

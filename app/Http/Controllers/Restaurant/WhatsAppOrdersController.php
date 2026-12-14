@@ -53,7 +53,7 @@ class WhatsAppOrdersController extends Controller
             'outlet' => $o, 'company' => $t->company, 'status' => $status, 'link' => $link,
             'orders' => $q->orderByDesc('id')->limit(100)->get(),
             'counts' => DB::table('gk_wa_orders')->where('outlet_id', $o->id)->selectRaw('status, count(*) n')->groupBy('status')->pluck('n', 'status'),
-            'qr' => WA::qrSvg($link), 'auto' => app(\App\Services\Messaging\TwilioWhatsApp::class)->configured(), 'canSetUp' => $this->canSetUp($t), 'canSell' => $this->canSell($t),
+            'qr' => WA::qrSvg($link), 'look' => WA::look(DB::table('tbl_companies')->find($t->company->id)), 'auto' => app(\App\Services\Messaging\TwilioWhatsApp::class)->configured(), 'canSetUp' => $this->canSetUp($t), 'canSell' => $this->canSell($t),
             'items' => array_sum(array_map('count', WA::catalog($t->company, $o))),
             'outlets' => DB::table('tbl_outlets')->where('company_id', $t->company->id)->where('del_status', 'Live')->whereIn('id', $t->outletIds())->get(['id', 'outlet_name']),
         ]);
@@ -111,12 +111,71 @@ class WhatsAppOrdersController extends Controller
         return response()->json(['new' => $q->count(), 'last' => (int) $q->max('id')])->header('Cache-Control', 'no-store');
     }
 
+    /** The look of the business's page: logo, cover picture, up to 6 photos, about, hours and colour. */
+    public function page(Request $request, Tenant $t): RedirectResponse
+    {
+        abort_unless($this->canSetUp($t), 403);
+        $img = ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'];
+        $d = $request->validate([
+            'about' => ['nullable', 'string', 'max:500'],
+            'hours' => ['nullable', 'string', 'max:190'],
+            'color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'logo' => array_merge(['nullable'], $img),
+            'cover' => array_merge(['nullable'], $img),
+            'photos' => ['nullable', 'array', 'max:6'],
+            'photos.*' => $img,
+            'remove' => ['nullable', 'array'],
+            'remove.*' => ['string', 'max:255'],
+        ], ['*.max' => 'Pictures must be under 4 MB.', 'photos.max' => 'You can add up to 6 photos.', 'color.regex' => 'Pick a colour.']);
+        $c = DB::table('tbl_companies')->find($t->company->id);
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        $dir = 'shop/'.$c->id;
+        $remove = $d['remove'] ?? [];
+        $set = ['gk_shop_about' => $d['about'] ?? null, 'gk_shop_hours' => $d['hours'] ?? null, 'gk_shop_color' => $d['color'] ?? null];
+        foreach (['logo', 'cover'] as $k) {
+            $old = $c->{'gk_shop_'.$k};
+            if ($request->hasFile($k) || ($old && in_array($old, $remove, true))) {
+                if ($old) $disk->delete($old);
+                $set['gk_shop_'.$k] = $request->hasFile($k) ? $request->file($k)->store($dir, 'public') : null;
+            }
+        }
+        $photos = array_values(array_filter(json_decode((string) $c->gk_shop_photos, true) ?: [], function ($p) use ($remove, $disk) {
+            if (in_array($p, $remove, true)) { $disk->delete($p); return false; }
+            return true;
+        }));
+        foreach ($request->file('photos', []) as $file) {
+            if (count($photos) >= 6) break;
+            $photos[] = $file->store($dir, 'public');
+        }
+        $set['gk_shop_photos'] = $photos ? json_encode($photos) : null;
+        DB::table('tbl_companies')->where('id', $c->id)->update($set);
+
+        return redirect()->route('wa.index', ['outlet' => $request->integer('outlet_id') ?: null])->with('ok', 'Your page is updated. Open it to see how customers see it.');
+    }
+
+    /** The QR code of the business's page, to download as a picture (PNG) or for printing (SVG). */
+    public function qr(Request $request, Tenant $t)
+    {
+        $o = $this->outlet($t, $request->integer('outlet') ?: null);
+        $link = WA::link($t->company, $o);
+        $name = \Illuminate\Support\Str::slug($t->company->business_name ?: 'my-business').'-qr';
+        if ($request->query('as') === 'svg') {
+            return response(WA::qrSvg($link, 1000), 200, ['Content-Type' => 'image/svg+xml', 'Content-Disposition' => 'attachment; filename="'.$name.'.svg"']);
+        }
+        require_once base_path('legacy/application/libraries/phpqrcode/phpqrcode.php');
+        ob_start();
+        \QRcode::png($link, false, QR_ECLEVEL_M, 24, 2);
+        $png = ob_get_clean();
+
+        return response($png, 200, ['Content-Type' => 'image/png', 'Content-Disposition' => 'attachment; filename="'.$name.'.png"']);
+    }
+
     /** A poster to print: name, QR code and the link. */
     public function poster(Request $request, Tenant $t): View
     {
         $o = $this->outlet($t, $request->integer('outlet') ?: null);
         $link = WA::link($t->company, $o);
 
-        return view('restaurant.whatsapp-poster', ['outlet' => $o, 'link' => $link, 'qr' => WA::qrSvg($link, 420)]);
+        return view('restaurant.whatsapp-poster', ['outlet' => $o, 'company' => $t->company, 'link' => $link, 'look' => WA::look(DB::table('tbl_companies')->find($t->company->id)), 'qr' => WA::qrSvg($link, 420)]);
     }
 }

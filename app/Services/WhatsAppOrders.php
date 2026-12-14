@@ -38,7 +38,28 @@ class WhatsAppOrders
     {
         $many = DB::table('tbl_outlets')->where('company_id', $company->id)->where('del_status', 'Live')->count() > 1;
 
+        if (! $many && (require base_path('bootstrap/legacy.php'))->shopPathFree((string) $company->slug)) {
+            return url($company->slug);   // short: gokatale.tech/java-corner-coffee
+        }
+
         return url('order/'.$company->slug.($many ? '/'.$outlet->id : ''));
+    }
+
+    /** The business's page (all branches), for the QR code and sharing. */
+    public static function pageLink(object $company): string
+    {
+        return (require base_path('bootstrap/legacy.php'))->shopPathFree((string) $company->slug) ? url($company->slug) : url('order/'.$company->slug);
+    }
+
+    /** Logo, cover, photos, about, hours and colour of the business's page. */
+    public static function look(object $company): array
+    {
+        $u = fn (?string $p) => $p ? asset('storage/'.$p) : null;
+        $color = preg_match('/^#[0-9a-fA-F]{6}$/', (string) ($company->gk_shop_color ?? '')) ? $company->gk_shop_color : '#0b7a4b';
+
+        return ['logo' => $u($company->gk_shop_logo ?? null), 'cover' => $u($company->gk_shop_cover ?? null),
+            'photos' => array_values(array_filter(array_map($u, json_decode((string) ($company->gk_shop_photos ?? ''), true) ?: []))),
+            'about' => (string) ($company->gk_shop_about ?? ''), 'hours' => (string) ($company->gk_shop_hours ?? ''), 'color' => $color];
     }
 
     /**

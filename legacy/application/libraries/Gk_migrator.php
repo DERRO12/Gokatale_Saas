@@ -746,4 +746,32 @@ class Gk_migrator {
             }
         }
     }
+
+    /** Each business's own order page: logo, cover picture, photos, a few words about it, opening hours and its colour. */
+    public function m20261214_4_shop_page() {
+        $this->addColumn('tbl_companies', 'gk_shop_logo', "VARCHAR(255) NULL");
+        $this->addColumn('tbl_companies', 'gk_shop_cover', "VARCHAR(255) NULL");
+        $this->addColumn('tbl_companies', 'gk_shop_photos', "TEXT NULL");
+        $this->addColumn('tbl_companies', 'gk_shop_about', "VARCHAR(500) NULL");
+        $this->addColumn('tbl_companies', 'gk_shop_hours', "VARCHAR(190) NULL");
+        $this->addColumn('tbl_companies', 'gk_shop_color', "VARCHAR(7) NULL");
+    }
+
+    /** Android 1.3.0 and Windows 1.2.0: shortcuts to online orders and the QR code. Both files ship in public/downloads. */
+    public function m20261214_5_apps_online_orders() {
+        if (!$this->tableExists('gk_app_releases')) return;
+        $apps = array(
+            array('android', '1.3.0', 4, 'Gokatale-POS-1.3.0.apk', "Long-press the app icon for Online orders, Sell and Back office.\nOnline orders page with your logo, photos and QR code."),
+            array('windows', '1.2.0', 0, 'Gokatale-POS-Setup-1.2.0.exe', "New menu item: Online orders and QR code (F4).\nOnline orders page with your logo, photos and QR code."),
+        );
+        foreach ($apps as $a) {
+            $file = FCPATH . '../public/downloads/' . $a[3];
+            if (!is_file($file) || $this->db->where('platform', $a[0])->where('version', $a[1])->count_all_results('gk_app_releases')) continue;
+            $this->db->insert('gk_app_releases', array(
+                'platform' => $a[0], 'channel' => 'stable', 'version' => $a[1], 'version_code' => $a[2],
+                'download_url' => '/downloads/' . $a[3], 'source' => 'link', 'sha256' => hash_file('sha256', $file), 'file_size' => filesize($file),
+                'notes' => $a[4], 'is_mandatory' => 0, 'rollout_percent' => 100, 'is_published' => 1, 'created_at' => date('Y-m-d H:i:s'),
+            ));
+        }
+    }
 }

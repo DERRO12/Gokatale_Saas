@@ -3,28 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Order from {{ $outlet->outlet_name ?? $company->business_name }}</title>
-<meta name="description" content="Pick what you want and send your order on WhatsApp.">
-<meta property="og:title" content="Order from {{ $outlet->outlet_name ?? $company->business_name }} on WhatsApp">
-<meta property="og:description" content="Pick your items, send the order on WhatsApp. No app needed.">
-<meta name="theme-color" content="#0b7a4b">
+@php($gkName = $outlet->outlet_name ?? $company->business_name)
+@php($gkDesc = $look['about'] ? \Illuminate\Support\Str::limit($look['about'], 150) : 'See our menu with prices and order online. Your order comes to us on WhatsApp. No app needed.')
+<title>{{ $gkName }}: menu and online orders</title>
+<meta name="description" content="{{ $gkDesc }}">
+<link rel="canonical" href="{{ $outlet && $branches->count() > 1 ? url('order/'.$company->slug.'/'.$outlet->id) : $pageLink }}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{ $pageLink }}">
+<meta property="og:title" content="{{ $gkName }}: order online">
+<meta property="og:description" content="{{ $gkDesc }}">
+@if ($look['cover'] ?: $look['logo'])<meta property="og:image" content="{{ $look['cover'] ?: $look['logo'] }}">@endif
+@if ($look['logo'])<link rel="icon" href="{{ $look['logo'] }}"><link rel="apple-touch-icon" href="{{ $look['logo'] }}">@endif
+<meta name="theme-color" content="{{ $look['color'] }}">
+<script type="application/ld+json">{!! json_encode(array_filter(['@context' => 'https://schema.org', '@type' => (($company->gk_business_type ?? '') === 'retail' ? 'Store' : 'Restaurant'), 'name' => $company->business_name, 'url' => $pageLink, 'image' => $look['cover'] ?: $look['logo'], 'logo' => $look['logo'], 'description' => $look['about'] ?: null, 'telephone' => $company->phone ?: null, 'address' => $company->address ?: null, 'openingHours' => $look['hours'] ?: null, 'hasMenu' => $pageLink]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f7f5;color:#13201a}
-.top{background:#0b7a4b;color:#fff;padding:18px 16px 14px;position:sticky;top:0;z-index:5;box-shadow:0 2px 10px rgba(0,0,0,.12)}
-.top h1{margin:0;font-size:20px}.top p{margin:4px 0 0;font-size:13px;opacity:.9}
-.search{margin-top:10px;width:100%;padding:11px 14px;border-radius:12px;border:0;font-size:15px}
+:root{--c:{{ $look['color'] }}}*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f7f5;color:#13201a}
+.hero{position:relative;background:var(--c);color:#fff;overflow:hidden}
+.hero .cv{position:absolute;inset:0;background-size:cover;background-position:center}
+.hero .cv::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.72))}
+.hero .in{position:relative;max-width:760px;margin:0 auto;padding:22px 16px 16px;display:flex;gap:14px;align-items:flex-end;min-height:120px}
+.hero.has-cv .in{min-height:210px}
+.hero .lg{width:76px;height:76px;border-radius:18px;background:#fff;flex:none;object-fit:cover;box-shadow:0 4px 14px rgba(0,0,0,.25);border:3px solid #fff}
+.hero .lgt{width:76px;height:76px;border-radius:18px;background:rgba(255,255,255,.18);flex:none;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;border:3px solid rgba(255,255,255,.5)}
+.hero h1{margin:0;font-size:24px;line-height:1.15;text-shadow:0 1px 6px rgba(0,0,0,.3)}.hero p{margin:5px 0 0;font-size:14px;opacity:.95}
+.info{max-width:760px;margin:0 auto;padding:12px 16px 2px}
+.info .ab{margin:0 0 8px;font-size:14px;color:#34443b;line-height:1.5}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips a,.chips span{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid #dfe9e3;border-radius:999px;padding:6px 11px;font-size:13px;color:#24332b;text-decoration:none}
+.gal{display:flex;gap:8px;overflow-x:auto;padding:10px 16px 4px;max-width:760px;margin:0 auto;scroll-snap-type:x mandatory}
+.gal img{height:120px;width:170px;object-fit:cover;border-radius:12px;flex:none;scroll-snap-align:start;cursor:zoom-in}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:20}.zoom.on{display:flex}.zoom img{max-width:96vw;max-height:90vh;border-radius:10px}
+.top{background:#fff;padding:10px 16px;position:sticky;top:0;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.search{display:block;max-width:728px;margin:0 auto;width:100%;padding:11px 14px;border-radius:12px;border:1px solid #d5e2da;font-size:15px;background:#f6f9f7}
 .cats{display:flex;gap:8px;overflow-x:auto;padding:10px 16px;background:#fff;border-bottom:1px solid #e3ebe6;position:sticky;top:var(--th,118px);z-index:4}
+@media(min-width:800px){.cats{justify-content:center}}
 .cats button{flex:none;border:1px solid #cfe0d6;background:#fff;border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer}
-.cats button.on{background:#0b7a4b;color:#fff;border-color:#0b7a4b}
+.cats button.on{background:var(--c);color:#fff;border-color:var(--c)}
 main{max-width:760px;margin:0 auto;padding:12px 12px 140px}
 h2{font-size:15px;margin:18px 4px 8px;color:#456}
 .item{display:flex;gap:12px;align-items:center;background:#fff;border-radius:14px;padding:10px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
-.item img,.item .ph{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:none;background:#e8f2ec;display:flex;align-items:center;justify-content:center;font-weight:800;color:#0b7a4b;font-size:22px}
+.item img,.item .ph{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:none;background:#e8f2ec;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--c);font-size:22px}
 .item .t{flex:1;min-width:0}.item b{display:block;font-size:15px}.item small{color:#678;display:block;font-size:12px;margin-top:2px}
-.item .pr{font-weight:700;color:#0b7a4b;margin-top:3px}
+.item .pr{font-weight:700;color:var(--c);margin-top:3px}
 .qty{display:flex;align-items:center;gap:6px}
-.qty button{width:34px;height:34px;border-radius:10px;border:0;background:#0b7a4b;color:#fff;font-size:20px;cursor:pointer}
-.qty button.m{background:#e3efe8;color:#0b7a4b}.qty span{min-width:20px;text-align:center;font-weight:700}
+.qty button{width:34px;height:34px;border-radius:10px;border:0;background:var(--c);color:#fff;font-size:20px;cursor:pointer}
+.qty button.m{background:#e3efe8;color:var(--c)}.qty span{min-width:20px;text-align:center;font-weight:700}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -4px 16px rgba(0,0,0,.1);padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:6}
 .bar button{width:100%;max-width:728px;display:block;margin:0 auto;padding:15px;border:0;border-radius:14px;background:#25d366;color:#fff;font-size:17px;font-weight:700;cursor:pointer}
 .bar button:disabled{background:#b9c7bf}
@@ -35,24 +57,45 @@ h2{font-size:15px;margin:18px 4px 8px;color:#456}
 .sheet label{display:block;font-size:13px;font-weight:600;margin:12px 0 5px}
 .sheet input,.sheet textarea{width:100%;padding:12px;border:1px solid #cfdcd4;border-radius:10px;font-size:16px;font-family:inherit}
 .seg{display:flex;gap:8px}.seg label{flex:1;margin:0;border:1.5px solid #cfdcd4;border-radius:10px;padding:11px;text-align:center;cursor:pointer;font-size:14px}
-.seg input{display:none}.seg label:has(input:checked){border-color:#0b7a4b;background:#e8f7ef;color:#0b5d3a}
+.seg input{display:none}.seg label:has(input:checked){border-color:var(--c);background:#e8f7ef;color:#0b5d3a}
 .sum{background:#f4f7f5;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
 .sum div{display:flex;justify-content:space-between;padding:2px 0}
 .err{color:#b42318;font-size:14px;margin-top:10px}
 .done{text-align:center;padding:40px 20px}.done .big{font-size:56px}
 .wa{display:inline-block;margin-top:14px;padding:14px 22px;border-radius:14px;background:#25d366;color:#fff;font-weight:700;text-decoration:none;font-size:16px}
 .note{background:#fff7e6;border:1px solid #fde3a7;border-radius:12px;padding:10px 12px;font-size:14px;margin:4px 4px 10px}
-.foot{text-align:center;font-size:12px;color:#89a;margin:28px 0}.foot a{color:#0b7a4b}
+.foot{text-align:center;font-size:12px;color:#89a;margin:28px 0}.foot a{color:var(--c)}
 .outlets a{display:block;background:#fff;border-radius:14px;padding:16px;margin-bottom:10px;text-decoration:none;color:inherit;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.05)}
 .outlets small{display:block;font-weight:400;color:#678;margin-top:3px}
 </style>
 </head>
 <body>
-<div class="top" id="top">
-  <h1>{{ $outlet->outlet_name ?? $company->business_name }}</h1>
-  <p>@if ($outlet) Pick what you want, then send your order on WhatsApp. @else Choose a branch to order from. @endif</p>
-  @if ($outlet && !empty($catalog))<input class="search" id="q" type="search" placeholder="Search…" autocomplete="off">@endif
+<header class="hero {{ $look['cover'] ? 'has-cv' : '' }}">
+  @if ($look['cover'])<div class="cv" style="background-image:url('{{ $look['cover'] }}')"></div>@endif
+  <div class="in">
+    @if ($look['logo'])<img class="lg" src="{{ $look['logo'] }}" alt="{{ $company->business_name }} logo">@else<div class="lgt">{{ mb_strtoupper(mb_substr($company->business_name, 0, 1)) }}</div>@endif
+    <div><h1>{{ $gkName }}</h1>
+      <p>@if (! $open) Online orders are closed right now. @elseif ($outlet) Pick what you want, then send your order on WhatsApp. @else Choose a branch to order from. @endif</p></div>
+  </div>
+</header>
+@php($gkPhone = $outlet ? ($outlet->phone ?: $company->phone) : $company->phone)
+@php($gkAddr = $outlet ? ($outlet->address ?: $company->address) : $company->address)
+@if ($look['about'] || $look['hours'] || $gkPhone || $gkAddr)
+<div class="info">
+  @if ($look['about'])<p class="ab">{{ $look['about'] }}</p>@endif
+  <div class="chips">
+    @if ($look['hours'])<span>🕒 {{ $look['hours'] }}</span>@endif
+    @if ($gkAddr)<a href="https://www.google.com/maps/search/?api=1&query={{ rawurlencode($company->business_name.' '.$gkAddr) }}" target="_blank" rel="noopener">📍 {{ \Illuminate\Support\Str::limit($gkAddr, 60) }}</a>@endif
+    @if ($gkPhone)<a href="tel:{{ preg_replace('/[^+\d]/', '', $gkPhone) }}">📞 {{ $gkPhone }}</a>@endif
+  </div>
 </div>
+@endif
+@if ($look['photos'])
+<div class="gal" id="gal">@foreach ($look['photos'] as $ph)<img src="{{ $ph }}" alt="{{ $company->business_name }}" loading="lazy">@endforeach</div>
+<div class="zoom" id="zoom"><img alt=""></div>
+<script>(function(){var g=document.getElementById('gal'),z=document.getElementById('zoom');g.onclick=function(e){if(e.target.tagName==='IMG'){z.querySelector('img').src=e.target.src;z.classList.add('on');}};z.onclick=function(){z.classList.remove('on');};})();</script>
+@endif
+@if ($outlet && !empty($catalog) && $open)<div class="top" id="top"><input class="search" id="q" type="search" placeholder="Search the menu…" autocomplete="off"></div>@endif
 
 @if (! $outlet && ! $open)
   <main><div class="done"><div class="big">🙏</div><p>Orders on WhatsApp are closed right now. Please try again later.</p></div></main>
@@ -109,7 +152,7 @@ h2{font-size:15px;margin:18px 4px 8px;color:#456}
 <script>
 (function () {
   var cur = @json($currency), fee = {{ (float) $outlet->gk_wa_delivery_fee }}, cart = {}, KEY = 'gk_wa_cart_{{ $outlet->id }}';
-  var top = document.getElementById('top'); document.documentElement.style.setProperty('--th', top.offsetHeight + 'px');
+  var top = document.getElementById('top'); if (top) document.documentElement.style.setProperty('--th', top.offsetHeight + 'px');
   var fmt = function (v) { return cur + ' ' + Math.round(v).toLocaleString('en-US'); };
   try { cart = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
   try { var me = JSON.parse(localStorage.getItem('gk_wa_me') || '{}'); ['n', 'p', 'a'].forEach(function (k) { if (me[k]) document.getElementById(k).value = me[k]; }); } catch (e) {}
@@ -153,7 +196,7 @@ h2{font-size:15px;margin:18px 4px 8px;color:#456}
     if (!body.name || body.phone.replace(/\D/g, '').length < 9) { err.textContent = 'Please type your name and phone number.'; err.hidden = false; return; }
     if (body.type === 'delivery' && !body.address.trim()) { err.textContent = 'Please type where to deliver.'; err.hidden = false; return; }
     send.disabled = true; send.textContent = 'Sending…';
-    fetch(@json(request()->url()), { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @json(csrf_token()) }, body: JSON.stringify(body) })
+    fetch(@json(route('order.store', [$company->slug, $outlet->id])), { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @json(csrf_token()) }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (j) { return [r.ok, j]; }); })
       .then(function (x) {
         if (!x[0]) { throw new Error(x[1].message || 'Could not send. Please try again.'); }

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon: jump straight to online orders, the till or the back office. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="orders" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_orders" android:shortcutLongLabel="@string/sc_orders_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="tech.gokatale.pos" android:targetClass="tech.gokatale.pos.MainActivity">
+            <extra android:name="path" android:value="whatsapp-orders" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="pos" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_pos">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="tech.gokatale.pos" android:targetClass="tech.gokatale.pos.MainActivity">
+            <extra android:name="path" android:value="POSChecker/posAndWaiterMiddleman" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="office" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_office">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="tech.gokatale.pos" android:targetClass="tech.gokatale.pos.MainActivity">
+            <extra android:name="path" android:value="overview" />
+        </intent>
+    </shortcut>
+</shortcuts>

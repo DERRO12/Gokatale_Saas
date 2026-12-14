@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sc_orders">Online orders</string>
+    <string name="sc_orders_long">Online orders and QR code</string>
+    <string name="sc_pos">Sell (POS)</string>
+    <string name="sc_office">Back office</string>
+</resources>

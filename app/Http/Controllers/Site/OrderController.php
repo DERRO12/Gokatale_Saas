@@ -24,18 +24,28 @@ class OrderController extends Controller
         return [$company, $outlets, $outlet];
     }
 
+    /** gokatale.tech/<business>: the same page as /order/<business>. */
+    public function shop(string $shop): View
+    {
+        abort_unless((require base_path('bootstrap/legacy.php'))->shopPathFree($shop), 404);
+
+        return $this->show($shop);
+    }
+
     public function show(string $slug, ?int $outlet = null): View
     {
         [$company, $outlets, $o] = $this->find($slug, $outlet);
+        $look = WA::look($company);
+        $base = ['look' => $look, 'pageLink' => WA::pageLink($company), 'branches' => DB::table('tbl_outlets')->where('company_id', $company->id)->where('del_status', 'Live')->orderBy('id')->get(['id', 'outlet_name', 'address', 'phone', 'gk_wa_number'])];
         $open = (int) $company->is_active === 1 && $company->is_block_all_user !== 'Yes';
         if (! $o) {
             abort_if($outlet !== null, 404);   // a branch that is not taking orders
             if ($outlets->isEmpty()) $open = false;
 
-            return view('site.order', ['company' => $company, 'outlets' => $outlets, 'outlet' => null, 'open' => $open]);
+            return view('site.order', $base + ['company' => $company, 'outlets' => $outlets, 'outlet' => null, 'open' => $open]);
         }
 
-        return view('site.order', [
+        return view('site.order', $base + [
             'company' => $company, 'outlets' => $outlets, 'outlet' => $o, 'open' => $open,
             'catalog' => WA::catalog($company, $o), 'currency' => WA::currency($company),
         ]);

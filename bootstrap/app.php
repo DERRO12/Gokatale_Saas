@@ -18,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function () {
             Route::middleware('web')->prefix('superadmin')->name('admin.')
                 ->group(base_path('routes/admin.php'));
+            // Each business's own page, gokatale.tech/<its-code>: registered last so every other page wins.
+            Route::middleware('web')->get('{shop}', [\App\Http\Controllers\Site\OrderController::class, 'shop'])
+                ->where('shop', '(?!(?:superadmin|up|livewire)$)[a-z0-9][a-z0-9-]*')->name('shop');
         },
     )
     ->withMiddleware(function (Middleware $middleware) {

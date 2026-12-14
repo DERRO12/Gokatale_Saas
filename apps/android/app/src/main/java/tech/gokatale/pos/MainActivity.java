@@ -59,6 +59,18 @@ public class MainActivity extends Activity {
     private String server() { return BuildConfig.SERVER; }
     private String home() { return server() + "/Authentication/index"; }
 
+    /** A page asked for by a home-screen shortcut (Online orders, Sell, Back office); null for a normal start. */
+    private String shortcut(android.content.Intent i) {
+        String p = i == null ? null : i.getStringExtra("path");
+        return p != null && p.matches("[A-Za-z0-9_/-]{1,60}") ? server() + "/" + p : null;
+    }
+
+    @Override protected void onNewIntent(android.content.Intent i) {
+        super.onNewIntent(i);
+        String u = shortcut(i);
+        if (u != null && web != null) web.loadUrl(u);
+    }
+
     private boolean sameSite(String url) {
         try { return Uri.parse(url).getHost() != null && Uri.parse(url).getHost().equalsIgnoreCase(Uri.parse(server()).getHost()); }
         catch (Exception e) { return false; }
@@ -72,7 +84,8 @@ public class MainActivity extends Activity {
         web = makeWebView();
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         setContentView(web);
-        if (state != null) web.restoreState(state); else web.loadUrl(home());
+        String start = shortcut(getIntent());
+        if (start != null) web.loadUrl(start); else if (state != null) web.restoreState(state); else web.loadUrl(home());
         ui.postDelayed(this::checkUpdate, 8000);
     }
 

@@ -157,7 +157,11 @@ class RestaurantProvisioner
     {
         $base = Str::limit(Str::slug($name) ?: 'restaurant', 40, '');
         $slug = $base;
-        for ($i = 2; Company::where('slug', $slug)->exists(); $i++) {
+        $legacy = require base_path('bootstrap/legacy.php');
+        if (! $legacy->shopPathFree($slug)) {
+            $slug = $base = Str::limit($base, 34, '').'-shop';
+        }
+        for ($i = 2; Company::where('slug', $slug)->exists() || ! $legacy->shopPathFree($slug); $i++) {
             $slug = $base.'-'.$i;
         }
 

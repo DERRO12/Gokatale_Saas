@@ -494,6 +494,7 @@ function buildMenu() {
   const t = [
     { label: 'Gokatale POS', submenu: [
       { label: 'Back office', accelerator: 'F3', click: () => openSite('overview') },
+      { label: 'Online orders and QR code', accelerator: 'F4', click: () => openSite('whatsapp-orders') },
       { label: 'Printers and settings…', accelerator: 'Ctrl+Shift+P', click: settingsWindow },
       { label: 'Send sales now', accelerator: 'F9', click: () => syncNow() },
       { label: 'Check for updates', click: () => checkUpdate(true) },

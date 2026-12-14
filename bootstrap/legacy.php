@@ -52,10 +52,46 @@ return new class
         'asset', 'assets', 'images', 'uploads', 'frequent_changing', 'qr_code', 'print_server', 'Twilio', 'op',
     ];
 
+    /**
+     * A business's own page lives at /<its-code> (for example /java-corner-coffee). A one-word path in small letters
+     * goes to Laravel, unless the old back office uses that word (a controller or a route of its own).
+     */
+    public function shopPathFree(string $slug): bool
+    {
+        if (! preg_match('/^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$/', $slug)) {
+            return false;
+        }
+        foreach ($this->laravel as $prefix) {
+            if ($slug === rtrim($prefix, '*') || (str_ends_with($prefix, '*') && str_starts_with($slug, rtrim($prefix, '*')))) {
+                return false;
+            }
+        }
+        if (in_array($slug, array_map('strtolower', $this->legacyStatic), true) || in_array($slug, ['api', 'index', 'index-php', 'favicon', 'legacy', 'vendor', 'admin', 'login', 'logout', 'app', 'apps', 'shop', 'menu', 'help'], true)) {
+            return false;
+        }
+        static $legacyWords = null;
+        if ($legacyWords === null) {
+            $legacyWords = [];
+            foreach (glob(__DIR__.'/../legacy/application/controllers/*.php') ?: [] as $f) {
+                $legacyWords[strtolower(basename($f, '.php'))] = true;
+            }
+            $routes = @file_get_contents(__DIR__.'/../legacy/application/config/routes.php') ?: '';
+            preg_match_all('#\$route\[\'([^\'/(]+)\'\]#', $routes, $m);
+            foreach ($m[1] as $w) {
+                $legacyWords[strtolower($w)] = true;
+            }
+        }
+
+        return ! isset($legacyWords[$slug]);
+    }
+
     public function ownedByLaravel(string $path): bool
     {
         $path = trim($path, '/');
         $first = explode('/', $path, 2)[0];
+        if ($path === $first && $this->shopPathFree($path)) {
+            return true;
+        }
         foreach ($this->laravel as $prefix) {
             $match = match (true) {
                 $prefix === '' => $path === '',

@@ -1,4 +1,4 @@
-@extends('layouts.backoffice', ['title' => 'WhatsApp orders'])
+@extends('layouts.backoffice', ['title' => 'Online orders'])
 
 @php
   $money = fn ($v) => \App\Services\WhatsAppOrders::money($company, (float) $v);
@@ -24,11 +24,11 @@
 .gkwa-b{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
 .gkwa-b.warn{background:#fef3c7;color:#92400e}.gkwa-b.info{background:#e0f2fe;color:#075985}.gkwa-b.ok{background:#dcfce7;color:#166534}.gkwa-b.mute{background:#eef2f0;color:#567}.gkwa-b.bad{background:#fee2e2;color:#991b1b}
 .gkwa-steps{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.7}
+.gkwa-look{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:700px){.gkwa-look{grid-template-columns:1fr}}.gkwa-pic{display:flex;gap:10px;align-items:center;margin-bottom:6px}.gkwa-pic img{object-fit:cover;border:1px solid #e3ebe6}
 .gkwa label.chk{display:flex;gap:8px;align-items:center;font-weight:600;margin:6px 0}
 </style>
 
 <div class="gkwa">
-  @if (session('ok'))<div class="gk-alert gk-alert-ok">{{ session('ok') }}</div>@endif
   @if ($errors->any())<div class="gk-alert gk-alert-error">{{ $errors->first() }}</div>@endif
 
   @if ($outlets->count() > 1)
@@ -65,12 +65,40 @@
         <a class="gk-btn gk-btn-primary gk-btn-sm" target="_blank" rel="noopener" href="https://wa.me/?text={{ rawurlencode($shareText) }}">Share on WhatsApp</a>
         <a class="gk-btn gk-btn-ghost gk-btn-sm" target="_blank" href="{{ $link }}">Open my page</a>
         <a class="gk-btn gk-btn-ghost gk-btn-sm" target="_blank" href="{{ route('wa.poster', ['outlet' => $outlet->id]) }}">Print QR poster</a>
+        <a class="gk-btn gk-btn-ghost gk-btn-sm" href="{{ route('wa.qr', ['outlet' => $outlet->id]) }}">Download QR code</a>
+        <a class="gk-btn gk-btn-ghost gk-btn-sm" href="{{ route('wa.qr', ['outlet' => $outlet->id, 'as' => 'svg']) }}" title="Sharp at any size, for big banners">QR for printers (SVG)</a>
       </div>
       <div class="gkwa-qr">{!! $qr !!}
         <ol class="gkwa-steps"><li>Put the link on your WhatsApp status and business profile.</li><li>Print the QR poster for your counter and tables.</li><li>Orders show below, with a sound, and on your WhatsApp.</li></ol>
       </div>
     </div>
   </div>
+
+  @if ($canSetUp)
+  <form class="gk-card" method="post" action="{{ route('wa.page') }}" enctype="multipart/form-data">@csrf
+    <input type="hidden" name="outlet_id" value="{{ $outlet->id }}">
+    <h2>How your page looks</h2>
+    <p class="gk-help" style="margin:0 0 12px">Your logo, a big cover picture and photos of your place and food make customers trust you and order more. They show on {{ $link }} and when you share the link on WhatsApp.</p>
+    <div class="gkwa-look">
+      <div class="gk-field"><label>Logo (square works best)</label>
+        @if ($look['logo'])<div class="gkwa-pic"><img src="{{ $look['logo'] }}" alt="" style="width:72px;height:72px;border-radius:14px"><label class="chk" style="font-weight:400"><input type="checkbox" name="remove[]" value="{{ $company->gk_shop_logo ?? \DB::table('tbl_companies')->where('id', $company->id)->value('gk_shop_logo') }}"> remove</label></div>@endif
+        <input type="file" name="logo" accept="image/jpeg,image/png,image/webp"></div>
+      <div class="gk-field"><label>Cover picture (wide, for example your front or your best dish)</label>
+        @if ($look['cover'])<div class="gkwa-pic"><img src="{{ $look['cover'] }}" alt="" style="width:160px;height:72px;border-radius:10px"><label class="chk" style="font-weight:400"><input type="checkbox" name="remove[]" value="{{ \DB::table('tbl_companies')->where('id', $company->id)->value('gk_shop_cover') }}"> remove</label></div>@endif
+        <input type="file" name="cover" accept="image/jpeg,image/png,image/webp"></div>
+    </div>
+    <div class="gk-field"><label>Photos of your place and food (up to 6)</label>
+      @php $gkPhotoPaths = json_decode((string) \DB::table('tbl_companies')->where('id', $company->id)->value('gk_shop_photos'), true) ?: []; @endphp
+      @if ($gkPhotoPaths)<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px">@foreach ($gkPhotoPaths as $i => $p)<div class="gkwa-pic"><img src="{{ asset('storage/'.$p) }}" alt="" style="width:96px;height:72px;border-radius:10px"><label class="chk" style="font-weight:400"><input type="checkbox" name="remove[]" value="{{ $p }}"> remove</label></div>@endforeach</div>@endif
+      @if (count($gkPhotoPaths) < 6)<input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple>@endif</div>
+    <div class="gk-field"><label for="shab">A few words about you</label><textarea id="shab" name="about" rows="2" maxlength="500" placeholder="Fresh local food and cold drinks in the heart of Ntinda since 2015.">{{ old('about', $look['about']) }}</textarea></div>
+    <div class="gkwa-look">
+      <div class="gk-field"><label for="shh">Opening hours</label><input id="shh" name="hours" maxlength="190" value="{{ old('hours', $look['hours']) }}" placeholder="Mon to Sat 7am to 11pm, Sun 10am to 9pm"></div>
+      <div class="gk-field"><label for="shc">Page colour</label><input id="shc" type="color" name="color" value="{{ old('color', $look['color']) }}" style="height:42px;width:90px;padding:2px"></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="gk-btn gk-btn-primary">Save my page</button><a class="gk-btn gk-btn-ghost" target="_blank" href="{{ $link }}">See my page</a></div>
+  </form>
+  @endif
 
   @if ($canSetUp)
   @php
