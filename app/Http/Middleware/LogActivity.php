@@ -28,7 +28,7 @@ class LogActivity
             }
             $legacy = require base_path('bootstrap/legacy.php');
             $row = $legacy::activityRow($request->method(), $request->path(), $response->getStatusCode(), $who);
-            if ($row) DB::table('gk_activity')->insert($row);
+            if ($row) DB::insert(...$legacy::activityInsert($row));
             if (random_int(1, 500) === 1) {   // keep 90 days
                 DB::table('gk_activity')->where('created_at', '<', now()->subDays(90))->limit(5000)->delete();
             }

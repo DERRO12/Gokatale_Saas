@@ -820,4 +820,11 @@ class Gk_migrator {
             KEY idx_pr_user (user_id, created_at)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     }
+
+    /** Logs: fast look-up by visitor (repeat check, visitors list). */
+    public function m20261215_4_activity_ip_index() {
+        if (! $this->db->query("SHOW INDEX FROM gk_activity WHERE Key_name = 'idx_act_ip'")->num_rows()) {
+            $this->db->query('ALTER TABLE gk_activity ADD INDEX idx_act_ip (ip, created_at)');
+        }
+    }
 }

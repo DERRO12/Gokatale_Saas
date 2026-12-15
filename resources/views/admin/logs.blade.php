@@ -1,7 +1,8 @@
 @extends('admin.layout', ['title' => 'Logs'])
 
 @php
-  $tabs = ['overview' => 'Overview', 'visits' => 'Page visits', 'actions' => 'What people did', 'events' => 'Platform events'];
+  $tabs = ['overview' => 'Overview', 'visitors' => 'Visitors', 'visits' => 'Page visits', 'actions' => 'What people did', 'logins' => 'Logins and passwords', 'events' => 'Platform events'];
+  $shownTab = $realTab ?? $tab;
   $qs = fn (array $over) => request()->fullUrlWithQuery($over + ['page' => null]);
   $areaLabel = ['site' => 'Website', 'office' => 'Back office', 'superadmin' => 'Super admin'];
   $device = function (?string $ua) {
@@ -23,10 +24,10 @@
 .lg-b{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#eef2f0;color:#456}.lg-b.site{background:#e0f2fe;color:#075985}.lg-b.office{background:#dcfce7;color:#166534}.lg-b.superadmin{background:#fef3c7;color:#92400e}.lg-b.bad{background:#fee2e2;color:#991b1b}
 </style>
 
-<nav class="lg-tabs">@foreach ($tabs as $k => $l)<a class="{{ $tab === $k ? 'on' : '' }}" href="{{ $qs(['tab' => $k]) }}">{{ $l }}</a>@endforeach</nav>
+<nav class="lg-tabs">@foreach ($tabs as $k => $l)<a class="{{ $shownTab === $k ? 'on' : '' }}" href="{{ $qs(['tab' => $k]) }}">{{ $l }}</a>@endforeach</nav>
 
 <form class="lg-f" method="get">
-  <input type="hidden" name="tab" value="{{ $tab }}">
+  <input type="hidden" name="tab" value="{{ $shownTab }}">
   <div><label>From</label><input type="date" name="from" value="{{ $from }}"></div>
   <div><label>To</label><input type="date" name="to" value="{{ $to }}"></div>
   @if ($tab !== 'events')
@@ -63,9 +64,40 @@
       @forelse ($topOffice as $r)<tr><td class="lg-path">{{ $r->path }}</td><td>{{ number_format($r->n) }}</td></tr>@empty<tr><td colspan="2" class="gk-help">None yet.</td></tr>@endforelse
     </tbody></table></div>
   </div>
+@elseif ($tab === 'visitors')
+  <div class="gk-table-wrap"><table class="gk-table">
+    <thead><tr><th>Day</th><th>Visitor</th><th>Time on site</th><th>Pages they opened</th><th>Came from</th><th>Device</th><th>IP</th></tr></thead>
+    <tbody>
+    @forelse ($rows as $r)
+      @php
+        $mins = max(0, (int) round((strtotime($r->last_at) - strtotime($r->first_at)) / 60));
+        $trail = array_values(array_filter(explode("\n", (string) $r->trail)));
+        $steps = []; foreach ($trail as $p) { if (end($steps) !== $p) $steps[] = $p; }
+      @endphp
+      <tr>
+        <td style="white-space:nowrap">{{ \Illuminate\Support\Carbon::parse($r->first_at)->format('j M') }}<br><span class="lg-mute">{{ \Illuminate\Support\Carbon::parse($r->first_at)->format('H:i') }}–{{ \Illuminate\Support\Carbon::parse($r->last_at)->format('H:i') }}</span></td>
+        <td>@if ($r->user_name)<b>{{ $r->user_name }}</b>@else<span class="lg-mute">Visitor</span>@endif
+          @if ($r->company_id && $r->company_id > 1)<br><a class="lg-mute" href="{{ route('admin.restaurants.show', $r->company_id) }}">{{ $names[$r->company_id] ?? '#'.$r->company_id }}</a>@endif
+          <br><span class="lg-b {{ $r->area }}">{{ $areaLabel[$r->area] ?? $r->area }}</span>@if ($r->is_bot) <span class="lg-b">robot</span>@endif</td>
+        <td style="white-space:nowrap">{{ $mins < 1 ? 'under 1 min' : ($mins < 60 ? $mins.' min' : floor($mins / 60).' h '.($mins % 60).' min') }}<br><span class="lg-mute">{{ $r->pages }} {{ $r->pages == 1 ? 'page' : 'pages' }}</span></td>
+        <td class="lg-path" style="max-width:420px">
+          @foreach (array_slice($steps, 0, 6) as $i => $p){{ $i ? ' → ' : '' }}{{ $p }}@endforeach
+          @if (count($steps) > 6)<details><summary class="lg-mute" style="cursor:pointer">{{ count($steps) - 6 }} more</summary>@foreach (array_slice($steps, 6) as $p) → {{ $p }}@endforeach</details>@endif
+        </td>
+        <td class="lg-mute">{{ $r->referrer ? \Illuminate\Support\Str::limit(preg_replace('#^https?://(www\.)?#', '', $r->referrer), 40) : 'Typed the address / app' }}</td>
+        <td class="lg-mute" title="{{ $r->agent }}">{{ $device($r->agent) }}</td>
+        <td class="lg-mute">{{ $r->ip }}{{ $r->country ? ' · '.$r->country : '' }}</td>
+      </tr>
+    @empty
+      <tr><td colspan="7" class="gk-help">No visitors in these dates.</td></tr>
+    @endforelse
+    </tbody>
+  </table></div>
+  <div style="margin-top:12px">{{ $rows->links() }}</div>
+  <p class="gk-help">One row per visitor per day (same IP and browser). Reloads within a minute and redirects are not counted twice.</p>
 @elseif ($tab === 'visits' || $tab === 'actions')
   <div class="gk-table-wrap"><table class="gk-table">
-    <thead><tr><th>When</th><th>Who</th><th>Where</th><th>{{ $tab === 'actions' ? 'What they did' : 'Page' }}</th><th>Device</th><th>IP</th></tr></thead>
+    <thead><tr><th>When</th><th>Who</th><th>Where</th><th>{{ ($realTab ?? '') === 'logins' ? 'Login or password' : ($tab === 'actions' ? 'What they did' : 'Page') }}</th><th>Device</th><th>IP</th></tr></thead>
     <tbody>
     @forelse ($rows as $r)
       <tr>
@@ -73,7 +105,7 @@
         <td>@if ($r->user_name)<b>{{ $r->user_name }}</b>@else<span class="lg-mute">Visitor</span>@endif
           @if ($r->company_id && $r->company_id > 1)<br><a class="lg-mute" href="{{ route('admin.restaurants.show', $r->company_id) }}">{{ $names[$r->company_id] ?? '#'.$r->company_id }}</a>@endif</td>
         <td><span class="lg-b {{ $r->area }}">{{ $areaLabel[$r->area] ?? $r->area }}</span>@if ($r->is_bot) <span class="lg-b">robot</span>@endif</td>
-        <td class="{{ $r->what ? '' : 'lg-path' }}">@if ($r->what)<b>{{ $r->what }}</b>@if ($r->detail)<br><span style="color:#345;font-size:13px">{{ $r->detail }}</span>@endif<br><span class="lg-mute lg-path">{{ $r->path }}</span>@else{{ $r->path }}@endif@if ($r->status >= 400) <span class="lg-b bad">{{ $r->status }}</span>@endif
+        <td class="{{ $r->what ? '' : 'lg-path' }}">@if ($r->what)<b @if (str_starts_with($r->what, 'Failed')) style="color:#b91c1c" @endif>{{ $r->what }}</b>@if ($r->detail)<br><span style="color:#345;font-size:13px">{{ $r->detail }}</span>@endif<br><span class="lg-mute lg-path">{{ $r->path }}</span>@else{{ $r->path }}@endif@if ($r->status >= 400) <span class="lg-b bad">{{ $r->status }}</span>@endif
           @if ($r->referrer)<br><span class="lg-mute">from {{ \Illuminate\Support\Str::limit($r->referrer, 60) }}</span>@endif</td>
         <td class="lg-mute" title="{{ $r->agent }}">{{ $device($r->agent) }}</td>
         <td class="lg-mute">{{ $r->ip }}{{ $r->country ? ' · '.$r->country : '' }}</td>
@@ -84,7 +116,7 @@
     </tbody>
   </table></div>
   <div style="margin-top:12px">{{ $rows->links() }}</div>
-  @if ($tab === 'actions')<p class="gk-help">Every sale, cancelled order, kitchen update, register opened or closed, and every form saved (items, prices, staff, purchases, expenses, settings), with who did it and the main values they typed. Passwords and card numbers are never recorded.</p>@endif
+  @if (($realTab ?? '') === 'logins')<p class="gk-help">Every login to the back office and Super admin, failed logins (wrong password) and password resets. Many failed logins from one IP can mean someone is guessing passwords.</p>@elseif ($tab === 'actions')<p class="gk-help">Every sale, cancelled order, kitchen update, register opened or closed, and every form saved (items, prices, staff, purchases, expenses, settings), with who did it and the main values they typed. Passwords and card numbers are never recorded.</p>@endif
 @else
   <div class="gk-table-wrap"><table class="gk-table">
     <thead><tr><th>When</th><th>What happened</th><th>Business</th><th>By</th><th>Details</th></tr></thead>

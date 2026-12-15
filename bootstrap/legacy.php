@@ -100,6 +100,7 @@ return new class
         if ($xhr && ($method === 'GET' || ! self::isChange($path))) return null;
         if (preg_match('#^/(api|assistant|livewire|storage|downloads|build|up$|sitemap\.xml|robots\.txt|site\.webmanifest|favicon|asset|assets|images|uploads|frequent_changing|qr_code|print_server)#i', $path)) return null;
         if (preg_match('#/(feed|ping|heartbeat|pulse)$#i', $path) || preg_match('#\.(css|js|png|jpe?g|gif|svg|ico|webp|woff2?|map|txt|xml|json)$#i', $path)) return null;
+        if ($method === 'GET' && $status >= 300 && $status < 400) return null;   // a redirect hop, not a page someone saw
         $path = preg_replace('#[A-Za-z0-9_\-]{32,}#', '…', $path);
         $agent = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
         $ip = (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? (trim(explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))[0]) ?: ($_SERVER['REMOTE_ADDR'] ?? '')));
@@ -107,7 +108,10 @@ return new class
         $host = strtolower(preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? '')));
         if ($ref !== '' && strtolower((string) parse_url($ref, PHP_URL_HOST)) === $host) $ref = '';   // only outside referrers
         $first = strtolower(explode('/', trim($path, '/'), 2)[0]);
-        $area = $first === 'superadmin' ? 'superadmin' : (! empty($who['user_id']) ? 'office' : 'site');
+        $area = $first === 'superadmin' ? 'superadmin' : (! empty($who['user_id']) || $first === 'authentication' || $first === 'reset-password' ? 'office' : 'site');
+
+        $what = $method === 'GET' ? null : self::describe($path);
+        if ($what !== null && str_starts_with($what, 'Logged in') && empty($who['user_id'])) $what = 'Failed login attempt'.substr($what, 9);
 
         return [
             'created_at' => date('Y-m-d H:i:s'),
@@ -115,7 +119,7 @@ return new class
             'area' => $area,
             'method' => substr($method, 0, 8),
             'path' => mb_substr($path, 0, 255),
-            'what' => $method === 'GET' ? null : mb_substr(self::describe($path), 0, 150),
+            'what' => $what === null ? null : mb_substr($what, 0, 150),
             'detail' => $method === 'GET' ? null : self::details($path),
             'status' => $status ?: null,
             'company_id' => $who['company_id'] ?? null,
@@ -215,7 +219,7 @@ return new class
         }
         $out = [];
         foreach ($p as $k => $v) {
-            if (! is_string($k) || preg_match('/pass|token|csrf|secret|pin$|^pin|card|otp|cvv|key|_method|signature|image|photo|logo|file|^submit$|^code$|^otp/i', $k)) continue;
+            if (! is_string($k) || preg_match('/pass|token|csrf|secret|pin$|^pin|card|otp|cvv|key|_method|signature|image|photo|logo|file|^submit$|^code$|^otp|hidden|remember/i', $k)) continue;
             if (is_array($v)) { $v = count($v).' rows'; }
             $v = trim(strip_tags((string) $v));
             if ($v === '' || mb_strlen($v) > 120) continue;
@@ -224,6 +228,23 @@ return new class
         }
 
         return $out ? mb_substr(implode(' · ', $out), 0, 500) : null;
+    }
+
+    /**
+     * The insert for a log row, skipped when the same person (IP and browser) already has the same row a moment
+     * ago: a reload, a double click, or the till sending the same thing twice. One statement, so it works from
+     * both apps' database layers.
+     *
+     * @return array{0: string, 1: list<mixed>}
+     */
+    public static function activityInsert(array $row): array
+    {
+        $cols = array_keys($row);
+        $wait = $row['kind'] === 'visit' ? 60 : 5;
+        $sql = 'INSERT INTO gk_activity ('.implode(', ', $cols).') SELECT '.implode(', ', array_fill(0, count($cols), '?'))
+            .' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM gk_activity WHERE ip <=> ? AND created_at > ? AND method = ? AND path = ? AND agent <=> ? AND user_id <=> ? AND detail <=> ? LIMIT 1)';
+
+        return [$sql, array_merge(array_values($row), [$row['ip'], date('Y-m-d H:i:s', time() - $wait), $row['method'], $row['path'], $row['agent'], $row['user_id'], $row['detail']])];
     }
 
     public function ownedByLaravel(string $path): bool
@@ -308,7 +329,7 @@ return new class
                 if (! function_exists('get_instance') || ! ($ci = get_instance()) || ! isset($ci->db)) return;
                 $who = ['user_id' => $_SESSION['user_id'] ?? null, 'user_name' => $_SESSION['full_name'] ?? null, 'company_id' => $_SESSION['company_id'] ?? null];
                 $row = self::activityRow((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'), (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), (int) http_response_code(), $who);
-                if ($row) { $ci->db->db_debug = false; $ci->db->insert('gk_activity', $row); }
+                if ($row) { $ci->db->db_debug = false; [$q, $b] = self::activityInsert($row); $ci->db->query($q, $b); }
             } catch (\Throwable $e) {
                 // logging must never break a page
             }

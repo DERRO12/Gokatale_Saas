@@ -12,7 +12,7 @@ class LogController extends Controller
 {
     public function index(Request $request): View
     {
-        $tab = in_array($request->query('tab'), ['visits', 'actions', 'events'], true) ? $request->query('tab') : 'overview';
+        $tab = in_array($request->query('tab'), ['visitors', 'visits', 'actions', 'logins', 'events'], true) ? $request->query('tab') : 'overview';
         $from = $this->day($request->query('from'), now()->subDays(6));
         $to = $this->day($request->query('to'), now());
         if ($to < $from) [$from, $to] = [$to, $from];
@@ -34,22 +34,36 @@ class LogController extends Controller
         }
 
         if ($tab === 'overview') {
-            $visits = (clone $base)->where('kind', 'visit');
+            $visits = (clone $base)->where('kind', 'visit')->where('area', '!=', 'superadmin');   // your own Super admin pages are not visitors
             $data['stats'] = [
                 'Page views' => (clone $visits)->count(),
                 'Visitors (different devices)' => (clone $visits)->distinct()->count(DB::raw("CONCAT(ip, '|', agent)")),
                 'Website visitors' => (clone $visits)->where('area', 'site')->distinct()->count(DB::raw("CONCAT(ip, '|', agent)")),
                 'People signed in' => (clone $base)->whereNotNull('user_id')->where('area', 'office')->distinct()->count('user_id'),
                 'Businesses active' => (clone $base)->whereNotNull('company_id')->where('area', 'office')->distinct()->count('company_id'),
-                'Changes saved' => (clone $base)->where('kind', 'action')->count(),
+                'Things done (sales, saves...)' => (clone $base)->where('kind', 'action')->where('what', 'not like', '%login%')->where('what', 'not like', 'Logged%')->count(),
+                'Failed logins' => (clone $base)->where('what', 'like', 'Failed login%')->count(),
+                'Pages not found or errors' => (clone $visits)->where('status', '>=', 400)->count(),
             ];
             $data['days'] = (clone $visits)->selectRaw('DATE(created_at) d, COUNT(*) views, COUNT(DISTINCT CONCAT(ip, "|", agent)) people')->groupBy('d')->orderBy('d')->get();
-            $data['topPages'] = (clone $visits)->where('area', 'site')->selectRaw('path, COUNT(*) n')->groupBy('path')->orderByDesc('n')->limit(12)->get();
+            $data['topPages'] = (clone $visits)->where('status', '<', 400)->where('area', 'site')->selectRaw('path, COUNT(*) n')->groupBy('path')->orderByDesc('n')->limit(12)->get();
             $data['topOffice'] = (clone $visits)->where('area', 'office')->selectRaw('path, COUNT(*) n')->groupBy('path')->orderByDesc('n')->limit(12)->get();
             $data['referrers'] = (clone $visits)->whereNotNull('referrer')->selectRaw('referrer, COUNT(*) n')->groupBy('referrer')->orderByDesc('n')->limit(10)->get();
             $data['countries'] = (clone $visits)->whereNotNull('country')->selectRaw('country, COUNT(DISTINCT CONCAT(ip, "|", agent)) n')->groupBy('country')->orderByDesc('n')->limit(10)->get();
             $data['busy'] = (clone $base)->whereNotNull('company_id')->where('area', 'office')->selectRaw('company_id, COUNT(*) n, COUNT(DISTINCT user_id) users, MAX(created_at) last')->groupBy('company_id')->orderByDesc('n')->limit(10)->get();
             $data['botViews'] = DB::table('gk_activity')->whereBetween('created_at', $range)->where('is_bot', 1)->count();
+        } elseif ($tab === 'visitors') {
+            // One row per visitor (same IP and browser) per day: when they came, how long, what they looked at.
+            $data['rows'] = (clone $base)->where('kind', 'visit')
+                ->selectRaw("DATE(created_at) d, ip, agent, MIN(created_at) first_at, MAX(created_at) last_at, COUNT(*) pages, MAX(user_name) user_name, MAX(company_id) company_id, MAX(country) country, MAX(is_bot) is_bot,
+                    ELT(MAX(FIELD(area, 'site', 'office', 'superadmin')), 'site', 'office', 'superadmin') area, SUBSTRING_INDEX(GROUP_CONCAT(referrer ORDER BY id SEPARATOR '\\n'), '\\n', 1) referrer,
+                    SUBSTRING_INDEX(GROUP_CONCAT(path ORDER BY id SEPARATOR '\\n'), '\\n', 40) trail")
+                ->groupBy('d', 'ip', 'agent', 'user_id')->orderByDesc('last_at')->paginate(40)->withQueryString();
+        } elseif ($tab === 'logins') {
+            $data['rows'] = (clone $base)->where('kind', 'action')->where(fn ($w) => $w->where('what', 'like', 'Logged in%')->orWhere('what', 'like', 'Failed login%')
+                ->orWhere('what', 'like', '%password%')->orWhere('what', 'like', 'Logged out%'))->orderByDesc('id')->paginate(50)->withQueryString();
+            $data['tab'] = 'actions';
+            $data['realTab'] = 'logins';
         } elseif ($tab === 'visits' || $tab === 'actions') {
             $data['rows'] = (clone $base)->where('kind', $tab === 'visits' ? 'visit' : 'action')->orderByDesc('id')->paginate(50)->withQueryString();
         } else {
