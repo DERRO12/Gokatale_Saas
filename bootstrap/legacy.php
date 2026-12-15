@@ -41,6 +41,7 @@ return new class
         'robots.txt',
         'indexnow.txt',
         'llms.txt',
+        'llms-full.txt',
         'site.webmanifest',
         'restaurant-pos', 'bar-pos', 'cafe-pos', 'fast-food-pos', 'hotel-pos', 'pizzeria-pos', 'fine-dining-pos', 'street-food-pos',
         'supermarket-pos', 'retail-shop-pos', 'bakery-pos', 'pos-software-uganda', 'offline-pos', 'whatsapp-ordering', 'free-restaurant-pos', 'pos-accounting-software',

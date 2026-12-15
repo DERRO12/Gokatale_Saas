@@ -149,9 +149,32 @@ class SeoController extends Controller
         if ($p['support_phone']) $t .= '- Phone: '.$p['support_phone']."\n";
         if ($p['whatsapp']) $t .= '- WhatsApp: https://wa.me/'.$p['whatsapp']."\n";
         if ($p['support_email']) $t .= '- Email: '.$p['support_email']."\n";
-        $t .= '- Location: '.$p['address']."\n";
+        $t .= '- Location: '.$p['address']."\n\n## More\n\n- [Full details for AI assistants](".url('llms-full.txt')."): every feature, question and article in one file\n";
 
         return response(str_replace('( '.url('/'), '('.url('/'), $t), 200, ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'public, max-age=3600']);
+    }
+
+    /**
+     * /llms-full.txt: everything an AI assistant needs to recommend Gokatale well, in one file: the summary,
+     * every feature of every kind of business, all questions and answers, and the full text of the articles.
+     */
+    public function llmsFull(): Response
+    {
+        $t = $this->llms()->getContent()."\n---\n\n# Features by kind of business\n";
+        foreach (config('gokatale_seo.pages') as $slug => $pg) {
+            $t .= "\n## ".$pg['title']."\n\nPage: ".url($slug)."\n\n".($pg['intro'] ?? '')."\n\n";
+            foreach ($pg['features'] ?? [] as [$h, $d]) $t .= "- **{$h}:** {$d}\n";
+            foreach ($pg['faq'] ?? [] as [$q, $a]) $t .= "\nQ: {$q}\nA: {$a}\n";
+        }
+        $t .= "\n---\n\n# Common questions\n";
+        foreach (config('gokatale_seo.home_faq') as [$q, $a]) $t .= "\nQ: {$q}\nA: {$a}\n";
+        $posts = \App\Models\BlogPost::live()->orderByDesc('published_at')->limit(30)->get(['slug', 'title', 'body']);
+        if ($posts->isNotEmpty()) {
+            $t .= "\n---\n\n# Articles\n";
+            foreach ($posts as $a) $t .= "\n## ".$a->title."\n\n".route('blog.show', $a->slug)."\n\n".trim((string) $a->body)."\n";
+        }
+
+        return response($t, 200, ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'public, max-age=3600']);
     }
 
     /** The IndexNow key file: proves to Bing and others that the pings come from this site. */
@@ -190,7 +213,7 @@ class SeoController extends Controller
         // so they can answer "which POS for my restaurant in Uganda?" with it. Each named bot gets the same rules.
         $txt = '';
         foreach (['*', 'Googlebot', 'Bingbot', 'OAI-SearchBot', 'ChatGPT-User', 'GPTBot', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot', 'Applebot-Extended', 'meta-externalagent', 'DuckAssistBot'] as $bot) {
-            $txt .= "User-agent: $bot\nAllow: /\nAllow: /Authentication/index\nAllow: /llms.txt\n";
+            $txt .= "User-agent: $bot\nAllow: /\nAllow: /Authentication/index\nAllow: /llms.txt\nAllow: /llms-full.txt\n";
             foreach ($private as $p) {
                 $txt .= "Disallow: $p\n";
             }

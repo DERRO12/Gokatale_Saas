@@ -24,6 +24,7 @@ Route::controller(\App\Http\Controllers\Site\SeoController::class)->group(functi
     Route::get('sitemap.xml', 'sitemap')->name('sitemap');
     Route::get('indexnow.txt', 'indexnow')->name('indexnow');
     Route::get('llms.txt', 'llms')->name('llms');
+    Route::get('llms-full.txt', 'llmsFull')->name('llms.full');
     Route::get('robots.txt', 'robots')->name('robots');
     Route::get('site.webmanifest', 'manifest')->name('manifest');
     foreach (array_keys(config('gokatale_seo.pages')) as $slug) {
