@@ -1040,6 +1040,7 @@ class Authentication extends Cl_Controller {
      * @param no
      */
     public function forgotPassword() {
+        redirect(base_url('reset-password')); return;   // Gokatale: reset by a code sent by email/SMS (app/Http/Controllers/Site/PasswordResetController.php)
         $this->load->view('authentication/forgotPassword');
     }
     /**
@@ -1049,6 +1050,7 @@ class Authentication extends Cl_Controller {
      * @param no
      */
     public function sendAutoPassword() {
+        redirect(base_url('reset-password')); return;   // Gokatale: reset by a code sent by email/SMS (app/Http/Controllers/Site/PasswordResetController.php)
         if ($this->input->post('submit') == 'submit') {
             $this->form_validation->set_rules('email_address', lang('email_address'), 'required|callback_checkEmailAddressExistance');
             if ($this->form_validation->run() == TRUE) {
@@ -2239,6 +2241,7 @@ class Authentication extends Cl_Controller {
         echo  json_encode($data);
     }
     public function forgotPasswordStepOne() {
+        redirect(base_url('reset-password')); return;   // Gokatale: reset by a code sent by email/SMS (app/Http/Controllers/Site/PasswordResetController.php)
         $this->form_validation->set_rules('email_address', lang('email'), 'required|valid_email');
         if ($this->form_validation->run() == TRUE) {
             $email_address = htmlspecialcharscustom($this->input->post($this->security->xss_clean('email_address')));
@@ -2271,6 +2274,7 @@ class Authentication extends Cl_Controller {
      * @param no
      */
     public function forgotPasswordStepTwo() {
+        redirect(base_url('reset-password')); return;   // Gokatale: reset by a code sent by email/SMS (app/Http/Controllers/Site/PasswordResetController.php)
         $data['matchQuestion'] = htmlspecialcharscustom($this->input->post($this->security->xss_clean('matchQuestion')));
         $data['matchAnswer'] = htmlspecialcharscustom($this->input->post($this->security->xss_clean('matchAnswer')));
         $data['id'] = htmlspecialcharscustom($this->input->post($this->security->xss_clean('id')));
@@ -2309,6 +2313,7 @@ class Authentication extends Cl_Controller {
      * @param no
      */
     public function forgotPasswordStepDone() {
+        redirect(base_url('reset-password')); return;   // Gokatale: reset by a code sent by email/SMS (app/Http/Controllers/Site/PasswordResetController.php)
         $data['id'] = htmlspecialcharscustom($this->input->post($this->security->xss_clean('id')));
         $data['matchQuestion'] = htmlspecialcharscustom($this->input->post($this->security->xss_clean('matchQuestion')));
         $data['matchAnswer'] = htmlspecialcharscustom($this->input->post($this->security->xss_clean('matchAnswer')));

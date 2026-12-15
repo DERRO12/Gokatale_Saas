@@ -804,4 +804,20 @@ class Gk_migrator {
         $this->addColumn('gk_activity', 'what', "VARCHAR(150) NULL AFTER path");
         $this->addColumn('gk_activity', 'detail', "VARCHAR(500) NULL AFTER what");
     }
+
+    /** Password reset by a 6-digit code sent by email and SMS (the old question/answer reset is switched off). */
+    public function m20261215_3_password_resets() {
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_password_resets (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
+            code_hash VARCHAR(255) NOT NULL,
+            sent_to VARCHAR(255) NULL,
+            ip VARCHAR(45) NULL,
+            attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            created_at DATETIME NOT NULL,
+            expires_at DATETIME NOT NULL,
+            used_at DATETIME NULL,
+            KEY idx_pr_user (user_id, created_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
 }

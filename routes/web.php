@@ -161,3 +161,11 @@ Route::prefix('assistant')->name('assistant.')->controller(\App\Http\Controllers
 // Blog
 Route::get('blog', [\App\Http\Controllers\Site\BlogController::class, 'index'])->name('blog.index');
 Route::get('blog/{slug}', [\App\Http\Controllers\Site\BlogController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('blog.show');
+
+// "Forgot password?" for back-office users: a code by email/SMS, then a new password.
+Route::controller(\App\Http\Controllers\Site\PasswordResetController::class)->prefix('reset-password')->group(function () {
+    Route::get('/', 'form')->name('password.request');
+    Route::post('/', 'send')->middleware('throttle:5,10')->name('password.email');
+    Route::get('/code', 'codeForm')->name('password.code');
+    Route::post('/code', 'reset')->middleware('throttle:10,10')->name('password.update');
+});

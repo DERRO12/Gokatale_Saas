@@ -120,7 +120,7 @@ $company = getMainCompany();
           <?php if (form_error('email_address')) { ?><span class="gkl-err"><?php echo strip_tags(form_error('email_address')); ?></span><?php } ?>
         </div>
         <div class="gkl-field div_2">
-          <div class="gkl-row"><label for="password"><?php echo lang('password'); ?></label><a class="gkl-link" href="<?php echo base_url()?>forgot-password-step-one">Forgot password?</a></div>
+          <div class="gkl-row"><label for="password"><?php echo lang('password'); ?></label><a class="gkl-link" href="<?php echo base_url()?>reset-password">Forgot password?</a></div>
           <div class="gkl-pass">
             <input id="password" type="password" name="password" autocomplete="current-password" placeholder="Your password" required="required"/>
             <button type="button" class="gkl-eye" id="gkl-eye" aria-label="Show password">Show</button>

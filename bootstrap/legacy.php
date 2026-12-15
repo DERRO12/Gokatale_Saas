@@ -21,6 +21,7 @@ return new class
         '',
         'pricing',
         'signup',
+        'reset-password',
         'superadmin',
         'setup',
         'overview',
@@ -149,7 +150,7 @@ return new class
             'bar/update_cooking_status_ajax' => 'Bar updated drink status', 'bar/update_cooking_status_delivery_take_away_ajax' => 'Bar updated drink status',
             'waiter/update_cooking_status_ajax' => 'Waiter marked an order served', 'waiter/update_cooking_status_delivery_take_away_ajax' => 'Waiter marked an order served',
             'authentication/logincheck' => 'Logged in (back office)', 'superadmin/login' => 'Logged in (Super admin)', 'superadmin/logout' => 'Logged out (Super admin)',
-            'signup' => 'Signed up a new business', 'whatsapp-orders/page' => 'Changed the online order page', 'whatsapp-orders' => 'Changed online order settings', 'assistant/chat' => 'Asked Gokatale AI', 'assistant/site' => 'Asked Gokatale AI on the website',
+            'signup' => 'Signed up a new business', 'reset-password' => 'Asked for a password reset code', 'reset-password/code' => 'Changed password with a reset code', 'whatsapp-orders/page' => 'Changed the online order page', 'whatsapp-orders' => 'Changed online order settings', 'assistant/chat' => 'Asked Gokatale AI', 'assistant/site' => 'Asked Gokatale AI on the website',
         ];
         $parts = explode('/', trim($path, '/'));
         $id = '';
@@ -214,7 +215,7 @@ return new class
         }
         $out = [];
         foreach ($p as $k => $v) {
-            if (! is_string($k) || preg_match('/pass|token|csrf|secret|pin$|^pin|card|otp|cvv|key|_method|signature|image|photo|logo|file|^submit$/i', $k)) continue;
+            if (! is_string($k) || preg_match('/pass|token|csrf|secret|pin$|^pin|card|otp|cvv|key|_method|signature|image|photo|logo|file|^submit$|^code$|^otp/i', $k)) continue;
             if (is_array($v)) { $v = count($v).' rows'; }
             $v = trim(strip_tags((string) $v));
             if ($v === '' || mb_strlen($v) > 120) continue;
