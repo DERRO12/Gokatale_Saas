@@ -64,6 +64,8 @@ Route::middleware(['auth', 'super-admin'])->group(function () {
         Route::delete('{post}', 'destroy')->whereNumber('post')->name('destroy');
     });
 
+    Route::get('logs', [\App\Http\Controllers\Admin\LogController::class, 'index'])->name('logs.index');
+
     Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
     Route::post('announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
     Route::delete('announcements/{announcement}', [AnnouncementController::class, 'hide'])->name('announcements.hide');

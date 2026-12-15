@@ -85,6 +85,44 @@ return new class
         return ! isset($legacyWords[$slug]);
     }
 
+    /**
+     * One row for the super admin's Logs: what to record for this request, or null to skip it (files, background
+     * calls, the apps' API, polling). Paths are stored without the query string, with long tokens hidden.
+     */
+    public static function activityRow(string $method, string $path, int $status, array $who): ?array
+    {
+        $method = strtoupper($method);
+        $path = '/'.trim($path, '/');
+        $xhr = strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest' || str_contains(strtolower($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json');
+        if ($xhr || $method === 'HEAD' || $method === 'OPTIONS') return null;
+        if (preg_match('#^/(api|assistant|livewire|storage|downloads|build|up$|sitemap\.xml|robots\.txt|site\.webmanifest|favicon|asset|assets|images|uploads|frequent_changing|qr_code|print_server)#i', $path)) return null;
+        if (preg_match('#/(feed|ping|heartbeat|pulse)$#i', $path) || preg_match('#\.(css|js|png|jpe?g|gif|svg|ico|webp|woff2?|map|txt|xml|json)$#i', $path)) return null;
+        $path = preg_replace('#[A-Za-z0-9_\-]{32,}#', '…', $path);
+        $agent = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+        $ip = (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? (trim(explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))[0]) ?: ($_SERVER['REMOTE_ADDR'] ?? '')));
+        $ref = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+        $host = strtolower(preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? '')));
+        if ($ref !== '' && strtolower((string) parse_url($ref, PHP_URL_HOST)) === $host) $ref = '';   // only outside referrers
+        $first = strtolower(explode('/', trim($path, '/'), 2)[0]);
+        $area = $first === 'superadmin' ? 'superadmin' : (! empty($who['user_id']) ? 'office' : 'site');
+
+        return [
+            'created_at' => date('Y-m-d H:i:s'),
+            'kind' => $method === 'GET' ? 'visit' : 'action',
+            'area' => $area,
+            'method' => substr($method, 0, 8),
+            'path' => mb_substr($path, 0, 255),
+            'status' => $status ?: null,
+            'company_id' => $who['company_id'] ?? null,
+            'user_id' => $who['user_id'] ?? null,
+            'user_name' => isset($who['user_name']) ? mb_substr((string) $who['user_name'], 0, 100) : null,
+            'ip' => substr($ip, 0, 45),
+            'country' => preg_match('/^[A-Z]{2}$/', (string) ($_SERVER['HTTP_CF_IPCOUNTRY'] ?? '')) ? $_SERVER['HTTP_CF_IPCOUNTRY'] : null,
+            'agent' => mb_substr($agent, 0, 255),
+            'referrer' => $ref !== '' ? mb_substr(preg_replace('/\?.*$/', '', $ref), 0, 255) : null,
+            'is_bot' => ($agent === '' || preg_match('/bot|crawl|spider|slurp|curl|wget|python|httpclient|headless|facebookexternalhit|preview|scanner|zgrab|go-http|java\/|okhttp|axios|node-fetch|libwww|semrush|ahrefs|mj12|dataforseo|petal|bytespider/i', $agent)) ? 1 : 0,
+        ];
+    }
     public function ownedByLaravel(string $path): bool
     {
         $path = trim($path, '/');
@@ -162,6 +200,16 @@ return new class
         $_SERVER['PHP_SELF'] = '/index.php';
         $_SERVER['SCRIPT_FILENAME'] = $legacy.'/index.php';
         chdir($legacy);
+        register_shutdown_function(static function (): void {
+            try {
+                if (! function_exists('get_instance') || ! ($ci = get_instance()) || ! isset($ci->db)) return;
+                $who = ['user_id' => $_SESSION['user_id'] ?? null, 'user_name' => $_SESSION['full_name'] ?? null, 'company_id' => $_SESSION['company_id'] ?? null];
+                $row = self::activityRow((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'), (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), (int) http_response_code(), $who);
+                if ($row) { $ci->db->db_debug = false; $ci->db->insert('gk_activity', $row); }
+            } catch (\Throwable $e) {
+                // logging must never break a page
+            }
+        });
         require $legacy.'/index.php';
     }
 };

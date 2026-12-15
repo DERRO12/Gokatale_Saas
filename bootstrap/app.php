@@ -32,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // The back office's own session cookie is read as-is (App\Support\LegacySession).
         // Behind Cloudflare Tunnel / a reverse proxy: trust its X-Forwarded-* so URLs are https.
         $middleware->trustProxies(at: '*');
+        $middleware->web(append: [\App\Http\Middleware\LogActivity::class]);
         $middleware->encryptCookies(except: ['sess']);
         $middleware->validateCsrfTokens(except: ['assistant/chat', 'assistant/site']);   // checked in AssistantController instead
         $middleware->redirectGuestsTo(fn () => route('admin.login'));

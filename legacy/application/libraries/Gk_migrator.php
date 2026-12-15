@@ -774,4 +774,28 @@ class Gk_migrator {
             ));
         }
     }
+
+    /** Logs for the super admin: page visits (website and back office) and saved changes, with who, where from and when. */
+    public function m20261215_1_activity_log() {
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_activity (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            created_at DATETIME NOT NULL,
+            kind VARCHAR(10) NOT NULL,
+            area VARCHAR(12) NOT NULL,
+            method VARCHAR(8) NOT NULL,
+            path VARCHAR(255) NOT NULL,
+            status SMALLINT UNSIGNED NULL,
+            company_id INT NULL,
+            user_id INT NULL,
+            user_name VARCHAR(100) NULL,
+            ip VARCHAR(45) NULL,
+            country CHAR(2) NULL,
+            agent VARCHAR(255) NULL,
+            referrer VARCHAR(255) NULL,
+            is_bot TINYINT(1) NOT NULL DEFAULT 0,
+            KEY idx_act_time (created_at),
+            KEY idx_act_kind (kind, created_at),
+            KEY idx_act_company (company_id, created_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
 }

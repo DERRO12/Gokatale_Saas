@@ -25,6 +25,7 @@
         'Blog' => ['admin.blog.index', 'admin.blog.*'],
         'App releases' => ['admin.releases.index', 'admin.releases.*'],
         'Website (logo, banner, slides)' => ['admin.website.index', 'admin.website.*'],
+        'Logs (visits and activity)' => ['admin.logs.index', 'admin.logs.*'],
         'Platform settings' => ['admin.settings.edit', 'admin.settings.*'],
     ] as $label => [$route, $pattern])
       <a class="{{ request()->routeIs($pattern) ? 'on' : '' }}" href="{{ route($route) }}">{{ $label }}</a>
