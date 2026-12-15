@@ -57,6 +57,7 @@ class SettingsController extends Controller
         ],
         'AI assistant (Claude)' => [
             'ai_assistant' => ['Gokatale AI chat button in every back office (1 = on, 0 = off)', ['required', 'in:0,1'], 'text'],
+            'ai_engine' => ['Which AI answers: auto (Claude if its key is set, else the free AI, else built-in answers), claude, free (the free AI below) or basic (built-in answers only, no AI service)', ['required', 'in:auto,claude,free,basic'], 'select'],
             'anthropic_api_key' => ['Anthropic API key (from platform.claude.com, starts with sk-ant-). Leave empty to keep the saved one', ['nullable', 'string', 'max:300', 'regex:/^sk-ant-[A-Za-z0-9_\-]+$/'], 'secret'],
             'ai_site' => ['Gokatale AI on the public website for visitors (1 = on, 0 = off)', ['required', 'in:0,1'], 'text'],
             'ai_site_visitor_limit' => ['Website: questions each visitor can ask per day', ['required', 'integer', 'min:0', 'max:100'], 'number'],
@@ -64,7 +65,7 @@ class SettingsController extends Controller
             'ai_daily_limit' => ['Questions each business can ask per day (all its users together). Each question costs about UGX 50-300 in Claude fees', ['required', 'integer', 'min:0', 'max:1000'], 'number'],
         ],
         'Free AI (no Claude fees)' => [
-            'ai_free_provider' => ['Free AI service: groq, openrouter, gemini or custom. Used when there is no Anthropic key (or Claude fails). Free keys: console.groq.com, openrouter.ai/keys, aistudio.google.com/apikey', ['required', 'in:groq,openrouter,gemini,custom'], 'text'],
+            'ai_free_provider' => ['Free AI service: groq, openrouter, gemini or custom. Used when there is no Anthropic key (or Claude fails). Free keys: console.groq.com, openrouter.ai/keys, aistudio.google.com/apikey', ['required', 'in:groq,openrouter,gemini,custom'], 'select'],
             'ai_free_key' => ['API key of that free service. Leave empty to keep the saved one', ['nullable', 'string', 'max:300', 'regex:/^[A-Za-z0-9_\-\.:]+$/'], 'secret'],
             'ai_free_model' => ['Model (empty = the usual free one: Groq llama-3.3-70b-versatile, OpenRouter meta-llama/llama-3.3-70b-instruct:free, Gemini gemini-2.5-flash)', ['nullable', 'string', 'max:120', 'regex:/^[A-Za-z0-9_\-\.:\/]+$/'], 'text'],
             'ai_free_base_url' => ['Only for custom: the API address ending in /v1', ['nullable', 'url:https', 'max:200'], 'text'],
@@ -77,7 +78,7 @@ class SettingsController extends Controller
         ],
     ];
 
-    public const DEFAULTS = ['smtp_host' => 'smtp.gmail.com', 'smtp_port' => '587', 'auto_welcome' => '1', 'reminder_days' => '7,3,1', 'reminder_channels' => 'email,sms', 'daily_summary_channels' => 'email', 'ai_assistant' => '1', 'ai_daily_limit' => '40', 'ai_site' => '1', 'ai_site_visitor_limit' => '10', 'ai_site_daily_limit' => '300', 'ai_free_provider' => 'groq'];
+    public const DEFAULTS = ['smtp_host' => 'smtp.gmail.com', 'smtp_port' => '587', 'auto_welcome' => '1', 'reminder_days' => '7,3,1', 'reminder_channels' => 'email,sms', 'daily_summary_channels' => 'email', 'ai_assistant' => '1', 'ai_daily_limit' => '40', 'ai_site' => '1', 'ai_site_visitor_limit' => '10', 'ai_site_daily_limit' => '300', 'ai_free_provider' => 'groq', 'ai_engine' => 'auto'];
 
     public function edit(PlatformMailer $mailer, EgoSms $sms): View
     {

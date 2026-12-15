@@ -57,10 +57,28 @@ class Assistant
         return $key !== '' && $base !== '' && $model !== '' ? [$base, $model, $key] : null;
     }
 
-    /** Full AI answers: with the Claude key, or with a free AI service key. Without either, the built-in answers reply. */
+    /** Which AI answers, chosen in Super admin: auto (Claude, then free AI, then built-in), claude, free or basic (built-in only). */
+    public static function engine(): string
+    {
+        $e = PlatformSetting::read('ai_engine', 'auto');
+
+        return in_array($e, ['auto', 'claude', 'free', 'basic'], true) ? $e : 'auto';
+    }
+
+    private static function useClaude(): bool
+    {
+        return in_array(self::engine(), ['auto', 'claude'], true) && self::apiKey() !== '';
+    }
+
+    private static function useFree(): bool
+    {
+        return in_array(self::engine(), ['auto', 'free'], true) && self::freeAi() !== null;
+    }
+
+    /** Full AI answers with the chosen service. Otherwise (or when it fails), the built-in answers reply. */
     public static function enabled(): bool
     {
-        return PlatformSetting::read('ai_assistant', '1') === '1' && (self::apiKey() !== '' || self::freeAi() !== null);
+        return PlatformSetting::read('ai_assistant', '1') === '1' && (self::useClaude() || self::useFree());
     }
 
     public static function dailyLimit(): int
@@ -132,8 +150,8 @@ class Assistant
         }
         $messages[] = ['role' => 'user', 'content' => $question];
 
-        if (self::apiKey() !== '' && ($out = $this->claude($messages)) !== null) return $out;
-        if (self::freeAi() !== null && ($out = $this->freeAnswer($messages)) !== null) return $out;
+        if (self::useClaude() && ($out = $this->claude($messages)) !== null) return $out;
+        if (self::useFree() && ($out = $this->freeAnswer($messages)) !== null) return $out;
         $this->count(-1);
 
         return $this->basic($question);

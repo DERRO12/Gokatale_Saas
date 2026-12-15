@@ -10,6 +10,9 @@
           <label for="{{ $k }}">{{ $label }}</label>
           @if ($type === 'textarea')
             <textarea id="{{ $k }}" name="{{ $k }}" rows="3">{{ old($k, $values[$k]) }}</textarea>
+          @elseif ($type === 'select')
+            @php $opts = explode(',', substr(collect($rules)->first(fn ($x) => is_string($x) && str_starts_with($x, 'in:')), 3)); @endphp
+            <select id="{{ $k }}" name="{{ $k }}">@foreach ($opts as $o)<option value="{{ $o }}" @selected(old($k, $values[$k]) === $o)>{{ $o }}</option>@endforeach</select>
           @elseif ($type === 'secret')
             <input id="{{ $k }}" type="password" name="{{ $k }}" autocomplete="new-password" placeholder="{{ $saved[$k] ? 'Saved. Type a new one to replace it' : 'Not set yet' }}">
           @else
