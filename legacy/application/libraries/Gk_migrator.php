@@ -798,4 +798,10 @@ class Gk_migrator {
             KEY idx_act_company (company_id, created_at)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     }
+
+    /** Logs: a plain description of what the person did ("Deleted expense #12") and the main values they saved. */
+    public function m20261215_2_activity_what() {
+        $this->addColumn('gk_activity', 'what', "VARCHAR(150) NULL AFTER path");
+        $this->addColumn('gk_activity', 'detail', "VARCHAR(500) NULL AFTER what");
+    }
 }

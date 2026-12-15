@@ -1,7 +1,7 @@
 @extends('admin.layout', ['title' => 'Logs'])
 
 @php
-  $tabs = ['overview' => 'Overview', 'visits' => 'Page visits', 'actions' => 'Changes saved (who did what)', 'events' => 'Platform events'];
+  $tabs = ['overview' => 'Overview', 'visits' => 'Page visits', 'actions' => 'What people did', 'events' => 'Platform events'];
   $qs = fn (array $over) => request()->fullUrlWithQuery($over + ['page' => null]);
   $areaLabel = ['site' => 'Website', 'office' => 'Back office', 'superadmin' => 'Super admin'];
   $device = function (?string $ua) {
@@ -32,7 +32,7 @@
   @if ($tab !== 'events')
   <div><label>Where</label><select name="area"><option value="">Everywhere</option>@foreach ($areaLabel as $k => $l)<option value="{{ $k }}" @selected($area === $k)>{{ $l }}</option>@endforeach</select></div>
   <div><label>Business</label><select name="company"><option value="">All</option>@foreach ($companies as $c)<option value="{{ $c->id }}" @selected($company === $c->id)>{{ $c->business_name }}</option>@endforeach</select></div>
-  <div><label>Search (page, person, IP)</label><input type="search" name="q" value="{{ $q }}" placeholder="for example /blog or 41.210"></div>
+  <div><label>Search (page, person, IP)</label><input type="search" name="q" value="{{ $q }}" placeholder="for example sale, deleted, Jo or 41.210"></div>
   <div><label>&nbsp;</label><label style="display:flex;gap:6px;align-items:center;margin:7px 0 0;font-size:13px;color:#244"><input type="checkbox" name="bots" value="1" @checked($bots)> Include robots</label></div>
   @endif
   <div><label>&nbsp;</label><button class="gk-btn gk-btn-primary gk-btn-sm">Show</button></div>
@@ -65,7 +65,7 @@
   </div>
 @elseif ($tab === 'visits' || $tab === 'actions')
   <div class="gk-table-wrap"><table class="gk-table">
-    <thead><tr><th>When</th><th>Who</th><th>Where</th><th>{{ $tab === 'actions' ? 'What was saved' : 'Page' }}</th><th>Device</th><th>IP</th></tr></thead>
+    <thead><tr><th>When</th><th>Who</th><th>Where</th><th>{{ $tab === 'actions' ? 'What they did' : 'Page' }}</th><th>Device</th><th>IP</th></tr></thead>
     <tbody>
     @forelse ($rows as $r)
       <tr>
@@ -73,7 +73,7 @@
         <td>@if ($r->user_name)<b>{{ $r->user_name }}</b>@else<span class="lg-mute">Visitor</span>@endif
           @if ($r->company_id && $r->company_id > 1)<br><a class="lg-mute" href="{{ route('admin.restaurants.show', $r->company_id) }}">{{ $names[$r->company_id] ?? '#'.$r->company_id }}</a>@endif</td>
         <td><span class="lg-b {{ $r->area }}">{{ $areaLabel[$r->area] ?? $r->area }}</span>@if ($r->is_bot) <span class="lg-b">robot</span>@endif</td>
-        <td class="lg-path">@if ($r->method !== 'GET')<b>{{ $r->method }}</b> @endif{{ $r->path }}@if ($r->status >= 400) <span class="lg-b bad">{{ $r->status }}</span>@endif
+        <td class="{{ $r->what ? '' : 'lg-path' }}">@if ($r->what)<b>{{ $r->what }}</b>@if ($r->detail)<br><span style="color:#345;font-size:13px">{{ $r->detail }}</span>@endif<br><span class="lg-mute lg-path">{{ $r->path }}</span>@else{{ $r->path }}@endif@if ($r->status >= 400) <span class="lg-b bad">{{ $r->status }}</span>@endif
           @if ($r->referrer)<br><span class="lg-mute">from {{ \Illuminate\Support\Str::limit($r->referrer, 60) }}</span>@endif</td>
         <td class="lg-mute" title="{{ $r->agent }}">{{ $device($r->agent) }}</td>
         <td class="lg-mute">{{ $r->ip }}{{ $r->country ? ' · '.$r->country : '' }}</td>
@@ -84,7 +84,7 @@
     </tbody>
   </table></div>
   <div style="margin-top:12px">{{ $rows->links() }}</div>
-  @if ($tab === 'actions')<p class="gk-help">Shows every form saved (items, settings, staff, purchases, expenses...) and who saved it. Sales made at the till are in each business's own sales reports.</p>@endif
+  @if ($tab === 'actions')<p class="gk-help">Every sale, cancelled order, kitchen update, register opened or closed, and every form saved (items, prices, staff, purchases, expenses, settings), with who did it and the main values they typed. Passwords and card numbers are never recorded.</p>@endif
 @else
   <div class="gk-table-wrap"><table class="gk-table">
     <thead><tr><th>When</th><th>What happened</th><th>Business</th><th>By</th><th>Details</th></tr></thead>

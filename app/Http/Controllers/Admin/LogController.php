@@ -30,7 +30,7 @@ class LogController extends Controller
         if ($company) $base->where('company_id', $company);
         if ($q !== '') {
             $like = '%'.addcslashes($q, '%_\\').'%';
-            $base->where(fn ($w) => $w->where('path', 'like', $like)->orWhere('ip', 'like', $like)->orWhere('user_name', 'like', $like)->orWhere('referrer', 'like', $like));
+            $base->where(fn ($w) => $w->where('path', 'like', $like)->orWhere('ip', 'like', $like)->orWhere('user_name', 'like', $like)->orWhere('referrer', 'like', $like)->orWhere('what', 'like', $like)->orWhere('detail', 'like', $like));
         }
 
         if ($tab === 'overview') {

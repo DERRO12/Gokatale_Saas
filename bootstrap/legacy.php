@@ -94,7 +94,9 @@ return new class
         $method = strtoupper($method);
         $path = '/'.trim($path, '/');
         $xhr = strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest' || str_contains(strtolower($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json');
-        if ($xhr || $method === 'HEAD' || $method === 'OPTIONS') return null;
+        if ($method === 'HEAD' || $method === 'OPTIONS') return null;
+        // Background calls are skipped, except the ones that change something (a sale, a cancel, a kitchen status...).
+        if ($xhr && ($method === 'GET' || ! self::isChange($path))) return null;
         if (preg_match('#^/(api|assistant|livewire|storage|downloads|build|up$|sitemap\.xml|robots\.txt|site\.webmanifest|favicon|asset|assets|images|uploads|frequent_changing|qr_code|print_server)#i', $path)) return null;
         if (preg_match('#/(feed|ping|heartbeat|pulse)$#i', $path) || preg_match('#\.(css|js|png|jpe?g|gif|svg|ico|webp|woff2?|map|txt|xml|json)$#i', $path)) return null;
         $path = preg_replace('#[A-Za-z0-9_\-]{32,}#', '…', $path);
@@ -112,6 +114,8 @@ return new class
             'area' => $area,
             'method' => substr($method, 0, 8),
             'path' => mb_substr($path, 0, 255),
+            'what' => $method === 'GET' ? null : mb_substr(self::describe($path), 0, 150),
+            'detail' => $method === 'GET' ? null : self::details($path),
             'status' => $status ?: null,
             'company_id' => $who['company_id'] ?? null,
             'user_id' => $who['user_id'] ?? null,
@@ -123,6 +127,104 @@ return new class
             'is_bot' => ($agent === '' || preg_match('/bot|crawl|spider|slurp|curl|wget|python|httpclient|headless|facebookexternalhit|preview|scanner|zgrab|go-http|java\/|okhttp|axios|node-fetch|libwww|semrush|ahrefs|mj12|dataforseo|petal|bytespider/i', $agent)) ? 1 : 0,
         ];
     }
+    /** A background (ajax) call that changes something, as opposed to one that only reads or polls. */
+    private static function isChange(string $path): bool
+    {
+        $m = strtolower((string) (explode('/', trim($path, '/'))[1] ?? trim($path, '/')));
+        if (preg_match('/^(get|pull|check|search|load|fetch|find|count|show|print|view|export|register_?detail|remove_?(multiple_)?notic|set_?order_?(pulled|invoice_?(pulled|updated))|online_customer_login)/', $m)) return false;
+
+        return (bool) preg_match('/push_online|delete|cancel|remove|void|refund|change_status|cooking_status|close|open|add|save|update|insert|store|create|merge|split|transfer|discount|payment|book|assign|approve|reject|reset|set_as_running|running_order_decline/', $m);
+    }
+
+    /** "Deleted expense #12", "Made a sale", "Saved menu items": what a saved form or action did, in plain words. */
+    public static function describe(string $path): string
+    {
+        $special = [
+            'sale/push_online' => 'Made a sale (paid)', 'sale/cancel_particular_order_ajax' => 'Cancelled an order', 'sale/deletesale' => 'Deleted a sale',
+            'sale/closeregister' => 'Closed the register', 'register/openregister' => 'Opened the register', 'sale/set_as_running_order' => 'Sent an order to the kitchen (running order)',
+            'sale/set_as_running_order_decline' => 'Declined an online order', 'sale/change_status_of_a_sale_ajax' => 'Changed the status of a sale',
+            'sale/delete_all_information_of_hold_by_ajax' => 'Deleted a held order', 'sale/delete_all_holds_with_information_by_ajax' => 'Deleted all held orders',
+            'sale/setorderinvoicedeleted' => 'Deleted an invoice', 'sale/remove_table' => 'Cleared a table', 'sale/resettabledata' => 'Reset table data', 'sale/setmergedelete' => 'Merged orders',
+            'kitchen/update_cooking_status_ajax' => 'Kitchen updated cooking status', 'kitchen/update_cooking_status_delivery_take_away_ajax' => 'Kitchen updated cooking status',
+            'bar/update_cooking_status_ajax' => 'Bar updated drink status', 'bar/update_cooking_status_delivery_take_away_ajax' => 'Bar updated drink status',
+            'waiter/update_cooking_status_ajax' => 'Waiter marked an order served', 'waiter/update_cooking_status_delivery_take_away_ajax' => 'Waiter marked an order served',
+            'authentication/logincheck' => 'Logged in (back office)', 'superadmin/login' => 'Logged in (Super admin)', 'superadmin/logout' => 'Logged out (Super admin)',
+            'signup' => 'Signed up a new business', 'whatsapp-orders/page' => 'Changed the online order page', 'whatsapp-orders' => 'Changed online order settings', 'assistant/chat' => 'Asked Gokatale AI', 'assistant/site' => 'Asked Gokatale AI on the website',
+        ];
+        $parts = explode('/', trim($path, '/'));
+        $id = '';
+        while ($parts && preg_match('/^\d+$|^…$/', (string) end($parts))) { $last = array_pop($parts); if ($id === '' && ctype_digit($last)) $id = ' #'.$last; }
+        $key = strtolower(implode('/', array_slice($parts, 0, 2)));
+        if (isset($special[$key])) return $special[$key].$id;
+        if (isset($special[strtolower(implode('/', $parts))])) return $special[strtolower(implode('/', $parts))].$id;
+        $words = function (string $x): string {
+            $x = preg_replace('/([a-z])([A-Z])/', '$1 $2', str_replace(['_', '-'], ' ', $x));
+            return strtolower(trim(preg_replace('/\s+/', ' ', $x)));
+        };
+        $method = $parts[1] ?? '';
+        $verbs = ['addedit' => 'Added or edited', 'add' => 'Added', 'insert' => 'Added', 'create' => 'Added', 'store' => 'Added', 'save' => 'Saved', 'edit' => 'Edited', 'update' => 'Updated',
+            'delete' => 'Deleted', 'remove' => 'Removed', 'destroy' => 'Deleted', 'cancel' => 'Cancelled', 'change' => 'Changed', 'upload' => 'Uploaded', 'import' => 'Imported',
+            'assign' => 'Assigned', 'approve' => 'Approved', 'reject' => 'Rejected', 'set' => 'Set', 'reset' => 'Reset', 'send' => 'Sent', 'close' => 'Closed', 'open' => 'Opened'];
+        $m = $words($method);
+        $first = strtolower(str_replace(['-', '_'], '', $parts[0] ?? ''));
+        if ($id === '') foreach ($parts as $x) if (ctype_digit($x)) { $id = ' #'.$x; break; }
+        if (preg_match('/^[a-z]/', $parts[0] ?? '') || count($parts) < 2) {
+            // Laravel-style paths: /manage/menu-items (PUT), /superadmin/restaurants/8/suspend
+            $tail = array_values(array_filter(array_slice($parts, $first === 'superadmin' || $first === 'manage' ? 1 : 0), fn ($p) => ! ctype_digit($p)));
+            $last = $tail ? $words((string) end($tail)) : 'settings';
+            $thing = count($tail) > 1 ? $words($tail[0]).' · '.$last : $last;
+            $lv = $verbs + ['suspend' => 'Suspended', 'activate' => 'Activated', 'reactivate' => 'Reactivated', 'extend' => 'Extended', 'impersonate' => 'Opened (support login)', 'publish' => 'Published', 'resend' => 'Re-sent', 'reply' => 'Replied to', 'mark paid' => 'Marked paid', 'logo' => 'Changed logo of', 'page' => 'Changed page of', 'qr' => 'Downloaded QR of'];
+            foreach ($lv as $v => $label) if (count($tail) > 1 && ($last === $v || str_starts_with($last, $v.' '))) return ucfirst($label.' '.rtrim($words(implode(' ', array_slice($tail, 0, -1))), 's')).$id;
+            return 'Saved '.$thing.$id;
+        }
+        foreach ($verbs as $v => $label) {
+            if (str_starts_with(str_replace(' ', '', $m), $v)) {
+                $obj = trim(preg_replace("/^".implode("\\s*", str_split($v))."\\s*/", "", $m));
+                $obj = trim(preg_replace('/^(edit|by ajax)\s*/', '', $obj));
+                $obj = trim(preg_replace('/\s*(by )?ajax$/', '', $obj)) ?: $words($parts[0]);
+                if ($v === 'addedit') $label = $id === '' ? 'Added' : 'Edited';
+                return $label.' '.$obj.$id;
+            }
+        }
+
+        return ucfirst($words($parts[0]).': '.$m).$id;
+    }
+
+    /** The main values of a saved form (names, amounts, notes), without passwords, tokens or card numbers. */
+    public static function details(string $path): ?string
+    {
+        $p = $_POST;
+        if (! $p) return null;
+        if (stripos($path, 'push_online') !== false && isset($p['orders'])) {
+            $o = json_decode((string) $p['orders'], true) ?: [];
+            $items = [];
+            foreach ((array) ($o['items'] ?? []) as $it) {
+                if (is_array($it)) $items[] = trim(($it['item_quantity'] ?? $it['qty'] ?? '').' × '.($it['menu_name'] ?? $it['item_name'] ?? ''), ' ×');
+            }
+            $bits = array_filter([
+                isset($o['sale_no']) ? 'Sale '.$o['sale_no'] : null,
+                isset($o['total_payable']) ? 'total '.$o['total_payable'] : null,
+                ! empty($o['customer_name']) ? 'customer '.$o['customer_name'] : null,
+                ! empty($o['orders_table_text']) ? 'table '.$o['orders_table_text'] : null,
+                isset($o['due_amount']) && (float) $o['due_amount'] > 0 ? 'still owed '.$o['due_amount'] : null,
+                $items ? 'items: '.implode(', ', array_slice($items, 0, 8)).(count($items) > 8 ? '…' : '') : null,
+            ]);
+
+            return $bits ? mb_substr(implode(' · ', $bits), 0, 500) : null;
+        }
+        $out = [];
+        foreach ($p as $k => $v) {
+            if (! is_string($k) || preg_match('/pass|token|csrf|secret|pin$|^pin|card|otp|cvv|key|_method|signature|image|photo|logo|file|^submit$/i', $k)) continue;
+            if (is_array($v)) { $v = count($v).' rows'; }
+            $v = trim(strip_tags((string) $v));
+            if ($v === '' || mb_strlen($v) > 120) continue;
+            $out[] = str_replace('_', ' ', $k).': '.$v;
+            if (count($out) >= 8) break;
+        }
+
+        return $out ? mb_substr(implode(' · ', $out), 0, 500) : null;
+    }
+
     public function ownedByLaravel(string $path): bool
     {
         $path = trim($path, '/');
