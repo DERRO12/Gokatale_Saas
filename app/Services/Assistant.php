@@ -100,11 +100,9 @@ class Assistant
      */
     public function ask(array $history, string $question): array
     {
-        if ($this->left() <= 0) {
-            $why = $this->t ? 'Your business has used today\'s '.self::dailyLimit().' questions. The assistant is back tomorrow.'
-                : 'You have asked all the questions for today. For more help, contact us on WhatsApp or start your free trial.';
-
-            return ['ok' => false, 'error' => $why, 'left' => 0];
+        // Without the API key, or when today's AI questions are used up, the built-in answers reply (free, no limit).
+        if (! self::enabled() || ($this->t ? false : ! self::siteEnabled()) || $this->left() <= 0) {
+            return $this->basic($question);
         }
         $this->count(1);
 
@@ -157,18 +155,68 @@ class Assistant
         } catch (\Anthropic\Core\Exceptions\RateLimitException|\Anthropic\Core\Exceptions\OverloadedException) {
             $this->count(-1);
 
-            return ['ok' => false, 'error' => 'The assistant is busy right now. Please try again in a minute.', 'left' => $this->left()];
+            return $this->basic($question);
         } catch (\Anthropic\Core\Exceptions\AuthenticationException|\Anthropic\Core\Exceptions\PermissionDeniedException) {
             $this->count(-1);
             report(new \RuntimeException('Gokatale AI: the Anthropic API key was refused'));
 
-            return ['ok' => false, 'error' => 'The assistant is not set up correctly. Please tell Gokatale support.', 'left' => $this->left()];
+            return $this->basic($question);
         } catch (\Throwable $e) {
             $this->count(-1);
             report($e);
 
-            return ['ok' => false, 'error' => 'The assistant could not answer just now. Please try again.', 'left' => $this->left()];
+            return $this->basic($question);
         }
+    }
+
+    /** The built-in answers (see AssistantLocal): pages, how-tos, plans and quick figures, without the Claude API. */
+    private function basic(string $question): array
+    {
+        try {
+            $reply = (new AssistantLocal($this, $this->t))->answer($question);
+        } catch (\Throwable $e) {
+            report($e);
+            $reply = 'Sorry, I could not answer that. Please try again'.($this->t ? ' or ask in [Help and support](/support).' : '.');
+        }
+
+        return ['ok' => true, 'reply' => $reply, 'basic' => true];
+    }
+
+    public function canSeeFigures(): bool
+    {
+        return $this->seesFigures();
+    }
+
+    /** Runs one of the read-only figure tools (for the built-in answers). */
+    public function tool(string $name, array $in): array
+    {
+        return $this->run($name, $in);
+    }
+
+    /** The back-office pages this user may open: label, path, group, parent. */
+    public function pageList(): array
+    {
+        require_once resource_path('gk/sidenav.php');
+        $groups = gk_sidenav_items();
+        if ($this->t->isRetail() && function_exists('gk_sidenav_retail')) $groups = gk_sidenav_retail($groups);
+        $can = function (string $k): bool {
+            if ($k === '') return true;
+            [$f, $m] = array_pad(explode('-', $k, 2), 2, '');
+
+            return $m === '' || $this->t->can($f, $m);
+        };
+        $out = [];
+        foreach ($groups as $group => $items) {
+            foreach ($items as $it) {
+                $subs = array_filter($it[5] ?? [], fn ($s) => $can((string) ($s[2] ?? '')));
+                if (! $subs && ! $can((string) ($it[2] ?? ''))) continue;
+                if (! $subs) $out[] = ['label' => $it[0], 'path' => $it[1], 'group' => is_string($group) ? $group : '', 'parent' => ''];
+                foreach ($subs as $s) $out[] = ['label' => $s[0], 'path' => $s[1], 'group' => is_string($group) ? $group : '', 'parent' => $it[0]];
+            }
+        }
+        $out[] = ['label' => 'Help and support', 'path' => 'support', 'group' => '', 'parent' => ''];
+
+        return $out;
     }
 
     /* ------------------------------------------------------------------ prompt */

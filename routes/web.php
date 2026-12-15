@@ -150,11 +150,11 @@ Route::middleware('restaurant')->prefix('documents')->name('docs.')->controller(
 
 // Gokatale AI (button on every back-office page)
 Route::middleware('restaurant')->prefix('assistant')->name('assistant.')->controller(\App\Http\Controllers\Restaurant\AssistantController::class)->group(function () {
-    Route::post('chat', 'chat')->middleware('throttle:15,1')->name('chat');
+    Route::post('chat', 'chat')->middleware('throttle:30,1')->name('chat');
     Route::get('status', 'status')->name('status');
 });
 Route::prefix('assistant')->name('assistant.')->controller(\App\Http\Controllers\Restaurant\AssistantController::class)->group(function () {
-    Route::post('site', 'site')->middleware('throttle:6,1')->name('site');
+    Route::post('site', 'site')->middleware('throttle:12,1')->name('site');
     Route::get('site', 'siteStatus')->name('site.status');
 });
 

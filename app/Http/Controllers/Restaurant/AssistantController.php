@@ -15,8 +15,8 @@ class AssistantController extends Controller
     public function site(Request $request): JsonResponse
     {
         if ($bad = $this->guard($request)) return $bad;
-        if (! Assistant::siteEnabled()) {
-            return response()->json(['ok' => false, 'error' => Assistant::visible() ? 'Gokatale AI is being set up and will answer here very soon. For help now, chat with us on WhatsApp (the green button).' : 'The assistant is switched off.'], 503);
+        if (! Assistant::siteVisible()) {
+            return response()->json(['ok' => false, 'error' => 'The assistant is switched off.'], 503);
         }
 
         return response()->json((new Assistant(null, (string) $request->ip()))->ask($this->history($request), $request->input('question')));
@@ -64,8 +64,8 @@ class AssistantController extends Controller
     public function chat(Request $request, Tenant $tenant): JsonResponse
     {
         if ($bad = $this->guard($request)) return $bad;
-        if (! Assistant::enabled()) {
-            return response()->json(['ok' => false, 'error' => Assistant::visible() ? 'Gokatale AI is being set up and will answer here very soon. For help now, use Help & support or WhatsApp.' : 'The assistant is switched off.'], 503);
+        if (! Assistant::visible()) {
+            return response()->json(['ok' => false, 'error' => 'The assistant is switched off.'], 503);
         }
 
         return response()->json((new Assistant($tenant))->ask($this->history($request), $request->input('question')));

@@ -12,7 +12,7 @@
   var css = '#gk-ai-btn{position:fixed;right:18px;bottom:18px;z-index:9990;display:flex;align-items:center;gap:8px;border:0;border-radius:999px;'
     + 'background:#0b7a4b;color:#fff;font:600 14px/1 "Segoe UI",Arial,sans-serif;padding:12px 16px;box-shadow:0 6px 18px rgba(0,0,0,.22);cursor:pointer}'
     + '#gk-ai-btn svg{width:18px;height:18px}#gk-ai-btn:hover{background:#09663f}'
-    + '#gk-ai{position:fixed;right:18px;bottom:76px;z-index:9991;width:380px;max-width:calc(100vw - 24px);height:560px;max-height:calc(100dvh - 100px);'
+    + '#gk-ai{text-align:left;position:fixed;right:18px;bottom:76px;z-index:9991;width:380px;max-width:calc(100vw - 24px);height:560px;max-height:calc(100dvh - 100px);'
     + 'display:flex;flex-direction:column;background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.25);overflow:hidden;font:14px/1.45 "Segoe UI",Arial,sans-serif;color:#1f2a24}'
     + '#gk-ai[hidden]{display:none}#gk-ai header{background:#0b7a4b;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:8px}'
     + '#gk-ai header b{flex:1;font-size:15px}#gk-ai header small{opacity:.8;font-size:12px}#gk-ai header button{background:none;border:0;color:#fff;font-size:20px;cursor:pointer;padding:0 4px;line-height:1}'
