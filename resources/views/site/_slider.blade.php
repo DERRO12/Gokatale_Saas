@@ -1,4 +1,4 @@
-{{-- Home page hero slides (Super admin, Website). The first slide's heading is the page's h1. --}}
+{{-- Home page hero slides (Super admin, Website). The page's h1 says what the site is (for Google); slide titles are h2, since a slide can be an offer. --}}
 <section class="gk-slider" aria-roledescription="carousel" aria-label="Highlights" data-count="{{ $slides->count() }}">
   @foreach ($slides as $n => $s)
   <div class="gk-slide {{ $n === 0 ? 'on' : '' }}" role="group" aria-roledescription="slide" aria-label="{{ $n + 1 }} of {{ $slides->count() }}" @if ($n) aria-hidden="true" @endif>
@@ -7,7 +7,8 @@
     @endif
     <div class="gk-wrap">
       <div class="gk-slide-text">
-        @if ($n === 0)<h1>{{ $s->title }}</h1>@else<h2>{{ $s->title }}</h2>@endif
+        @if ($n === 0)<h1 class="gk-slide-kicker">Free POS software for restaurants, bars and shops in Uganda</h1>@endif
+        <h2>{{ $s->title }}</h2>
         @if ($s->subtitle)<p class="lead">{{ $s->subtitle }}</p>@endif
         @if ($s->btn1_label || $s->btn2_label)
         <div class="gk-hero-cta">

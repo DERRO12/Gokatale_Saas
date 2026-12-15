@@ -308,6 +308,7 @@ body.gk { font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif
 .gk-slide .gk-wrap{position:relative;z-index:2;width:100%}
 .gk-slide-text{max-width:640px;padding:70px 0 90px}
 .gk-slide-text h1,.gk-slide-text h2{font-size:52px;font-weight:800;line-height:1.08;margin:0 0 16px;color:#fff}
+.gk-slide-text h1.gk-slide-kicker{font-size:15px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fde68a;margin:0 0 12px;line-height:1.4}
 .gk-slide-text .lead{font-size:19px;color:rgba(255,255,255,.9);max-width:560px}
 .gk-slide-text .gk-slide-ghost{color:#fff!important;border-color:rgba(255,255,255,.5)}
 .gk-slide-text .gk-slide-ghost:hover{background:rgba(255,255,255,.12)}
