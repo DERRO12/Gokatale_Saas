@@ -73,19 +73,42 @@ class SeoController extends Controller
             $urls[] = [url($slug), '0.9', 'monthly', $page['shots'] ?? (($page['type'] ?? null) === 'retail' ? 'retail' : 'food')];
         }
         $urls[] = [route('blog.index'), '0.7', 'weekly', null];
-        foreach (\App\Models\BlogPost::live()->orderByDesc('published_at')->get(['slug']) as $post) {
-            $urls[] = [route('blog.show', $post->slug), '0.6', 'monthly', null];
+        foreach (\App\Models\BlogPost::live()->orderByDesc('published_at')->get(['slug', 'published_at', 'updated_at']) as $post) {
+            $urls[] = [route('blog.show', $post->slug), '0.6', 'monthly', null, ($post->updated_at ?? $post->published_at)?->toDateString()];
+        }
+        // Each business taking online orders has its own page (gokatale.tech/<business>): menu, photos, hours, address.
+        foreach (self::shopPages() as $slug => $day) {
+            $urls[] = [url($slug), '0.5', 'weekly', null, $day];
         }
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n";
-        foreach ($urls as [$loc, $prio, $freq, $shots]) {
+        foreach ($urls as $u) {
+            [$loc, $prio, $freq, $shots] = $u;
             $img = '';
             foreach ($shots ? self::shots($shots) : [] as $sh) {
                 $img .= '<image:image><image:loc>'.e($sh['url']).'</image:loc></image:image>';
             }
-            $xml .= '  <url><loc>'.e($loc).'</loc><lastmod>'.$today.'</lastmod><changefreq>'.$freq.'</changefreq><priority>'.$prio.'</priority>'.$img.'</url>'."\n";
+            $xml .= '  <url><loc>'.e($loc).'</loc><lastmod>'.($u[4] ?? $today).'</lastmod><changefreq>'.$freq.'</changefreq><priority>'.$prio.'</priority>'.$img.'</url>'."\n";
         }
 
         return response($xml."</urlset>\n", 200, ['Content-Type' => 'application/xml; charset=UTF-8', 'Cache-Control' => 'public, max-age=3600']);
+    }
+
+    /** Live businesses with an open online order page, and the day their page or menu last changed. */
+    public static function shopPages(): array
+    {
+        $free = require base_path('bootstrap/legacy.php');
+
+        return \Illuminate\Support\Facades\DB::table('tbl_companies as c')
+            ->join('tbl_outlets as o', fn ($j) => $j->on('o.company_id', '=', 'c.id')->where('o.del_status', 'Live')->where('o.gk_wa_enabled', 1))
+            ->where('c.id', '>', 1)->where('c.del_status', 'Live')->where('c.is_active', 1)->whereNotNull('c.slug')
+            ->groupBy('c.slug')->selectRaw('c.slug, MAX(DATE(c.created_date)) d')->limit(5000)->get()
+            ->filter(fn ($r) => $free->shopPathFree($r->slug))->mapWithKeys(fn ($r) => [$r->slug => $r->d ?: null])->all();
+    }
+
+    /** The IndexNow key file: proves to Bing and others that the pings come from this site. */
+    public function indexnow(): Response
+    {
+        return response(\App\Services\IndexNow::key(), 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 
     /** Home-screen app details; the icons follow Super admin, Website. */
@@ -112,7 +135,8 @@ class SeoController extends Controller
         // The public site is open; the restaurant back office, POS, admin and APIs are private and not for search results.
         $private = ['/superadmin', '/setup', '/overview', '/manage', '/support', '/welcome', '/api/', '/Api', '/Authentication/', '/Sale/', '/POSChecker/',
             '/Dashboard/', '/Kitchen/', '/Waiter/', '/Report/', '/Setting/', '/setting/', '/User/', '/Role/', '/Inventory', '/Purchase/',
-            '/Expense/', '/FoodMenu/', '/foodMenu/', '/Customer', '/customer/', '/Outlet/', '/Desktop_api/', '/Waiter_api/', '/download/'];
+            '/Expense/', '/FoodMenu/', '/foodMenu/', '/Customer', '/customer/', '/Outlet/', '/Desktop_api/', '/Waiter_api/', '/download/',
+            '/reset-password', '/assistant', '/order/', '/whatsapp-orders', '/accounts', '/documents', '/plan', '/upgrade'];
         $txt = "User-agent: *\nAllow: /\nAllow: /Authentication/index\n";
         foreach ($private as $p) {
             $txt .= "Disallow: $p\n";

@@ -30,6 +30,7 @@ class PlatformComposer
             'seo_description' => PlatformSetting::read('seo_description'),
             'google_verify' => PlatformSetting::read('google_site_verification'),
             'bing_verify' => PlatformSetting::read('bing_site_verification'),
+            'ga_id' => PlatformSetting::read('google_analytics_id'),
             'address' => PlatformSetting::read('business_address') ?: config('gokatale_seo.city').', '.config('gokatale_seo.country'),
             'social' => array_values(array_filter(array_map(fn ($k) => PlatformSetting::read('social_'.$k), ['facebook', 'instagram', 'x', 'tiktok', 'youtube', 'linkedin']))),
         ]);

@@ -22,6 +22,7 @@ Route::controller(SiteController::class)->group(function () {
 // Search engines: a landing page per kind of business (config/gokatale_seo.php), the sitemap and robots.txt.
 Route::controller(\App\Http\Controllers\Site\SeoController::class)->group(function () {
     Route::get('sitemap.xml', 'sitemap')->name('sitemap');
+    Route::get('indexnow.txt', 'indexnow')->name('indexnow');
     Route::get('robots.txt', 'robots')->name('robots');
     Route::get('site.webmanifest', 'manifest')->name('manifest');
     foreach (array_keys(config('gokatale_seo.pages')) as $slug) {

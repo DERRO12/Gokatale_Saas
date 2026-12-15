@@ -1,6 +1,6 @@
 @extends('admin.layout', ['title' => 'Blog'])
 
-@section('actions')<a class="gk-btn gk-btn-primary gk-btn-sm" href="{{ route('admin.blog.create') }}">Write an article</a>@endsection
+@section('actions')<form method="post" action="{{ route('admin.blog.ping') }}" style="display:inline" title="Sends every public page (home, business pages, articles) to Bing and the other IndexNow search engines. Google reads the sitemap.">@csrf<button class="gk-btn gk-btn-ghost gk-btn-sm">Tell search engines about all pages</button></form> <a class="gk-btn gk-btn-primary gk-btn-sm" href="{{ route('admin.blog.create') }}">Write an article</a>@endsection
 
 @section('content')
 <div class="gk-table-wrap">

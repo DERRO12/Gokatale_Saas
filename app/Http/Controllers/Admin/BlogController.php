@@ -34,14 +34,14 @@ class BlogController extends Controller
         $post = new BlogPost;
         $this->fill($request, $post);
 
-        return redirect()->route('admin.blog.edit', $post)->with('ok', 'Article saved.');
+        return redirect()->route('admin.blog.edit', $post)->with('ok', 'Article saved.'.$this->announce($post));
     }
 
     public function update(Request $request, BlogPost $post): RedirectResponse
     {
         $this->fill($request, $post);
 
-        return back()->with('ok', 'Article saved.');
+        return back()->with('ok', 'Article saved.'.$this->announce($post));
     }
 
     public function destroy(BlogPost $post): RedirectResponse
@@ -50,6 +50,27 @@ class BlogController extends Controller
         $post->delete();
 
         return redirect()->route('admin.blog.index')->with('ok', 'Article deleted.');
+    }
+
+    /** A published article is sent to Bing and the other IndexNow search engines right away. */
+    private function announce(BlogPost $post): string
+    {
+        if (! BlogPost::live()->whereKey($post->id)->exists()) return '';
+        $err = \App\Services\IndexNow::ping([route('blog.show', $post->slug), route('blog.index'), url('sitemap.xml')]);
+
+        return $err === null ? ' Search engines were told about it.' : '';
+    }
+
+    /** Super admin: send every public page to the IndexNow search engines (after big changes to the site). */
+    public function pingAll(): RedirectResponse
+    {
+        $urls = [url('/'), route('download'), route('signup'), route('blog.index')];
+        foreach (array_keys(config('gokatale_seo.pages')) as $s) $urls[] = url($s);
+        foreach (BlogPost::live()->pluck('slug') as $s) $urls[] = route('blog.show', $s);
+        foreach (array_keys(\App\Http\Controllers\Site\SeoController::shopPages()) as $s) $urls[] = url($s);
+        $err = \App\Services\IndexNow::ping($urls);
+
+        return back()->with($err === null ? 'ok' : 'error', $err ?? 'Sent '.count($urls).' pages to Bing and the other IndexNow search engines.');
     }
 
     private function fill(Request $request, BlogPost $post): void

@@ -62,6 +62,7 @@ Route::middleware(['auth', 'super-admin'])->group(function () {
         Route::get('{post}', 'edit')->whereNumber('post')->name('edit');
         Route::post('{post}', 'update')->whereNumber('post')->name('update');
         Route::delete('{post}', 'destroy')->whereNumber('post')->name('destroy');
+        Route::post('tell-search-engines', 'pingAll')->name('ping');
     });
 
     Route::get('logs', [\App\Http\Controllers\Admin\LogController::class, 'index'])->name('logs.index');

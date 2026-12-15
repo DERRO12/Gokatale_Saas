@@ -63,7 +63,7 @@ class SiteController extends Controller
 
     public function pricing(): RedirectResponse
     {
-        return redirect()->to(route('home').'#pricing');
+        return redirect()->to(route('home').'#pricing', 301);   // permanent, so Google gives the home page the credit
     }
 
     public function signup(Request $request): View

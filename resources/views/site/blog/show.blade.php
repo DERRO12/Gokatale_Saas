@@ -6,7 +6,7 @@
     'publisher' => ['@id' => url('/').'#org'], 'mainEntityOfPage' => route('blog.show', $post->slug),
   ] + array_filter(['image' => $post->coverUrl()])];
 @endphp
-@extends('layouts.site', ['title' => $post->title.' | '.$platform['name'], 'description' => $post->excerpt ?: \Illuminate\Support\Str::limit(strip_tags($post->html()), 155), 'crumbs' => [['Blog', route('blog.index')], [$post->title, route('blog.show', $post->slug)]], 'schema' => $schema, 'image' => $post->coverUrl()])
+@extends('layouts.site', ['title' => $post->title.' | '.$platform['name'], 'description' => $post->excerpt ?: \Illuminate\Support\Str::limit(strip_tags($post->html()), 155), 'crumbs' => [['Blog', route('blog.index')], [$post->title, route('blog.show', $post->slug)]], 'schema' => $schema, 'image' => $post->coverUrl(), 'ogType' => 'article', 'ogExtra' => array_filter(['article:published_time' => $post->published_at?->toAtomString(), 'article:modified_time' => $post->updated_at?->toAtomString()])])
 
 @section('content')
 @include('site.blog._style')

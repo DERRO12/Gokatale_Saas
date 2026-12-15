@@ -34,7 +34,9 @@
 <meta name="geo.placename" content="{{ $platform['address'] }}">
 @if ($platform['google_verify'])<meta name="google-site-verification" content="{{ $platform['google_verify'] }}">@endif
 @if ($platform['bing_verify'])<meta name="msvalidate.01" content="{{ $platform['bing_verify'] }}">@endif
-<meta property="og:type" content="website">
+<meta property="og:type" content="{{ $ogType ?? 'website' }}">
+@foreach ($ogExtra ?? [] as $k => $v)<meta property="{{ $k }}" content="{{ $v }}">
+@endforeach
 <meta property="og:site_name" content="{{ $siteName }}">
 <meta property="og:locale" content="en_UG">
 <meta property="og:title" content="{{ $metaTitle }}">
@@ -56,6 +58,11 @@
 @foreach ($ld as $block)
 <script type="application/ld+json">{!! json_encode($block, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 @endforeach
+@if ($platform['ga_id'] ?? null)
+<script async src="https://www.googletagmanager.com/gtag/js?id={{ $platform['ga_id'] }}"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','{{ $platform['ga_id'] }}',{anonymize_ip:true});</script>
+@endif
+<link rel="preload" as="style" href="{{ asset('assets/gokatale/gk.css') }}?v={{ @filemtime(public_path('assets/gokatale/gk.css')) }}">
 <link rel="stylesheet" href="{{ asset('assets/gokatale/gk.css') }}?v={{ @filemtime(public_path('assets/gokatale/gk.css')) }}">
 </head>
 <body class="gk">
