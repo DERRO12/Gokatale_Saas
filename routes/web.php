@@ -138,9 +138,11 @@ Route::middleware('restaurant')->prefix('accounts')->name('accounts.')->controll
 
 // Sales → Quotations and Invoices.
 Route::middleware('restaurant')->prefix('documents')->name('docs.')->controller(\App\Http\Controllers\Restaurant\DocumentsController::class)->group(function () {
-    Route::get('{plural}', 'index')->whereIn('plural', ['quotes', 'invoices'])->name('index');
-    Route::get('{plural}/new', 'create')->whereIn('plural', ['quotes', 'invoices'])->name('create');
-    Route::post('{plural}', 'store')->whereIn('plural', ['quotes', 'invoices'])->middleware('throttle:60,1')->name('store');
+    Route::get('{plural}', 'index')->whereIn('plural', ['quotes', 'invoices', 'lpos'])->name('index');
+    Route::get('{plural}/new', 'create')->whereIn('plural', ['quotes', 'invoices', 'lpos'])->name('create');
+    Route::post('{plural}', 'store')->whereIn('plural', ['quotes', 'invoices', 'lpos'])->middleware('throttle:60,1')->name('store');
+    Route::get('{id}/pdf', 'pdf')->whereNumber('id')->name('pdf');
+    Route::post('{id}/email', 'email')->whereNumber('id')->middleware('throttle:20,1')->name('email');
     Route::get('{id}', 'show')->whereNumber('id')->name('show');
     Route::get('{id}/edit', 'edit')->whereNumber('id')->name('edit');
     Route::post('{id}', 'update')->whereNumber('id')->name('update');
@@ -150,6 +152,16 @@ Route::middleware('restaurant')->prefix('documents')->name('docs.')->controller(
     Route::post('{id}/payment/{payment}/delete', 'unpay')->whereNumber('id')->whereNumber('payment')->name('unpay');
     Route::post('{id}/delete', 'destroy')->whereNumber('id')->name('destroy');
 });
+
+// E-receipts: any sale as a PDF, by email or as a WhatsApp link
+Route::middleware('restaurant')->prefix('documents/receipts')->name('receipts.')->controller(\App\Http\Controllers\Restaurant\ReceiptsController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('{id}/pdf', 'pdf')->whereNumber('id')->name('pdf');
+    Route::post('{id}/email', 'email')->whereNumber('id')->middleware('throttle:20,1')->name('email');
+});
+// The private PDF link sent to customers and suppliers on WhatsApp (signed, no login)
+Route::get('paper/{type}/{id}', [\App\Http\Controllers\Site\PaperController::class, 'show'])->whereIn('type', ['doc', 'sale'])->whereNumber('id')
+    ->middleware(['signed', 'throttle:60,1'])->name('paper.public');
 
 // Gokatale AI (button on every back-office page)
 Route::middleware('restaurant')->prefix('assistant')->name('assistant.')->controller(\App\Http\Controllers\Restaurant\AssistantController::class)->group(function () {

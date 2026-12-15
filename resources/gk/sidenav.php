@@ -24,7 +24,7 @@ if (!function_exists('gk_sidenav_items')) {
                     ['Kitchen and bar screens', 'Kitchen/kitchens', 'view-98'], ['Waiter screen', 'Waiter/panel', 'view-104'],
                 ]],
                 ['Sales', 'Sale/sales', 'view-123', 'M3 3v18h18M7 15l4-4 3 3 5-6', ['sale', 'customer_due_receive', 'promotion', 'documents'], [
-                    ['All sales', 'Sale/sales', 'view-123'], ['Customer payments', 'Customer_due_receive/customerDueReceives', 'view-151'], ['Take a customer payment', 'Customer_due_receive/addCustomerDueReceive', 'add-151'], ['Quotations', 'documents/quotes', 'view-123'], ['Invoices', 'documents/invoices', 'view-123'], ['Promotions and discounts', 'Promotion/promotions', 'view-118'],
+                    ['All sales', 'Sale/sales', 'view-123'], ['Customer payments', 'Customer_due_receive/customerDueReceives', 'view-151'], ['Take a customer payment', 'Customer_due_receive/addCustomerDueReceive', 'add-151'], ['E-receipts (PDF, email, WhatsApp)', 'documents/receipts', 'view-123'], ['Quotations', 'documents/quotes', 'view-123'], ['Invoices', 'documents/invoices', 'view-123'], ['Promotions and discounts', 'Promotion/promotions', 'view-118'],
                 ]],
                 ['Customers', 'manage/customers', 'view-249', 'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8z', ['customer'], [
                     ['All customers', 'manage/customers', 'view-249'], ['Birthdays and discounts', 'customer/customers', 'view-249'], ['Import customers', 'customer/uploadCustomer', 'upload_customer-249'],
@@ -38,7 +38,7 @@ if (!function_exists('gk_sidenav_items')) {
                     ['Stock levels', 'Inventory/index', 'view-129'], ['Running low', 'Inventory/getInventoryAlertList', 'view-173'], ['Stock by menu item', 'Inventory/inventoryFoodMenu', 'view-346'], ['Ingredients', 'manage/ingredients', 'view-217'], ['Ingredient categories', 'manage/ingredient-categories', 'view-207'], ['Units', 'manage/units', 'view-212'], ['Stock corrections', 'Inventory_adjustment/inventoryAdjustments', 'view-131'], ['Waste', 'Waste/wastes', 'view-137'], ['Transfers between outlets', 'Transfer/transfers', 'view-112'], ['Production', 'Production/productions', 'view-340'],
                 ]],
                 ['Purchases', 'Purchase/purchases', 'view-106', 'M6 6h15l-2 9H8zM6 6L5 3H2m6 18a1 1 0 100-2 1 1 0 000 2zm10 0a1 1 0 100-2 1 1 0 000 2z', ['purchase', 'supplier', 'supplierpayment'], [
-                    ['Purchases', 'Purchase/purchases', 'view-106'], ['New purchase', 'Purchase/addEditPurchase', 'add-106'], ['Suppliers', 'manage/suppliers', 'view-244'], ['Pay a supplier', 'SupplierPayment/addSupplierPayment', 'add-147'], ['Supplier payments', 'SupplierPayment/supplierPayments', 'view-147'],
+                    ['Purchases', 'Purchase/purchases', 'view-106'], ['New purchase', 'Purchase/addEditPurchase', 'add-106'], ['Purchase orders (LPO)', 'documents/lpos', 'view-106'], ['Suppliers', 'manage/suppliers', 'view-244'], ['Pay a supplier', 'SupplierPayment/addSupplierPayment', 'add-147'], ['Supplier payments', 'SupplierPayment/supplierPayments', 'view-147'],
                 ]],
                 ['Expenses', 'Expense/expenses', 'view-142', 'M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6', ['expense', 'expenseitems'], [
                     ['Expenses', 'Expense/expenses', 'view-142'], ['Add expense', 'Expense/addEditExpense', 'add-142'], ['Expense types', 'manage/expense-types', 'view-255'],

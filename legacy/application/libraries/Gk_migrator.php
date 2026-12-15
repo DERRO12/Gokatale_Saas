@@ -827,4 +827,12 @@ class Gk_migrator {
             $this->db->query('ALTER TABLE gk_activity ADD INDEX idx_act_ip (ip, created_at)');
         }
     }
+
+    /** LPOs (purchase orders to suppliers) live with quotations and invoices; documents can be emailed. */
+    public function m20261215_5_lpo_email() {
+        $this->db->query("ALTER TABLE gk_docs MODIFY kind ENUM('quote','invoice','lpo') NOT NULL");
+        $this->addColumn('gk_docs', 'supplier_id', "INT NULL AFTER customer_id");
+        $this->addColumn('gk_docs', 'customer_email', "VARCHAR(120) NOT NULL DEFAULT '' AFTER customer_phone");
+        $this->addColumn('gk_docs', 'sent_at', "DATETIME NULL");
+    }
 }

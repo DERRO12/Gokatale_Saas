@@ -27,13 +27,13 @@
       <div style="line-height:1.5">{{ $outlet->address ?? $company->address }}<br>{{ $outlet->phone ?? $company->phone }}@if ($outlet && $outlet->email) · {{ $outlet->email }}@endif
         @if ($company->tax_registration_no)<br>{{ $company->tax_title ?: 'TIN' }}: {{ $company->tax_registration_no }}@endif</div>
     </div>
-    <div><h1>{{ $label }}</h1>
+    <div><h1>{{ $doc->kind === 'lpo' ? 'Purchase order' : $label }}</h1>
       <div class="gkp-meta"><b>{{ $doc->number }}</b><br>Date: {{ \Carbon\Carbon::parse($doc->doc_date)->format('j M Y') }}
-        @if ($doc->due_date)<br>{{ $doc->kind === 'quote' ? 'Valid until' : 'Due' }}: {{ \Carbon\Carbon::parse($doc->due_date)->format('j M Y') }}@endif</div></div>
+        @if ($doc->due_date)<br>{{ ['quote' => 'Valid until', 'invoice' => 'Due', 'lpo' => 'Deliver by'][$doc->kind] }}: {{ \Carbon\Carbon::parse($doc->due_date)->format('j M Y') }}@endif</div></div>
   </div>
   <div class="gkp-to">
-    <div><div style="color:#789;font-size:12px;text-transform:uppercase">{{ $doc->kind === 'quote' ? 'Prepared for' : 'Bill to' }}</div>
-      <b>{{ $doc->customer_name }}</b><br>{{ $doc->customer_phone }}@if ($doc->customer_address)<br>{{ $doc->customer_address }}@endif</div>
+    <div><div style="color:#789;font-size:12px;text-transform:uppercase">{{ ['quote' => 'Prepared for', 'invoice' => 'Bill to', 'lpo' => 'Supplier'][$doc->kind] }}</div>
+      <b>{{ $doc->customer_name }}</b><br>{{ $doc->customer_phone }}@if ($doc->customer_email ?? '')<br>{{ $doc->customer_email }}@endif@if ($doc->customer_address)<br>{{ $doc->customer_address }}@endif</div>
   </div>
   <table>
     <thead><tr><th>#</th><th>Item</th><th class="n">Qty</th><th class="n">Price ({{ $cur }})</th><th class="n">Total ({{ $cur }})</th></tr></thead>

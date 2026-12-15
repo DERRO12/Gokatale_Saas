@@ -17,19 +17,24 @@ use Illuminate\Validation\Rule;
  */
 class DocumentsController extends Controller
 {
-    public const KINDS = ['quotes' => 'quote', 'invoices' => 'invoice'];
+    public const KINDS = ['quotes' => 'quote', 'invoices' => 'invoice', 'lpos' => 'lpo'];
 
-    public const LABEL = ['quote' => 'Quotation', 'invoice' => 'Invoice'];
+    public const LABEL = ['quote' => 'Quotation', 'invoice' => 'Invoice', 'lpo' => 'LPO'];
 
-    private function guard(Tenant $t): void
+    public const PLURAL = ['quote' => 'quotes', 'invoice' => 'invoices', 'lpo' => 'lpos'];
+
+    /** Quotations and invoices need Sales; LPOs (purchase orders to suppliers) need Purchases. */
+    private function guard(Tenant $t, ?string $kind = null): void
     {
-        abort_unless($t->can('view', 123), 403, 'Your role does not allow sales documents. Ask the owner to give you access to Sales.');
+        $ok = $kind === 'lpo' ? $t->can('view', 106) : ($kind ? $t->can('view', 123) : ($t->can('view', 123) || $t->can('view', 106)));
+        abort_unless($ok, 403, $kind === 'lpo' ? 'Your role does not allow purchases. Ask the owner to give you access to Purchases.' : 'Your role does not allow sales documents. Ask the owner to give you access to Sales.');
     }
 
     private function doc(Tenant $t, int $id): object
     {
         $d = DB::table('gk_docs')->where('company_id', $t->company->id)->where('id', $id)->where('del_status', 'Live')->first();
         abort_unless($d, 404);
+        $this->guard($t, $d->kind);
 
         return $d;
     }
@@ -37,7 +42,7 @@ class DocumentsController extends Controller
     /** Invoice status from what was paid; quotes keep the status they were given. */
     public static function status(object $d): string
     {
-        if ($d->kind === 'quote' || $d->status === 'cancelled') return $d->status;
+        if ($d->kind !== 'invoice' || $d->status === 'cancelled') return $d->status;
         if ((float) $d->paid >= (float) $d->total - 0.005) return 'paid';
 
         return (float) $d->paid > 0 ? 'part paid' : (($d->due_date && $d->due_date < now()->toDateString()) ? 'overdue' : 'unpaid');
@@ -45,14 +50,14 @@ class DocumentsController extends Controller
 
     public function index(Request $r, Tenant $t, string $plural)
     {
-        $this->guard($t);
         $kind = self::KINDS[$plural] ?? abort(404);
+        $this->guard($t, $kind);
         $q = trim((string) $r->query('q'));
         $rows = DB::table('gk_docs')->where('company_id', $t->company->id)->where('kind', $kind)->where('del_status', 'Live')
             ->when($q !== '', fn ($w) => $w->where(fn ($s) => $s->where('number', 'like', "%$q%")->orWhere('customer_name', 'like', "%$q%")->orWhere('customer_phone', 'like', "%$q%")))
             ->orderByDesc('doc_date')->orderByDesc('id')->limit(500)->get();
         if ($r->query('export') === 'xlsx') {
-            $x = [[self::LABEL[$kind], 'Date', $kind === 'invoice' ? 'Due' : 'Valid until', 'Customer', 'Phone', 'Subtotal', 'Discount', 'Tax', 'Total', 'Paid', 'Balance', 'Status']];
+            $x = [[self::LABEL[$kind], 'Date', ['quote' => 'Valid until', 'invoice' => 'Due', 'lpo' => 'Deliver by'][$kind], $kind === 'lpo' ? 'Supplier' : 'Customer', 'Phone', 'Subtotal', 'Discount', 'Tax', 'Total', 'Paid', 'Balance', 'Status']];
             foreach ($rows as $d) {
                 $x[] = [$d->number, $d->doc_date, $d->due_date, $d->customer_name, $d->customer_phone, (float) $d->subtotal, (float) $d->discount, (float) $d->tax, (float) $d->total,
                     (float) $d->paid, (float) $d->total - (float) $d->paid, self::status($d)];
@@ -67,8 +72,8 @@ class DocumentsController extends Controller
 
     public function create(Request $r, Tenant $t, string $plural)
     {
-        $this->guard($t);
         $kind = self::KINDS[$plural] ?? abort(404);
+        $this->guard($t, $kind);
 
         return $this->form($t, $kind, null);
     }
@@ -90,8 +95,10 @@ class DocumentsController extends Controller
         return view('restaurant.documents.form', [
             'kind' => $kind, 'doc' => $d, 'company' => $t->company,
             'items' => $d ? DB::table('gk_doc_items')->where('doc_id', $d->id)->orderBy('id')->get() : collect(),
-            'menu' => DB::table('tbl_food_menus')->where('company_id', $c)->where('del_status', 'Live')->orderBy('name')->get(['id', 'name', 'sale_price']),
-            'customers' => DB::table('tbl_customers')->where('company_id', $c)->where('del_status', 'Live')->orderBy('name')->limit(2000)->get(['id', 'name', 'phone', 'address']),
+            'menu' => $kind === 'lpo'
+                ? DB::table('tbl_ingredients')->where('company_id', $c)->where('del_status', 'Live')->orderBy('name')->get(['id', 'name', 'purchase_price as sale_price'])
+                : DB::table('tbl_food_menus')->where('company_id', $c)->where('del_status', 'Live')->orderBy('name')->get(['id', 'name', 'sale_price']),
+            'customers' => DB::table($kind === 'lpo' ? 'tbl_suppliers' : 'tbl_customers')->where('company_id', $c)->where('del_status', 'Live')->orderBy('name')->limit(2000)->get(['id', 'name', 'phone', 'address', 'email']),
         ]);
     }
 
@@ -100,6 +107,7 @@ class DocumentsController extends Controller
         $this->guard($t);
         $old = $id ? $this->doc($t, $id) : null;
         $kind = $old ? $old->kind : (self::KINDS[$plural] ?? abort(404));
+        $this->guard($t, $kind);
         if ($old) {
             abort_if(($old->kind === 'invoice' && (float) $old->paid > 0) || $old->status === 'converted', 403);
         }
@@ -109,6 +117,7 @@ class DocumentsController extends Controller
             'customer_id' => ['nullable', 'integer'],
             'customer_name' => ['required', 'string', 'max:120'],
             'customer_phone' => ['nullable', 'string', 'max:40'],
+            'customer_email' => ['nullable', 'email', 'max:120'],
             'customer_address' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'discount' => ['nullable', 'numeric', 'min:0'],
@@ -130,10 +139,10 @@ class DocumentsController extends Controller
         $sub = array_sum(array_column($lines, 'total'));
         $disc = min($sub, round((float) ($d['discount'] ?? 0), 2));
         $tax = round(($sub - $disc) * (float) ($d['tax_percent'] ?? 0) / 100, 2);
-        $customerId = ! empty($d['customer_id']) && DB::table('tbl_customers')->where('company_id', $t->company->id)->where('id', $d['customer_id'])->exists() ? (int) $d['customer_id'] : null;
+        $customerId = ! empty($d['customer_id']) && DB::table($kind === 'lpo' ? 'tbl_suppliers' : 'tbl_customers')->where('company_id', $t->company->id)->where('id', $d['customer_id'])->exists() ? (int) $d['customer_id'] : null;
         $values = [
-            'doc_date' => $d['doc_date'], 'due_date' => $d['due_date'] ?? null, 'customer_id' => $customerId, 'customer_name' => $d['customer_name'],
-            'customer_phone' => (string) ($d['customer_phone'] ?? ''), 'customer_address' => (string) ($d['customer_address'] ?? ''), 'notes' => $d['notes'] ?? null,
+            'doc_date' => $d['doc_date'], 'due_date' => $d['due_date'] ?? null, 'customer_id' => $kind === 'lpo' ? null : $customerId, 'supplier_id' => $kind === 'lpo' ? $customerId : null,
+            'customer_name' => $d['customer_name'], 'customer_phone' => (string) ($d['customer_phone'] ?? ''), 'customer_email' => (string) ($d['customer_email'] ?? ''), 'customer_address' => (string) ($d['customer_address'] ?? ''), 'notes' => $d['notes'] ?? null,
             'subtotal' => $sub, 'discount' => $disc, 'tax_percent' => (float) ($d['tax_percent'] ?? 0), 'tax' => $tax, 'total' => $sub - $disc + $tax, 'updated_at' => now(),
         ];
         $docId = DB::transaction(function () use ($old, $values, $lines, $kind, $t) {
@@ -143,7 +152,7 @@ class DocumentsController extends Controller
                 $id = $old->id;
             } else {
                 $id = DB::table('gk_docs')->insertGetId($values + ['company_id' => $t->company->id, 'outlet_id' => $t->outletId, 'kind' => $kind,
-                    'number' => $this->nextNumber($t->company->id, $kind), 'status' => $kind === 'quote' ? 'open' : 'unpaid', 'user_id' => $t->user->id, 'created_at' => now()]);
+                    'number' => $this->nextNumber($t->company->id, $kind), 'status' => $kind === 'invoice' ? 'unpaid' : 'open', 'user_id' => $t->user->id, 'created_at' => now()]);
             }
             foreach ($lines as $l) DB::table('gk_doc_items')->insert($l + ['doc_id' => $id]);
 
@@ -160,7 +169,7 @@ class DocumentsController extends Controller
 
     private function nextNumber(int $company, string $kind): string
     {
-        $prefix = $kind === 'quote' ? 'Q-' : 'INV-';
+        $prefix = ['quote' => 'Q-', 'invoice' => 'INV-', 'lpo' => 'LPO-'][$kind];
         $last = DB::table('gk_docs')->where('company_id', $company)->where('kind', $kind)->lockForUpdate()->orderByDesc('id')->value('number');
         $n = $last && preg_match('/(\d+)$/', $last, $m) ? (int) $m[1] + 1 : 1;
 
@@ -182,7 +191,32 @@ class DocumentsController extends Controller
             'linked' => DB::table('gk_docs')->where('company_id', $t->company->id)->where('del_status', 'Live')
                 ->where(fn ($q) => $q->where('from_doc_id', $d->id)->orWhere('id', $d->from_doc_id ?: 0))->first(),
             'logo' => $t->company->invoice_logo ? url('images/'.$t->company->invoice_logo) : null,
+            'pdfLink' => \App\Services\Paperwork::link('doc', $d->id),
+            'emailTo' => $d->customer_email ?: (string) DB::table($d->kind === 'lpo' ? 'tbl_suppliers' : 'tbl_customers')->where('id', $d->kind === 'lpo' ? ($d->supplier_id ?: 0) : ($d->customer_id ?: 0))->value('email'),
         ]);
+    }
+
+    /** The document as a PDF file. */
+    public function pdf(Request $r, Tenant $t, int $id)
+    {
+        [$bytes, $name] = \App\Services\Paperwork::docPdf($this->doc($t, $id));
+
+        return \App\Support\Pdf::response($bytes, $name, (bool) $r->query('download'));
+    }
+
+    /** Emails the PDF to the customer or supplier. */
+    public function email(Request $r, Tenant $t, int $id): RedirectResponse
+    {
+        $d = $this->doc($t, $id);
+        $v = $r->validate(['to' => ['required', 'email', 'max:120'], 'message' => ['nullable', 'string', 'max:2000']]);
+        [$bytes, $name] = \App\Services\Paperwork::docPdf($d);
+        $label = $d->kind === 'lpo' ? 'Purchase order (LPO)' : self::LABEL[$d->kind];
+        $err = \App\Services\Paperwork::email($t->company, $v['to'], $label.' '.$d->number.' from '.$t->company->business_name,
+            trim((string) ($v['message'] ?? '')) ?: 'Hello '.$d->customer_name.",\n\nPlease find attached ".strtolower($label).' '.$d->number.'.', $bytes, $name);
+        if ($err !== null) return back()->withErrors(['to' => 'The email was not sent: '.$err]);
+        DB::table('gk_docs')->where('id', $d->id)->update(['sent_at' => now()] + ($d->customer_email ? [] : ['customer_email' => $v['to']]));
+
+        return back()->with('ok', $label.' '.$d->number.' was emailed to '.$v['to'].' as a PDF.');
     }
 
     public function convert(Tenant $t, int $id): RedirectResponse
@@ -212,7 +246,7 @@ class DocumentsController extends Controller
     {
         $this->guard($t);
         $d = $this->doc($t, $id);
-        $allowed = $d->kind === 'quote' ? ['open', 'accepted', 'declined'] : ['cancelled', 'unpaid'];
+        $allowed = ['quote' => ['open', 'accepted', 'declined'], 'invoice' => ['cancelled', 'unpaid'], 'lpo' => ['open', 'received', 'cancelled']][$d->kind];
         $s = $r->validate(['status' => ['required', Rule::in($allowed)]])['status'];
         abort_if($d->kind === 'invoice' && $s === 'cancelled' && (float) $d->paid > 0, 403, 'Remove the payments before cancelling this invoice.');
         abort_if($d->status === 'converted', 403);
@@ -269,6 +303,6 @@ class DocumentsController extends Controller
         abort_if((float) $d->paid > 0, 403, 'This invoice has payments. Remove them first.');
         DB::table('gk_docs')->where('id', $d->id)->update(['del_status' => 'Deleted']);
 
-        return redirect()->route('docs.index', $d->kind === 'quote' ? 'quotes' : 'invoices')->with('ok', self::LABEL[$d->kind].' '.$d->number.' deleted.');
+        return redirect()->route('docs.index', self::PLURAL[$d->kind])->with('ok', self::LABEL[$d->kind].' '.$d->number.' deleted.');
     }
 }
