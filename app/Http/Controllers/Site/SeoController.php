@@ -105,6 +105,55 @@ class SeoController extends Controller
             ->filter(fn ($r) => $free->shopPathFree($r->slug))->mapWithKeys(fn ($r) => [$r->slug => $r->d ?: null])->all();
     }
 
+    /** Businesses that use Gokatale, as typed in Platform settings (Name | Town | kind). */
+    public static function customers(): array
+    {
+        $out = [];
+        foreach (preg_split('/\R/', (string) \App\Models\PlatformSetting::read('featured_customers', '')) as $line) {
+            $p = array_map('trim', explode('|', $line));
+            if (($p[0] ?? '') !== '') $out[] = ['name' => mb_substr($p[0], 0, 80), 'town' => mb_substr($p[1] ?? '', 0, 60), 'kind' => mb_substr($p[2] ?? '', 0, 60)];
+        }
+
+        return array_slice($out, 0, 30);
+    }
+
+    /**
+     * /llms.txt: a plain summary of Gokatale for AI assistants (what it is, who it is for, prices, apps, pages),
+     * built from the live plans, pages, articles and settings so it is never out of date.
+     */
+    public function llms(): Response
+    {
+        $p = app(\App\View\Composers\PlatformComposer::class)->data();
+        $name = $p['name'];
+        $cur = $p['currency'] ?? 'UGX';
+        $t = "# {$name}\n\n> {$name} is point of sale (POS) and back-office software made in and for Uganda, for restaurants, bars, cafés, hotels, fast food, bakeries, supermarkets and retail shops. It runs in the browser, as a Windows till app that works offline, and as an Android app. It has a free plan with no end date.\n\n";
+        $t .= "## What it does\n\n- Till for dine in, take away and delivery, with tables and waiters\n- Kitchen and bar tickets on screen and on printers\n- Mobile money (MTN MoMo, Airtel Money), cash, card and split payments\n- Stock, recipes and ingredients, purchases, suppliers, low-stock alerts, barcode selling for shops\n- Expenses, daily Z report, profit, sales by item, staff and outlet\n- Built-in accounting: cash book, profit and loss, balance sheet, quotations and invoices\n- Each business gets its own online order page and QR code; orders arrive on WhatsApp and in the POS\n- Several outlets/branches under one account, staff roles and permissions\n- Works offline on the Windows till and syncs when the internet returns\n- Gokatale AI assistant answers questions about sales and how to use the system\n\n";
+        $t .= "## Prices\n\n";
+        foreach (\App\Models\Plan::live()->orderBy('monthly_cost')->get() as $plan) {
+            $t .= '- '.$plan->plan_name.': '.($plan->isFree() ? 'free, no end date' : $cur.' '.number_format((float) $plan->monthly_cost).' per month')."\n";
+        }
+        $t .= "\nPayment by mobile money or bank. No card needed to start.\n\n";
+        if ($p['customers']) {
+            $t .= "## Businesses using {$name}\n\n";
+            foreach ($p['customers'] as $c) $t .= '- '.$c['name'].($c['town'] ? ', '.$c['town'] : '').($c['kind'] ? ' ('.$c['kind'].')' : '')."\n";
+            $t .= "\n";
+        }
+        $t .= "## Pages\n\n- [Home]( ".url('/')." ): overview, features, prices and FAQ\n- [Start free](".route('signup')."): create an account in about a minute\n- [Download the apps](".route('download')."): Windows till (offline) and Android\n";
+        foreach (config('gokatale_seo.pages') as $slug => $pg) $t .= '- ['.$pg['title'].']('.url($slug).'): '.$pg['description']."\n";
+        $posts = \App\Models\BlogPost::live()->orderByDesc('published_at')->limit(30)->get(['slug', 'title', 'excerpt']);
+        if ($posts->isNotEmpty()) {
+            $t .= "\n## Articles\n\n";
+            foreach ($posts as $a) $t .= '- ['.$a->title.']('.route('blog.show', $a->slug).')'.($a->excerpt ? ': '.$a->excerpt : '')."\n";
+        }
+        $t .= "\n## Contact\n\n- Website: ".url('/')."\n";
+        if ($p['support_phone']) $t .= '- Phone: '.$p['support_phone']."\n";
+        if ($p['whatsapp']) $t .= '- WhatsApp: https://wa.me/'.$p['whatsapp']."\n";
+        if ($p['support_email']) $t .= '- Email: '.$p['support_email']."\n";
+        $t .= '- Location: '.$p['address']."\n";
+
+        return response(str_replace('( '.url('/'), '('.url('/'), $t), 200, ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'public, max-age=3600']);
+    }
+
     /** The IndexNow key file: proves to Bing and others that the pings come from this site. */
     public function indexnow(): Response
     {
@@ -137,9 +186,15 @@ class SeoController extends Controller
             '/Dashboard/', '/Kitchen/', '/Waiter/', '/Report/', '/Setting/', '/setting/', '/User/', '/Role/', '/Inventory', '/Purchase/',
             '/Expense/', '/FoodMenu/', '/foodMenu/', '/Customer', '/customer/', '/Outlet/', '/Desktop_api/', '/Waiter_api/', '/download/',
             '/reset-password', '/assistant', '/order/', '/whatsapp-orders', '/accounts', '/documents', '/plan', '/upgrade'];
-        $txt = "User-agent: *\nAllow: /\nAllow: /Authentication/index\n";
-        foreach ($private as $p) {
-            $txt .= "Disallow: $p\n";
+        // Search engines and AI assistants (ChatGPT, Claude, Perplexity, Gemini, Copilot...) may read the public site,
+        // so they can answer "which POS for my restaurant in Uganda?" with it. Each named bot gets the same rules.
+        $txt = '';
+        foreach (['*', 'Googlebot', 'Bingbot', 'OAI-SearchBot', 'ChatGPT-User', 'GPTBot', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot', 'Applebot-Extended', 'meta-externalagent', 'DuckAssistBot'] as $bot) {
+            $txt .= "User-agent: $bot\nAllow: /\nAllow: /Authentication/index\nAllow: /llms.txt\n";
+            foreach ($private as $p) {
+                $txt .= "Disallow: $p\n";
+            }
+            $txt .= "\n";
         }
         $txt .= "\nSitemap: ".url('sitemap.xml')."\n";
 

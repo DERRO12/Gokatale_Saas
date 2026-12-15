@@ -12,7 +12,13 @@ class PlatformComposer
 {
     public function compose(View $view): void
     {
-        $view->with('platform', [
+        $view->with('platform', $this->data());
+    }
+
+    /** The same details for code that is not a view (llms.txt). */
+    public function data(): array
+    {
+        return [
             'name' => PlatformSetting::read('platform_name'),
             'currency' => PlatformSetting::read('currency'),
             'support_email' => PlatformSetting::read('support_email'),
@@ -31,8 +37,9 @@ class PlatformComposer
             'google_verify' => PlatformSetting::read('google_site_verification'),
             'bing_verify' => PlatformSetting::read('bing_site_verification'),
             'ga_id' => PlatformSetting::read('google_analytics_id'),
+            'customers' => \App\Http\Controllers\Site\SeoController::customers(),
             'address' => PlatformSetting::read('business_address') ?: config('gokatale_seo.city').', '.config('gokatale_seo.country'),
             'social' => array_values(array_filter(array_map(fn ($k) => PlatformSetting::read('social_'.$k), ['facebook', 'instagram', 'x', 'tiktok', 'youtube', 'linkedin']))),
-        ]);
+        ];
     }
 }

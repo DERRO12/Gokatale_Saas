@@ -166,6 +166,9 @@ class AssistantLocal
     private function siteAnswer(string $q): string
     {
         $name = PlatformSetting::read('platform_name') ?: 'Gokatale POS';
+        if (preg_match('/\b(who (uses|is using)|customers|clients|used by|references?|which (businesses|companies|restaurants|shops))\b/', $q) && ($users = \App\Http\Controllers\Site\SeoController::customers())) {
+            return "Some of the businesses using {$name}:\n".implode("\n", array_map(fn ($c) => '- **'.$c['name'].'**'.($c['town'] ? ', '.$c['town'] : '').($c['kind'] ? ' ('.$c['kind'].')' : ''), $users))."\n\nYou can [start free](/signup) the same way.";
+        }
         if (preg_match('/\b(price|prices|pricing|cost|how much|plan|plans|package|fee|subscription|free)\b/', $q)) {
             $trial = (int) PlatformSetting::read('default_trial_days');
 

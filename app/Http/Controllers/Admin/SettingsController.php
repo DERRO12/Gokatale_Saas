@@ -30,6 +30,7 @@ class SettingsController extends Controller
             'seo_description' => ['Home page description in Google (empty = automatic, best 140-160 letters)', ['nullable', 'string', 'max:300'], 'textarea'],
             'google_site_verification' => ['Google Search Console code (only the content="..." value)', ['nullable', 'string', 'max:120'], 'text'],
             'bing_site_verification' => ['Bing Webmaster code (only the content="..." value)', ['nullable', 'string', 'max:120'], 'text'],
+            'featured_customers' => ['Businesses that use Gokatale, shown on the home page and to AI assistants. One per line: Name | Town | kind of business. Only list real customers who agreed to be named', ['nullable', 'string', 'max:2000'], 'textarea'],
             'google_analytics_id' => ['Google Analytics 4 measurement ID, for example G-AB12CD34EF (optional: visitor numbers in Google Analytics)', ['nullable', 'string', 'max:20', 'regex:/^G-[A-Z0-9]{4,15}$/'], 'text'],
             'business_address' => ['Business address or town shown to Google (for example Kampala, Uganda)', ['nullable', 'string', 'max:160'], 'text'],
             'social_facebook' => ['Facebook page link', ['nullable', 'url', 'max:200'], 'text'],

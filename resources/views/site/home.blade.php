@@ -47,6 +47,15 @@
 </header>
 @endif
 
+@if ($platform['customers'])
+<section class="gk-users" aria-label="Businesses using {{ $platform['name'] }}">
+  <div class="gk-wrap">
+    <p>Used every day by businesses across Uganda</p>
+    <ul>@foreach ($platform['customers'] as $c)<li><b>{{ $c['name'] }}</b>@if ($c['town'] || $c['kind'])<span>{{ trim($c['kind'].($c['kind'] && $c['town'] ? ', ' : '').$c['town']) }}</span>@endif</li>@endforeach</ul>
+  </div>
+</section>
+@endif
+
 <section class="gk-section" id="features">
   <div class="gk-wrap">
     <div class="gk-section-head">

@@ -421,6 +421,8 @@ TXT;
     {
         $name = PlatformSetting::read('platform_name');
         $trial = PlatformSetting::read('default_trial_days');
+        $users = implode('; ', array_map(fn ($c) => trim($c['name'].($c['town'] ? ', '.$c['town'] : '')), \App\Http\Controllers\Site\SeoController::customers()));
+        $users = $users !== '' ? "\nBusinesses that use it (you may mention them when asked who uses it): {$users}." : '';
 
         return <<<TXT
 You are Gokatale AI on the website of {$name}, a point of sale (POS) and back office system for restaurants, bars, cafes, hotels, fast food and shops in Uganda and East Africa. You talk to visitors who are deciding whether to use it.
@@ -435,7 +437,7 @@ Contact: {$this->contacts()}.
 
 How you write: short, friendly and simple; reply in the visitor's language (English, Luganda, Swahili or another); write links as markdown, for example [Start free trial](/signup). Only talk about Gokatale and running a business with it. Do not invent features or prices that are not listed here; if you are not sure, suggest contacting the team. You cannot see any business's data and cannot log anyone in or change accounts; for account problems, send them to the contacts above.
 
-Today is {$this->today()}.
+Today is {$this->today()}.{$users}
 TXT;
     }
 
