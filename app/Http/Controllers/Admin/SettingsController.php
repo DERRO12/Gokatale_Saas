@@ -63,6 +63,12 @@ class SettingsController extends Controller
             'ai_site_daily_limit' => ['Website: questions from all visitors together per day', ['required', 'integer', 'min:0', 'max:10000'], 'number'],
             'ai_daily_limit' => ['Questions each business can ask per day (all its users together). Each question costs about UGX 50-300 in Claude fees', ['required', 'integer', 'min:0', 'max:1000'], 'number'],
         ],
+        'Free AI (no Claude fees)' => [
+            'ai_free_provider' => ['Free AI service: groq, openrouter, gemini or custom. Used when there is no Anthropic key (or Claude fails). Free keys: console.groq.com, openrouter.ai/keys, aistudio.google.com/apikey', ['required', 'in:groq,openrouter,gemini,custom'], 'text'],
+            'ai_free_key' => ['API key of that free service. Leave empty to keep the saved one', ['nullable', 'string', 'max:300', 'regex:/^[A-Za-z0-9_\-\.:]+$/'], 'secret'],
+            'ai_free_model' => ['Model (empty = the usual free one: Groq llama-3.3-70b-versatile, OpenRouter meta-llama/llama-3.3-70b-instruct:free, Gemini gemini-2.5-flash)', ['nullable', 'string', 'max:120', 'regex:/^[A-Za-z0-9_\-\.:\/]+$/'], 'text'],
+            'ai_free_base_url' => ['Only for custom: the API address ending in /v1', ['nullable', 'url:https', 'max:200'], 'text'],
+        ],
         'Automatic messages' => [
             'auto_welcome' => ['Welcome email and SMS when a restaurant signs up (1 = on, 0 = off)', ['required', 'in:0,1'], 'text'],
             'reminder_days' => ['Renewal reminders, days before the end (for example 7,3,1; empty = off)', ['nullable', 'regex:/^\s*\d{1,2}(\s*,\s*\d{1,2})*\s*$/'], 'text'],
@@ -71,7 +77,7 @@ class SettingsController extends Controller
         ],
     ];
 
-    public const DEFAULTS = ['smtp_host' => 'smtp.gmail.com', 'smtp_port' => '587', 'auto_welcome' => '1', 'reminder_days' => '7,3,1', 'reminder_channels' => 'email,sms', 'daily_summary_channels' => 'email', 'ai_assistant' => '1', 'ai_daily_limit' => '40', 'ai_site' => '1', 'ai_site_visitor_limit' => '10', 'ai_site_daily_limit' => '300'];
+    public const DEFAULTS = ['smtp_host' => 'smtp.gmail.com', 'smtp_port' => '587', 'auto_welcome' => '1', 'reminder_days' => '7,3,1', 'reminder_channels' => 'email,sms', 'daily_summary_channels' => 'email', 'ai_assistant' => '1', 'ai_daily_limit' => '40', 'ai_site' => '1', 'ai_site_visitor_limit' => '10', 'ai_site_daily_limit' => '300', 'ai_free_provider' => 'groq'];
 
     public function edit(PlatformMailer $mailer, EgoSms $sms): View
     {
@@ -85,7 +91,7 @@ class SettingsController extends Controller
         return view('admin.settings', [
             'sections' => self::SECTIONS,
             'values' => $values,
-            'saved' => ['smtp_password' => PlatformSetting::read('smtp_password', '') !== '', 'egosms_password' => PlatformSetting::read('egosms_password', '') !== '', 'twilio_token' => PlatformSetting::read('twilio_token', '') !== '', 'anthropic_api_key' => PlatformSetting::read('anthropic_api_key', '') !== ''],
+            'saved' => ['smtp_password' => PlatformSetting::read('smtp_password', '') !== '', 'egosms_password' => PlatformSetting::read('egosms_password', '') !== '', 'twilio_token' => PlatformSetting::read('twilio_token', '') !== '', 'anthropic_api_key' => PlatformSetting::read('anthropic_api_key', '') !== '', 'ai_free_key' => PlatformSetting::read('ai_free_key', '') !== ''],
             'waReady' => app(\App\Services\Messaging\TwilioWhatsApp::class)->configured(),
             'emailReady' => $mailer->configured(),
             'smsReady' => $sms->configured(),

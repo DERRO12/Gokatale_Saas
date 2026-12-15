@@ -40,7 +40,7 @@
     </div>
     @if (session('ok'))<div class="gk-alert gk-alert-ok">{{ session('ok') }}</div>@endif
     @if ($errors->any())<div class="gk-alert gk-alert-error">{{ $errors->first() }}</div>@endif
-    @if (request()->routeIs('admin.dashboard', 'admin.settings.*') && \App\Services\Assistant::visible() && ! \App\Services\Assistant::enabled())<div class="gk-alert gk-alert-ok">Gokatale AI is answering with its built-in answers (pages, how-tos, plans and quick figures). For full AI answers, add the Anthropic API key in <a href="{{ route('admin.settings.edit') }}#ai">Platform settings, AI assistant</a>.</div>@endif
+    @if (request()->routeIs('admin.dashboard', 'admin.settings.*') && \App\Services\Assistant::visible() && ! \App\Services\Assistant::enabled())<div class="gk-alert gk-alert-ok">Gokatale AI is answering with its built-in answers (pages, how-tos, plans and quick figures). For full AI answers, add an Anthropic API key or a free AI key (Groq, OpenRouter or Gemini) in <a href="{{ route('admin.settings.edit') }}#ai">Platform settings</a>.</div>@endif
     @yield('content')
   </main>
 </div>

@@ -38,9 +38,29 @@ class Assistant
         return self::visible() && PlatformSetting::read('ai_site', '1') === '1' && self::siteLimits()[0] > 0;
     }
 
+    /** Free AI services with an OpenAI-style API: base address and default model. The model can be changed in Super admin. */
+    public const FREE_PROVIDERS = [
+        'groq' => ['Groq', 'https://api.groq.com/openai/v1', 'llama-3.3-70b-versatile'],
+        'openrouter' => ['OpenRouter', 'https://openrouter.ai/api/v1', 'meta-llama/llama-3.3-70b-instruct:free'],
+        'gemini' => ['Google Gemini', 'https://generativelanguage.googleapis.com/v1beta/openai', 'gemini-2.5-flash'],
+        'custom' => ['Other (OpenAI-style API)', '', ''],
+    ];
+
+    /** The free AI service set in Super admin: [base address, model, key], or null when none is set. */
+    public static function freeAi(): ?array
+    {
+        $key = (string) PlatformSetting::readSecret('ai_free_key');
+        $p = self::FREE_PROVIDERS[PlatformSetting::read('ai_free_provider', 'groq')] ?? self::FREE_PROVIDERS['groq'];
+        $base = rtrim(PlatformSetting::read('ai_free_base_url', '') ?: $p[1], '/');
+        $model = PlatformSetting::read('ai_free_model', '') ?: $p[2];
+
+        return $key !== '' && $base !== '' && $model !== '' ? [$base, $model, $key] : null;
+    }
+
+    /** Full AI answers: with the Claude key, or with a free AI service key. Without either, the built-in answers reply. */
     public static function enabled(): bool
     {
-        return PlatformSetting::read('ai_assistant', '1') === '1' && self::apiKey() !== '';
+        return PlatformSetting::read('ai_assistant', '1') === '1' && (self::apiKey() !== '' || self::freeAi() !== null);
     }
 
     public static function dailyLimit(): int
@@ -112,6 +132,16 @@ class Assistant
         }
         $messages[] = ['role' => 'user', 'content' => $question];
 
+        if (self::apiKey() !== '' && ($out = $this->claude($messages)) !== null) return $out;
+        if (self::freeAi() !== null && ($out = $this->freeAnswer($messages)) !== null) return $out;
+        $this->count(-1);
+
+        return $this->basic($question);
+    }
+
+    /** Claude (Anthropic API). Null when it could not answer, so the next way is tried. */
+    private function claude(array $messages): ?array
+    {
         $client = new Client(apiKey: self::apiKey(), baseUrl: config('services.anthropic.base_url') ?: null, requestOptions: ['transporter' => new GuzzleClient(['timeout' => 90.0]), 'maxRetries' => 1]);
         $tools = $this->seesFigures() ? $this->tools() : [];
         try {
@@ -153,19 +183,72 @@ class Assistant
 
             return ['ok' => true, 'reply' => 'That needed too many steps. Please ask a smaller question, for example one date range at a time.', 'left' => $this->left()];
         } catch (\Anthropic\Core\Exceptions\RateLimitException|\Anthropic\Core\Exceptions\OverloadedException) {
-            $this->count(-1);
-
-            return $this->basic($question);
+            return null;
         } catch (\Anthropic\Core\Exceptions\AuthenticationException|\Anthropic\Core\Exceptions\PermissionDeniedException) {
-            $this->count(-1);
             report(new \RuntimeException('Gokatale AI: the Anthropic API key was refused'));
 
-            return $this->basic($question);
+            return null;
         } catch (\Throwable $e) {
-            $this->count(-1);
             report($e);
 
-            return $this->basic($question);
+            return null;
+        }
+    }
+
+    /**
+     * A free AI service with an OpenAI-style chat API (Groq, OpenRouter, Gemini...), with the same read-only tools.
+     * Null when it could not answer (no free quota left, model gone, network), so the built-in answers reply.
+     */
+    private function freeAnswer(array $messages): ?array
+    {
+        [$base, $model, $key] = self::freeAi();
+        $msgs = [['role' => 'system', 'content' => $this->system()."\n\nWrite links as markdown with the path, for example [Add expense](/Expense/addEditExpense). Keep answers short."]];
+        foreach ($messages as $m) $msgs[] = ['role' => $m['role'], 'content' => (string) $m['content']];
+        $tools = array_map(fn ($t) => ['type' => 'function', 'function' => ['name' => $t['name'], 'description' => $t['description'], 'parameters' => $t['inputSchema']]],
+            $this->seesFigures() ? $this->tools() : []);
+        $http = fn (array $body) => \Illuminate\Support\Facades\Http::withToken($key)->acceptJson()->timeout(60)
+            ->withHeaders(['HTTP-Referer' => url('/'), 'X-Title' => PlatformSetting::read('platform_name') ?: 'Gokatale POS'])
+            ->post($base.'/chat/completions', $body);
+        try {
+            for ($round = 0; $round < 5; $round++) {
+                $body = ['model' => $model, 'messages' => $msgs, 'max_tokens' => 1500, 'temperature' => 0.3];
+                if ($tools) $body['tools'] = $tools;
+                $res = $http($body);
+                if ($res->status() === 400 && $tools) {   // some free models cannot use tools: answer without figures
+                    $tools = [];
+                    unset($body['tools']);
+                    $res = $http($body);
+                }
+                if (! $res->successful()) {
+                    if (in_array($res->status(), [401, 403], true)) report(new \RuntimeException('Gokatale AI: the free AI key was refused ('.$res->status().')'));
+                    elseif ($res->status() !== 429) report(new \RuntimeException('Gokatale AI: free AI service answered '.$res->status().': '.mb_substr($res->body(), 0, 300)));
+
+                    return null;
+                }
+                $msg = $res->json('choices.0.message') ?? [];
+                $calls = $msg['tool_calls'] ?? [];
+                if (! $calls) {
+                    $text = trim((string) ($msg['content'] ?? ''));
+
+                    return $text === '' ? null : ['ok' => true, 'reply' => $text, 'left' => $this->left()];
+                }
+                $msgs[] = ['role' => 'assistant', 'content' => $msg['content'] ?? null, 'tool_calls' => $calls];
+                foreach ($calls as $c) {
+                    try {
+                        $args = json_decode((string) ($c['function']['arguments'] ?? '{}'), true) ?: [];
+                        $out = json_encode($this->run((string) ($c['function']['name'] ?? ''), $args), JSON_UNESCAPED_UNICODE);
+                    } catch (\Throwable $e) {
+                        $out = 'Error: '.$e->getMessage();
+                    }
+                    $msgs[] = ['role' => 'tool', 'tool_call_id' => (string) ($c['id'] ?? ''), 'content' => $out];
+                }
+            }
+
+            return null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
         }
     }
 
