@@ -835,4 +835,20 @@ class Gk_migrator {
         $this->addColumn('gk_docs', 'customer_email', "VARCHAR(120) NOT NULL DEFAULT '' AFTER customer_phone");
         $this->addColumn('gk_docs', 'sent_at', "DATETIME NULL");
     }
+
+    /** Windows 1.3.0: settings and printers as in Rojey POS, updates that install by themselves. Replaces 1.2.0 (file removed). */
+    public function m20261216_1_windows_130() {
+        if (!$this->tableExists('gk_app_releases')) return;
+        $name = 'Gokatale-POS-Setup-1.3.0.exe';
+        $file = FCPATH . '../public/downloads/' . $name;
+        if (is_file($file) && !$this->db->where('platform', 'windows')->where('version', '1.3.0')->count_all_results('gk_app_releases')) {
+            $this->db->insert('gk_app_releases', array(
+                'platform' => 'windows', 'channel' => 'stable', 'version' => '1.3.0', 'version_code' => 0,
+                'download_url' => '/downloads/' . $name, 'source' => 'link', 'sha256' => hash_file('sha256', $file), 'file_size' => filesize($file),
+                'notes' => "Settings in steps: website, then printers (cashier, one box per kitchen, default KOT printer).\nPrinter check after sign-in and a red box when a ticket does not print, with Print again.\nNew versions now download and install by themselves when the till is idle.",
+                'is_mandatory' => 0, 'rollout_percent' => 100, 'is_published' => 1, 'created_at' => date('Y-m-d H:i:s'),
+            ));
+        }
+        $this->db->where('platform', 'windows')->where('version', '1.2.0')->where('download_url', '/downloads/Gokatale-POS-Setup-1.2.0.exe')->update('gk_app_releases', array('is_published' => 0));
+    }
 }
