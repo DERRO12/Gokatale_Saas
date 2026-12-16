@@ -53,8 +53,18 @@ class SeoController extends Controller
             'operatingSystem' => 'Web browser, Windows, Android', 'description' => $description,
             'image' => asset('assets/gokatale/og-image.png'), 'publisher' => ['@id' => url('/').'#org'],
             'featureList' => 'Orders by table, Kitchen display and kitchen printing, Inventory from recipes, Mobile money, Offline Windows till, Reports and Z report, Staff roles and rights, Online and QR ordering',
-            'screenshot' => array_map(fn ($x) => ['@type' => 'ImageObject', 'url' => $x['url'], 'caption' => $x['caption'], 'width' => $x['w'], 'height' => $x['h']], self::shots($shotsFor)),
+            'screenshot' => array_map(fn ($x) => self::imageObject($x['url'], $x['caption'], $x['w'], $x['h'], $name), self::shots($shotsFor)),
             'offers' => $offers ?: ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => $currency, 'description' => 'Free trial']];
+    }
+
+    /** An image described for Google Images: what it shows, who made it and who owns it. */
+    public static function imageObject(string $url, ?string $caption, $w = null, $h = null, ?string $name = null): array
+    {
+        $owner = \App\Models\PlatformSetting::read('platform_name') ?: 'Gokatale POS';
+
+        return array_filter(['@type' => 'ImageObject', 'contentUrl' => $url, 'url' => $url, 'name' => $name, 'caption' => $caption, 'description' => $caption,
+            'width' => $w, 'height' => $h, 'creditText' => $owner, 'creator' => ['@type' => 'Organization', 'name' => $owner, 'url' => url('/')],
+            'copyrightNotice' => '© '.date('Y').' '.$owner, 'copyrightHolder' => ['@id' => url('/').'#org'], 'representativeOfPage' => false]);
     }
 
     /** @param list<array{0: string, 1: string}> $faq */
@@ -68,24 +78,27 @@ class SeoController extends Controller
     {
         $today = now()->toDateString();
         // Each page lists its screenshots, so they can show in Google Images.
-        $urls = [[url('/'), '1.0', 'weekly', 'all'], [route('download'), '0.7', 'monthly', null], [route('signup'), '0.8', 'monthly', null]];
+        $home = array_values(array_filter(array_merge([asset('assets/gokatale/og-image.png')],
+            \App\Models\SiteSlide::query()->where('is_active', 1)->get()->map(fn ($s) => $s->imageUrl())->all())));
+        $urls = [[url('/'), '1.0', 'weekly', 'all', null, $home], [route('download'), '0.7', 'monthly', null], [route('signup'), '0.8', 'monthly', null]];
         foreach (config('gokatale_seo.pages') as $slug => $page) {
             $urls[] = [url($slug), '0.9', 'monthly', $page['shots'] ?? (($page['type'] ?? null) === 'retail' ? 'retail' : 'food')];
         }
         $urls[] = [route('blog.index'), '0.7', 'weekly', null];
-        foreach (\App\Models\BlogPost::live()->orderByDesc('published_at')->get(['slug', 'published_at', 'updated_at']) as $post) {
-            $urls[] = [route('blog.show', $post->slug), '0.6', 'monthly', null, ($post->updated_at ?? $post->published_at)?->toDateString()];
+        foreach (\App\Models\BlogPost::live()->orderByDesc('published_at')->get() as $post) {
+            $urls[] = [route('blog.show', $post->slug), '0.6', 'monthly', null, ($post->updated_at ?? $post->published_at)?->toDateString(), array_filter([$post->coverUrl()])];
         }
         // Each business taking online orders has its own page (gokatale.tech/<business>): menu, photos, hours, address.
         foreach (self::shopPages() as $slug => $day) {
-            $urls[] = [url($slug), '0.5', 'weekly', null, $day];
+            $urls[] = [url($slug), '0.5', 'weekly', null, $day, self::shopImages($slug)];
         }
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n";
         foreach ($urls as $u) {
             [$loc, $prio, $freq, $shots] = $u;
             $img = '';
-            foreach ($shots ? self::shots($shots) : [] as $sh) {
-                $img .= '<image:image><image:loc>'.e($sh['url']).'</image:loc></image:image>';
+            $pics = array_merge($u[5] ?? [], array_column($shots ? self::shots($shots) : [], 'url'));
+            foreach (array_slice(array_unique($pics), 0, 1000) as $p) {
+                $img .= '<image:image><image:loc>'.e($p).'</image:loc></image:image>';
             }
             $xml .= '  <url><loc>'.e($loc).'</loc><lastmod>'.($u[4] ?? $today).'</lastmod><changefreq>'.$freq.'</changefreq><priority>'.$prio.'</priority>'.$img.'</url>'."\n";
         }
@@ -103,6 +116,19 @@ class SeoController extends Controller
             ->where('c.id', '>', 1)->where('c.del_status', 'Live')->where('c.is_active', 1)->whereNotNull('c.slug')
             ->groupBy('c.slug')->selectRaw('c.slug, MAX(DATE(c.created_date)) d')->limit(5000)->get()
             ->filter(fn ($r) => $free->shopPathFree($r->slug))->mapWithKeys(fn ($r) => [$r->slug => $r->d ?: null])->all();
+    }
+
+    /** A business page's pictures: cover, logo, photos and up to 40 menu pictures. */
+    public static function shopImages(string $slug): array
+    {
+        $co = \Illuminate\Support\Facades\DB::table('tbl_companies')->where('slug', $slug)->first();
+        if (! $co) return [];
+        $look = \App\Services\WhatsAppOrders::look($co);
+        $menu = \Illuminate\Support\Facades\DB::table('tbl_food_menus')->where('company_id', $co->id)->where('del_status', 'Live')
+            ->whereNotNull('photo')->where('photo', '!=', '')->limit(40)->pluck('photo')
+            ->map(fn ($p) => is_file(base_path('legacy/images/'.$p)) ? url('images/'.$p) : null)->filter()->all();
+
+        return array_values(array_filter(array_merge([$look['cover'], $look['logo']], $look['photos'], $menu)));
     }
 
     /** Businesses that use Gokatale, as typed in Platform settings (Name | Town | kind). */

@@ -3,7 +3,7 @@
   @foreach ($slides as $n => $s)
   <div class="gk-slide {{ $n === 0 ? 'on' : '' }}" role="group" aria-roledescription="slide" aria-label="{{ $n + 1 }} of {{ $slides->count() }}" @if ($n) aria-hidden="true" @endif>
     @if ($s->imageUrl())
-      <img class="gk-slide-bg" src="{{ $s->imageUrl() }}" alt="" @if ($n === 0) fetchpriority="high" @else loading="lazy" @endif>
+      <img class="gk-slide-bg" src="{{ $s->imageUrl() }}" alt="{{ $s->title }}{{ $s->subtitle ? ': '.$s->subtitle : '' }}" @if ($n === 0) fetchpriority="high" @else loading="lazy" @endif>
     @endif
     <div class="gk-wrap">
       <div class="gk-slide-text">

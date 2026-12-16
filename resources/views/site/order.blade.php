@@ -15,7 +15,7 @@
 @if ($look['cover'] ?: $look['logo'])<meta property="og:image" content="{{ $look['cover'] ?: $look['logo'] }}">@endif
 @if ($look['logo'])<link rel="icon" href="{{ $look['logo'] }}"><link rel="apple-touch-icon" href="{{ $look['logo'] }}">@endif
 <meta name="theme-color" content="{{ $look['color'] }}">
-<script type="application/ld+json">{!! json_encode(array_filter(['@context' => 'https://schema.org', '@type' => (($company->gk_business_type ?? '') === 'retail' ? 'Store' : 'Restaurant'), 'name' => $company->business_name, 'url' => $pageLink, 'image' => $look['cover'] ?: $look['logo'], 'logo' => $look['logo'], 'description' => $look['about'] ?: null, 'telephone' => $company->phone ?: null, 'address' => $company->address ?: null, 'openingHours' => $look['hours'] ?: null, 'hasMenu' => $pageLink]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+<script type="application/ld+json">{!! json_encode(array_filter(['@context' => 'https://schema.org', '@type' => (($company->gk_business_type ?? '') === 'retail' ? 'Store' : 'Restaurant'), 'name' => $company->business_name, 'url' => $pageLink, 'image' => array_values(array_filter(array_merge([$look['cover'], $look['logo']], $look['photos']))) ?: null, 'logo' => $look['logo'], 'description' => $look['about'] ?: null, 'telephone' => $company->phone ?: null, 'address' => $company->address ?: null, 'openingHours' => $look['hours'] ?: null, 'hasMenu' => $pageLink]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 <style>
 :root{--c:{{ $look['color'] }}}*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f7f5;color:#13201a}
 .hero{position:relative;background:var(--c);color:#fff;overflow:hidden}
@@ -91,7 +91,7 @@ h2{font-size:15px;margin:18px 4px 8px;color:#456}
 </div>
 @endif
 @if ($look['photos'])
-<div class="gal" id="gal">@foreach ($look['photos'] as $ph)<img src="{{ $ph }}" alt="{{ $company->business_name }}" loading="lazy">@endforeach</div>
+<div class="gal" id="gal">@foreach ($look['photos'] as $i => $ph)<img src="{{ $ph }}" alt="{{ $company->business_name }}{{ $company->address ? ', '.$company->address : '' }}, photo {{ $i + 1 }}" loading="lazy">@endforeach</div>
 <div class="zoom" id="zoom"><img alt=""></div>
 <script>(function(){var g=document.getElementById('gal'),z=document.getElementById('zoom');g.onclick=function(e){if(e.target.tagName==='IMG'){z.querySelector('img').src=e.target.src;z.classList.add('on');}};z.onclick=function(){z.classList.remove('on');};})();</script>
 @endif
@@ -117,7 +117,7 @@ h2{font-size:15px;margin:18px 4px 8px;color:#456}
       <section data-cat="{{ $cat }}"><h2>{{ $cat }}</h2>
       @foreach ($rows as $r)
         <div class="item" data-id="{{ $r['id'] }}" data-name="{{ $r['name'] }}" data-price="{{ $r['price'] }}" data-dprice="{{ $r['dprice'] }}" data-s="{{ mb_strtolower($r['name'].' '.$cat) }}">
-          @if ($r['photo'])<img src="{{ $r['photo'] }}" alt="" loading="lazy">@else<div class="ph">{{ mb_strtoupper(mb_substr($r['name'], 0, 1)) }}</div>@endif
+          @if ($r['photo'])<img src="{{ $r['photo'] }}" alt="{{ $r['name'] }} at {{ $company->business_name }}" loading="lazy">@else<div class="ph">{{ mb_strtoupper(mb_substr($r['name'], 0, 1)) }}</div>@endif
           <div class="t"><b>{{ $r['name'] }}</b>@if ($r['desc'])<small>{{ $r['desc'] }}</small>@endif<div class="pr">{{ $currency }} {{ number_format($r['price']) }}</div></div>
           <div class="qty"><button type="button" class="m" data-d="-1" hidden>−</button><span hidden>0</span><button type="button" data-d="1">+</button></div>
         </div>

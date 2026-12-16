@@ -1,13 +1,14 @@
 @php
   $crumbs = [[$page['title'], url($slug)]];
   $shotsFor = $page['shots'] ?? (($page['type'] ?? null) === 'retail' ? 'retail' : 'food');
+  $shot = \App\Http\Controllers\Site\SeoController::shots($shotsFor)[0] ?? null;
   $typeLabel = $page['type'] ? ($types[$page['type']]['label'] ?? 'restaurants') : null;
   $schema = [
     \App\Http\Controllers\Site\SeoController::softwareSchema($plans, $platform['name'] . ($typeLabel ? ' for ' . $typeLabel : ''), $platform['currency'], $page['description'], $shotsFor),
     \App\Http\Controllers\Site\SeoController::faqSchema($page['faq']),
   ];
 @endphp
-@extends('layouts.site', ['title' => $page['title'] . ' | ' . $platform['name'], 'description' => $page['description'], 'crumbs' => $crumbs, 'schema' => $schema])
+@extends('layouts.site', ['title' => $page['title'] . ' | ' . $platform['name'], 'description' => $page['description'], 'crumbs' => $crumbs, 'schema' => $schema, 'image' => $shot['url'] ?? null, 'imageAlt' => $shot['alt'] ?? null])
 
 @section('content')
 <header class="gk-hero">

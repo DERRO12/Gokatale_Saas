@@ -43,9 +43,11 @@
 <meta property="og:description" content="{{ $metaDesc }}">
 <meta property="og:url" content="{{ $canonical }}">
 <meta property="og:image" content="{{ $ogImage }}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="{{ $siteName }} restaurant POS">
+@if (empty($image))<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">@endif
+<meta property="og:image:alt" content="{{ $imageAlt ?? $siteName.' POS software for restaurants, bars and shops in Uganda' }}">
+<meta name="twitter:image:alt" content="{{ $imageAlt ?? $siteName.' POS software for restaurants, bars and shops in Uganda' }}">
+<link rel="image_src" href="{{ $ogImage }}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ $metaTitle }}">
 <meta name="twitter:description" content="{{ $metaDesc }}">
