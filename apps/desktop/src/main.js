@@ -32,7 +32,7 @@ function loadCfg() {
   cfgPath = path.join(app.getPath('userData'), 'config.json');
   try { cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8')); } catch (e) { cfg = {}; }
   cfg = Object.assign({ server: DEFAULT_SERVER, silent: true, receiptPrinter: '', kitchenPrinter: '', kitchenPrinters: {}, receiptCopies: 1, kitchenCopies: 1,
-    printKot: true, deviceId: crypto.randomUUID(), channel: 'stable', zoom: 1 }, cfg);
+    printKot: true, deviceId: crypto.randomUUID(), channel: 'stable', zoom: 1, autoUpdate: true }, cfg);
   saveCfg();
 }
 function saveCfg() { try { fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2)); } catch (e) {} }
@@ -392,6 +392,8 @@ const handlers = {
   'backoffice:open': (_e, next) => openSite(next),
   'site:signup': () => { const w = new BrowserWindow({ width: 1100, height: 820, title: 'Create your Gokatale account', icon: icon(), autoHideMenuBar: true, parent: win, webPreferences: sitePrefs() }); guard(w.webContents); w.loadURL(server() + '/signup'); return true; },
   'settings:open': () => { settingsWindow(); return true; },
+  'update:button': () => updateButton(),
+  'update:state': () => ({ ready: pending ? pending.version : null, portable }),
   'printers:status': () => printerStatus(),
   'print:again': (_e, id) => { const f = failed.get(String(id)); failed.delete(String(id)); if (f) f(); return !!f; },
   'app:zoom': (_e, step) => zoom(step),
@@ -531,6 +533,7 @@ ipcMain.handle('set:save', (_e, c) => {
   cfg.receiptCopies = Math.min(5, Math.max(1, Number(c.receiptCopies) || 1));
   cfg.kitchenCopies = Math.min(5, Math.max(1, Number(c.kitchenCopies) || 1));
   cfg.channel = c.channel === 'beta' ? 'beta' : 'stable';
+  cfg.autoUpdate = c.autoUpdate !== false;
   cfg.setupDone = true;
   const s = String(c.server || '').trim().replace(/\/+$/, '');
   if (s && s !== cfg.server) {
@@ -557,7 +560,7 @@ function buildMenu() {
       { label: 'Online orders and QR code', accelerator: 'F4', click: () => openSite('whatsapp-orders') },
       { label: 'Settings (printers)…', accelerator: 'Ctrl+Shift+P', click: settingsWindow },
       { label: 'Send sales now', accelerator: 'F9', click: () => syncNow() },
-      { label: 'Check for updates', click: () => checkUpdate(true) },
+      { label: 'Check for updates', click: () => updateButton() },
       { type: 'separator' },
       { label: 'Quit', accelerator: 'Ctrl+Q', role: 'quit' },
     ] },
@@ -580,16 +583,21 @@ function buildMenu() {
 
 /* ------------------------------------------------------------------ updates */
 
-let updating = false;
+/* Updates, as in Rojey POS: every till checks about every 10 minutes and downloads a new version in the background (checked
+   against its SHA-256, so a broken download is never installed). It then installs by itself, no admin needed: at once when
+   nobody is signed in, otherwise as soon as the till is idle (empty cart, no window open, untouched for a minute). The app
+   opens again on its own and the person stays signed in. Admins also get an update button on the top bar. */
+let updating = false, pending = null, installing = false;
+const portable = !!process.env.PORTABLE_EXECUTABLE_DIR;
+function pushUpdate() { if (win && !win.isDestroyed()) win.webContents.send('update', { ready: pending ? pending.version : null, portable }); }
 async function checkUpdate(manual) {
-  if (updating) return;
+  if (updating || installing) return pending ? 'ready' : 'busy';
   try {
     const { j } = await api('GET', 'app/update?platform=windows&version=' + encodeURIComponent(app.getVersion()) + '&device_id=' + encodeURIComponent(cfg.deviceId) + '&channel=' + cfg.channel);
-    if (!j.ok || !j.update_available || !j.latest || !j.latest.download_url) {
-      if (manual) dialog.showMessageBox(win, { type: 'info', message: 'Gokatale POS is up to date (' + app.getVersion() + ').' });
-      return;
-    }
-    if (!app.isPackaged) { if (manual) dialog.showMessageBox(win, { message: 'Version ' + j.latest.version + ' is available.' }); return; }
+    if (!j.ok || !j.update_available || !j.latest || !j.latest.download_url) return 'none';
+    if (pending && pending.version === j.latest.version) return 'ready';
+    if (!app.isPackaged || portable) return 'available:' + j.latest.version;
+    if (!manual && cfg.autoUpdate === false && !j.mandatory) return 'available:' + j.latest.version;
     updating = true;
     const file = path.join(app.getPath('temp'), 'Gokatale-POS-Setup-' + j.latest.version.replace(/[^0-9.]/g, '') + '.exe');
     const res = await net.fetch(j.latest.download_url);
@@ -597,14 +605,45 @@ async function checkUpdate(manual) {
     const buf = Buffer.from(await res.arrayBuffer());
     if (j.latest.sha256 && crypto.createHash('sha256').update(buf).digest('hex') !== String(j.latest.sha256).toLowerCase()) throw new Error('the download was damaged; it will try again later');
     fs.writeFileSync(file, buf);
-    const buttons = j.mandatory ? ['Install now'] : ['Install now', 'Later'];
-    const { response } = await dialog.showMessageBox(win, { type: 'info', buttons, defaultId: 0, cancelId: 1, title: 'Update ready',
-      message: 'Gokatale POS ' + j.latest.version + ' is ready to install.', detail: (j.latest.notes || '').slice(0, 600) + '\n\nThe app closes for a moment and opens again. Sales on this computer are kept.' });
-    if (response === 0) { spawn(file, [], { detached: true, stdio: 'ignore' }).unref(); app.quit(); } else updating = false;
+    pending = { version: j.latest.version, file, mandatory: !!j.mandatory };
+    updating = false; pushUpdate();
+    return 'ready';
   } catch (e) {
     updating = false;
-    if (manual) dialog.showMessageBox(win, { type: 'warning', message: 'Could not check for updates.', detail: String(e.message || e) });
+    return 'error:' + String(e.message || e);
   }
+}
+// Installs quietly and reopens the app (the installer's /S --force-run). Sales waiting on this computer and the sign-in are kept.
+function installNow() {
+  if (!pending || installing) return false;
+  installing = true;
+  try { fs.appendFileSync(path.join(app.getPath('userData'), 'update.log'), new Date().toISOString() + ' installing ' + pending.version + '\n'); } catch (e) {}
+  spawn(pending.file, ['/S', '--force-run'], { detached: true, stdio: 'ignore' }).unref();
+  setTimeout(() => app.quit(), 300);
+  return true;
+}
+async function installWhenIdle() {
+  if (!pending || installing) return;
+  if (!token()) return installNow();                         // nobody signed in
+  if (syncing || !win || win.isDestroyed() || BrowserWindow.getAllWindows().length > 1) return;   // another window open
+  const idle = await win.webContents.executeJavaScript('window.gkIdle ? window.gkIdle() : false').catch(() => false);
+  if (idle) installNow();
+}
+// The admins' update button: install a downloaded version now, or look for one.
+async function updateButton() {
+  if (pending) {
+    const { response } = await dialog.showMessageBox(win, { type: 'info', buttons: ['Install now', 'Later'], defaultId: 0, cancelId: 1, title: 'Update ready',
+      message: 'Gokatale POS ' + pending.version + ' is ready.', detail: 'The app closes for a moment and opens again by itself. Sales and the sign-in are kept. If you choose Later, it installs by itself when the till is idle.' });
+    if (response === 0) installNow();
+    return 'ready';
+  }
+  const r = await checkUpdate(true);
+  const msg = r === 'ready' ? null : r === 'none' ? 'Gokatale POS is up to date (' + app.getVersion() + ').'
+    : r.startsWith('available:') ? 'Version ' + r.slice(10) + ' is available.' + (portable ? ' This portable copy does not update itself: use the Setup file on tills.' : '')
+    : r.startsWith('error:') ? 'Could not check for updates: ' + r.slice(6) : 'Already downloading the new version.';
+  if (msg) dialog.showMessageBox(win, { type: r.startsWith('error') ? 'warning' : 'info', message: msg });
+  else return updateButton();
+  return r;
 }
 
 /* ------------------------------------------------------------------ start */
@@ -626,7 +665,8 @@ if (!app.requestSingleInstanceLock()) {
     setInterval(() => { if (token() && !needsLogin) pullCatalog().catch(() => {}); }, 10 * 60000);
     setTimeout(() => { if (token()) { pullCatalog().catch(() => {}); syncNow(); } }, 3000);
     setTimeout(() => checkUpdate(false), 20000);
-    setInterval(() => checkUpdate(false), 6 * 3600 * 1000);
+    setInterval(() => checkUpdate(false), 10 * 60000);
+    setInterval(installWhenIdle, 15000);
   });
   app.on('window-all-closed', () => app.quit());
 }

@@ -112,4 +112,5 @@ a { color: var(--g); }
 .prn-fail b { display: block; font-size: 15px; margin-bottom: 3px; }
 .prn-fail .row { display: flex; gap: 8px; margin-top: 9px; }
 .prn-list { width: 100%; border-collapse: collapse; } .prn-list td { padding: 8px 6px; border-bottom: 1px solid var(--line); }
-.prn-list .ok { color: #0b7a4b; font-weight: 600; } .prn-list .bad { color: #c0392b; font-weight: 600; }
+.prn-list .ok { color: #0b7a4b; font-weight: 600; } .prn-list .bad { color: #c0392b; font-weight: 600; }#updBtn { position: relative; font-size: 17px; font-weight: 700; }
+.upd-dot { position: absolute; top: 5px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 2px #0b7a4b; }

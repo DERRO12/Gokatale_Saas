@@ -55,6 +55,7 @@
     <label class="chk"><input type="checkbox" id="silent"> Print straight away, without the print window</label>
   </fieldset>
   <fieldset><legend>4. Updates</legend>
+    <label class="chk"><input type="checkbox" id="autoUpdate"> Download new versions by themselves (they install when the till is idle)</label>
     <label class="chk"><input type="checkbox" id="beta"> Get new versions early (beta)</label>
     <small id="ver"></small>
   </fieldset>
@@ -102,7 +103,7 @@
     where();
     $('receiptCopies').value = d.cfg.receiptCopies; $('kitchenCopies').value = d.cfg.kitchenCopies;
     $('silent').checked = !!d.cfg.silent; $('printKot').checked = d.cfg.printKot !== false;
-    $('server').value = d.cfg.server; $('beta').checked = d.cfg.channel === 'beta';
+    $('server').value = d.cfg.server; $('autoUpdate').checked = d.cfg.autoUpdate !== false; $('beta').checked = d.cfg.channel === 'beta';
     $('ver').textContent = 'Gokatale POS ' + d.version;
     $('noKitchens').hidden = !!kitchens.length || d.retail;
     if (d.retail) $('kotBox').hidden = true;
@@ -112,7 +113,7 @@
   function collect() {
     var map = {}; document.querySelectorAll('[data-k]').forEach(function (s) { if (s.value) (map[s.dataset.k] = map[s.dataset.k] || []).push(s.value); });
     return { receiptPrinter: $('receiptPrinter').value, kitchenPrinter: $('kitchenPrinter').value, kitchenPrinters: map, receiptCopies: $('receiptCopies').value,
-      kitchenCopies: $('kitchenCopies').value, silent: $('silent').checked, printKot: $('printKot').checked, server: $('server').value.trim(), channel: $('beta').checked ? 'beta' : 'stable' };
+      kitchenCopies: $('kitchenCopies').value, autoUpdate: $('autoUpdate').checked, silent: $('silent').checked, printKot: $('printKot').checked, server: $('server').value.trim(), channel: $('beta').checked ? 'beta' : 'stable' };
   }
   $('save').onclick = function () {
     gkSet.save(collect()).then(function (r) {

@@ -78,6 +78,7 @@
     renderHeader(); renderStatus(); renderCats(); renderItems(); renderTypes(); renderCart();
     if ($('lock').hidden) $('search').focus();
     checkPrinters(false);
+    showUpdate(await gk.call('update:state'));
   }
 
   /* ------------------------------------------------------------- printers (as in Rojey POS) */
@@ -99,6 +100,21 @@
   $('prnBtn').onclick = () => checkPrinters(true);
   gk.on('recheck', () => { if (!$('till').hidden) checkPrinters(false); });
   $('setBtn').onclick = () => gk.call('settings:open');
+
+  /* ------------------------------------------------------------- updates */
+  // Admins see the update button (green dot when a new version is downloaded).
+  function showUpdate(u) {
+    const admin = !!(S && S.profile && S.profile.user && S.profile.user.role === 'Admin');
+    $('updBtn').hidden = !admin; $('updDot').hidden = !(u && u.ready);
+    $('updBtn').title = u && u.ready ? 'Version ' + u.ready + ' is ready: click to install now' : 'Check for a new version';
+    if (u && u.ready && !showUpdate.told) { showUpdate.told = true; toast('A new version (' + u.ready + ') is ready. It installs by itself when the till is idle.'); }
+  }
+  gk.on('update', showUpdate);
+  $('updBtn').onclick = () => gk.call('update:button');
+  // The till is idle (safe to update): nothing in the cart, no window open, nobody has touched it for a minute.
+  let lastTouch = Date.now();
+  ['mousedown', 'keydown', 'touchstart', 'wheel'].forEach((ev) => document.addEventListener(ev, () => { lastTouch = Date.now(); }, true));
+  window.gkIdle = () => !!($('modal').hidden && !(cart && cart.items && cart.items.length) && Date.now() - lastTouch > 60000);
   // A ticket that did not print: red box at the top right with a beep (main), until someone closes it.
   gk.on('printfail', (f) => {
     const d = document.createElement('div'); d.className = 'prn-fail';
