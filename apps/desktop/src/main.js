@@ -225,11 +225,54 @@ function printFailed(label, device, err, again) {
   if (!win || win.isDestroyed()) return;
   try { fs.appendFileSync(path.join(app.getPath('userData'), 'print.log'), new Date().toISOString() + ' FAILED ' + label + ' on ' + (device || 'default printer') + ': ' + err + '\n'); } catch (e) {}
   try { shell.beep(); } catch (e) {}
-  const what = /^kot-/.test(label) ? 'Kitchen ticket for ' + label.slice(4) : label === 'receipt' ? 'Receipt' : label;
-  dialog.showMessageBox(win, { type: 'error', title: 'Printing failed', buttons: ['Print again', 'Close'], defaultId: 0, cancelId: 1,
-    message: what + ' did not print', detail: 'Printer: ' + (device || 'Windows default printer') + '\nReason: ' + err
-      + '\n\nSwitch the printer on, connect it or add paper, then press Print again. If Windows shows the printer as offline it may print by itself when it comes back.' })
-    .then(({ response }) => { if (response === 0) again(); }).catch(() => {});
+  const what = /^kot-/.test(label) ? 'Kitchen ticket (' + label.slice(4) + ')' : label === 'receipt' ? 'Receipt' : label;
+  const id = String(++failSeq); failed.set(id, again);
+  printerReason(device).then((why) => win.webContents.send('printfail', { id, what, printer: device || 'Windows default printer', reason: why || plainError(err) })).catch(() => {});
+}
+const failed = new Map(); let failSeq = 0;
+function plainError(e) { e = String(e || ''); return /not.*found|invalid.*printer/i.test(e) ? 'not found' : /offline/i.test(e) ? 'offline' : /paper/i.test(e) ? 'out of paper' : e; }
+
+/* Printer state from Windows (offline, out of paper, jammed, paused, not found). Electron does not say, so ask Windows once
+   (Get-Printer) and keep the answer for 20 seconds. */
+let winState = { at: 0, map: {} };
+function windowsPrinterStates() {
+  if (Date.now() - winState.at < 20000) return Promise.resolve(winState.map);
+  return new Promise((resolve) => {
+    require('child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+      'Get-CimInstance Win32_Printer | Select-Object Name,Default,WorkOffline,PrinterStatus,DetectedErrorState | ConvertTo-Json -Compress'], { timeout: 8000, windowsHide: true }, (e, out) => {
+      const map = {};
+      try { [].concat(JSON.parse(out || '[]') || []).forEach((p) => { map[String(p.Name).toLowerCase()] = { name: p.Name, isDefault: !!p.Default, offline: !!p.WorkOffline, status: Number(p.PrinterStatus), err: Number(p.DetectedErrorState) }; }); } catch (x) {}
+      winState = { at: Date.now(), map }; resolve(map);
+    });
+  });
+}
+// Win32_Printer DetectedErrorState and PrinterStatus, in plain words (only the ones that stop printing).
+const ERRS = { 4: 'out of paper', 6: 'out of ink or toner', 7: 'door open', 8: 'paper jammed', 9: 'offline', 10: 'needs attention', 11: 'output tray full' };
+async function printerReason(device) {
+  const states = await windowsPrinterStates();
+  const names = (win && !win.isDestroyed() ? await win.webContents.getPrintersAsync() : []).map((x) => x.name);
+  const st = device ? states[device.toLowerCase()] : Object.values(states).find((x) => x.isDefault);
+  if (device && !names.includes(device) && !st) return 'not found on this computer';
+  if (!device && !st) return Object.keys(states).length ? 'no Windows default printer' : '';
+  if (!st) return '';
+  if (st.offline || st.status === 7) return 'offline';
+  if (ERRS[st.err]) return ERRS[st.err];
+  return st.status === 6 ? 'stopped' : '';
+}
+async function defaultPrinterName() { const d = Object.values(await windowsPrinterStates()).find((x) => x.isDefault); return d ? d.name : ''; }
+// The printers this till uses, and whether each one is ready.
+async function printerStatus() {
+  const uses = [{ use: 'Receipts and bills', device: cfg.receiptPrinter }];
+  const cat = db.catalog();
+  if (cfg.printKot && cat && cat.company.gk_business_type !== 'retail') {
+    await loadWinPrinters();
+    (cat.kitchens || []).forEach((k) => kitchenDevices(k.id, cat).forEach((d) => uses.push({ use: 'Kitchen: ' + k.name, device: d })));
+  }
+  winState.at = 0;
+  const out = [];
+  const def = await defaultPrinterName();
+  for (const u of uses) { const why = await printerReason(u.device); out.push({ use: u.use, printer: u.device || ('Windows default printer' + (def ? ' (' + def + ')' : '')), ok: !why, problem: why }); }
+  return out;
 }
 
 // One ticket per kitchen, by the items' categories (Kitchens in the back office).
@@ -349,6 +392,8 @@ const handlers = {
   'backoffice:open': (_e, next) => openSite(next),
   'site:signup': () => { const w = new BrowserWindow({ width: 1100, height: 820, title: 'Create your Gokatale account', icon: icon(), autoHideMenuBar: true, parent: win, webPreferences: sitePrefs() }); guard(w.webContents); w.loadURL(server() + '/signup'); return true; },
   'settings:open': () => { settingsWindow(); return true; },
+  'printers:status': () => printerStatus(),
+  'print:again': (_e, id) => { const f = failed.get(String(id)); failed.delete(String(id)); if (f) f(); return !!f; },
   'app:zoom': (_e, step) => zoom(step),
 };
 Object.entries(handlers).forEach(([ch, fn]) => ipcMain.handle(ch, fn));
@@ -434,7 +479,7 @@ function createWindow() {
     backgroundColor: '#0b3d2c', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, spellcheck: false } });
   win.maximize();
-  win.once('ready-to-show', () => { win.show(); loadWinPrinters(); });
+  win.once('ready-to-show', () => { win.show(); loadWinPrinters(); if (!cfg.setupDone && !token()) setTimeout(settingsWindow, 600); });   // a new till starts in Settings
   guard(win.webContents);
   win.webContents.on('page-title-updated', (e) => e.preventDefault());
   win.loadFile(path.join(__dirname, 'ui', 'index.html'));
@@ -448,17 +493,31 @@ function zoom(step) {
 }
 
 function settingsWindow() {
-  const w = new BrowserWindow({ width: 600, height: 720, parent: win, modal: true, title: 'Printers and settings', icon: icon(), autoHideMenuBar: true,
+  const w = new BrowserWindow({ width: 640, height: 780, parent: win, modal: true, title: 'Settings', icon: icon(), autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'settings-preload.js'), contextIsolation: true } });
   w.loadFile(path.join(__dirname, 'settings.html'));
+  w.on('closed', () => { if (win && !win.isDestroyed()) win.webContents.send('recheck'); });   // printers may have changed
 }
 
 ipcMain.handle('set:get', async () => {
-  const printers = (await win.webContents.getPrintersAsync()).map((p) => ({ name: p.name, isDefault: p.isDefault }));
+  const def = await defaultPrinterName();
+  const printers = (await win.webContents.getPrintersAsync()).map((p) => ({ name: p.name, isDefault: p.name === def }));
   winPrinters = printers.map((p) => p.name);
   const cat = db.catalog();
   const kitchens = cat && cat.company.gk_business_type !== 'retail' ? (cat.kitchens || []).map((k) => ({ id: k.id, name: k.name, own: ownPrinters(k.id), site: sitePrinterName(k.id, cat) })) : [];
-  return { cfg, printers, version: app.getVersion(), kitchens };
+  return { cfg, printers, version: app.getVersion(), kitchens, firstRun: !cfg.setupDone && !token(), retail: !!(cat && cat.company.gk_business_type === 'retail') };
+});
+// Settings > 1. Website > Check: is there a Gokatale website at this address?
+ipcMain.handle('set:check', async (_e, s) => {
+  s = String(s || '').trim().replace(/\/+$/, '');
+  if (!/^https?:\/\/[^\s]+$/i.test(s)) return { ok: false, error: 'The address must start with https://' };
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const r = await net.fetch(s + '/api/v1/app/update?platform=windows&version=' + encodeURIComponent(app.getVersion()), { headers: { Accept: 'application/json' }, signal: ctrl.signal });
+    const j = await r.json().catch(() => null);
+    if (!j || typeof j.ok === 'undefined') return { ok: false, error: 'That address answers, but it is not a Gokatale website.' };
+    return { ok: true, text: 'Connected to ' + new URL(s).host + '. Press Save, then sign in.' };
+  } catch (e) { return { ok: false, error: 'No answer from that address. Check the internet and the spelling.' }; } finally { clearTimeout(t); }
 });
 ipcMain.handle('set:save', (_e, c) => {
   ['receiptPrinter', 'kitchenPrinter'].forEach((k) => { cfg[k] = String(c[k] || ''); });
@@ -472,6 +531,7 @@ ipcMain.handle('set:save', (_e, c) => {
   cfg.receiptCopies = Math.min(5, Math.max(1, Number(c.receiptCopies) || 1));
   cfg.kitchenCopies = Math.min(5, Math.max(1, Number(c.kitchenCopies) || 1));
   cfg.channel = c.channel === 'beta' ? 'beta' : 'stable';
+  cfg.setupDone = true;
   const s = String(c.server || '').trim().replace(/\/+$/, '');
   if (s && s !== cfg.server) {
     if (!/^https?:\/\/[^\s]+$/i.test(s)) return { ok: false, error: 'The website address must start with https://' };
@@ -495,7 +555,7 @@ function buildMenu() {
     { label: 'Gokatale POS', submenu: [
       { label: 'Back office', accelerator: 'F3', click: () => openSite('overview') },
       { label: 'Online orders and QR code', accelerator: 'F4', click: () => openSite('whatsapp-orders') },
-      { label: 'Printers and settings…', accelerator: 'Ctrl+Shift+P', click: settingsWindow },
+      { label: 'Settings (printers)…', accelerator: 'Ctrl+Shift+P', click: settingsWindow },
       { label: 'Send sales now', accelerator: 'F9', click: () => syncNow() },
       { label: 'Check for updates', click: () => checkUpdate(true) },
       { type: 'separator' },

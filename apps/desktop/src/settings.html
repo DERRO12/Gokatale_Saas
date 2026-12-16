@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Printers and settings</title>
+<html><head><meta charset="utf-8"><title>Settings</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'">
 <style>
   body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#f5f8f6;color:#1f2a24}
@@ -18,29 +18,43 @@
   small{color:#6b7a72}
   .kit{border-top:1px solid #edf2ef;margin-top:10px;padding-top:6px}.kit h4{margin:6px 0 2px;font-size:14px}
   .x{background:#fdecea;color:#b42318;padding:9px 12px}.add{background:none;color:#0b7a4b;padding:6px 0;font-weight:600}
+  .kit{background:#fbfdfc;border:1px solid #e3ece7;border-radius:10px;padding:8px 12px 4px;margin-top:10px}
+  .kit h4 span{font-weight:400;color:#6b7a72;font-size:12px}
+  #chk{font-size:13px;margin-top:6px}.ok{color:#0b7a4b}.bad{color:#c0392b}
+  .steps{font-size:13px;color:#4b5a52;margin:0 0 12px}
 </style></head>
 <body>
-<header>Printers and settings</header>
+<header>Settings</header>
 <main>
-  <fieldset><legend>Receipts</legend>
-    <div class="row"><div><label>Receipt printer</label><select id="receiptPrinter" class="printer"></select></div>
-      <div style="flex:0 0 90px"><label>Copies</label><input type="number" id="receiptCopies" min="1" max="5"></div>
-      <div style="flex:0 0 auto"><button class="ghost" data-test="receipt">Test</button></div></div>
+  <p class="steps" id="firstRun" hidden>Welcome. 1) Check the website address, 2) pick the printers and press <b>Test print</b> on each, 3) press <b>Save</b>, then sign in.</p>
+  <fieldset><legend>1. Website</legend>
+    <div class="row"><div><label>Website address</label><input type="text" id="server"></div>
+      <div style="flex:0 0 auto"><button class="ghost" type="button" id="check">Check</button></div></div>
+    <div id="chk"></div>
   </fieldset>
-  <fieldset id="kotBox"><legend>Kitchen tickets</legend>
-    <label class="chk"><input type="checkbox" id="printKot"> Print kitchen tickets</label>
-    <div class="row"><div><label>Default KOT printer (any kitchen with no printer of its own)</label><select id="kitchenPrinter" class="printer"></select></div>
-      <div style="flex:0 0 90px"><label>Copies</label><input type="number" id="kitchenCopies" min="1" max="5"></div>
-      <div style="flex:0 0 auto"><button class="ghost" data-test="kitchen">Test</button></div></div>
-    <div id="kitchens"></div>
+  <fieldset><legend>2. Printers</legend>
+    <div class="kit"><h4>Cashier: receipts and bills</h4>
+      <div class="row"><div><select id="receiptPrinter" class="printer"></select></div>
+        <div style="flex:0 0 80px"><input type="number" id="receiptCopies" min="1" max="5" title="Copies"></div>
+        <div style="flex:0 0 auto"><button class="ghost" data-test="receipt">Test print</button></div></div>
+      <small>Copies of each receipt</small></div>
+    <div id="kotBox">
+      <label class="chk" style="margin-top:12px"><input type="checkbox" id="printKot"> Print kitchen tickets (KOT)</label>
+      <div id="kitchens"></div>
+      <p id="noKitchens" class="steps" hidden style="margin-top:10px">One box for each kitchen (for example Kitchen, Bar, Cafe) appears here by itself after the first sign-in. Kitchens are set in the back office under Kitchens.</p>
+      <div class="kit"><h4>Any other kitchen <span>(default KOT printer, for a kitchen with no printer chosen)</span></h4>
+        <div class="row"><div><select id="kitchenPrinter" class="printer"></select></div>
+          <div style="flex:0 0 80px"><input type="number" id="kitchenCopies" min="1" max="5" title="Copies"></div>
+          <div style="flex:0 0 auto"><button class="ghost" data-test="kitchen">Test print</button></div></div>
+        <small>Copies of each kitchen ticket</small></div>
+    </div>
     <div id="where" style="background:#e8f1fb;color:#1d4f7a;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:13px"></div>
-    <small>Items go to the kitchen of their category (set in the back office under Kitchens). A kitchen with no printer here uses the printer with the same name as the one set for it in the back office, if this computer has it.</small>
+    <small>Each item prints at the kitchen of its category the moment the order is placed. A kitchen with no printer here uses the Windows printer with the same name as the printer set for it in the back office, if this computer has one.</small>
   </fieldset>
-  <fieldset><legend>Printing</legend>
+  <fieldset><legend>3. Printing</legend>
     <label class="chk"><input type="checkbox" id="silent"> Print straight away, without the print window</label>
   </fieldset>
-  <fieldset><legend>Advanced</legend>
-    <label>Website address</label><input type="text" id="server">
+  <fieldset><legend>4. Updates</legend>
     <label class="chk"><input type="checkbox" id="beta"> Get new versions early (beta)</label>
     <small id="ver"></small>
   </fieldset>
@@ -53,7 +67,7 @@
   function auto(k) { return k.site ? k.site + ' (named in the back office)' : ($('kitchenPrinter').value || 'Windows default printer') + ' (default KOT printer)'; }
   function addRow(box, k, value) {
     var row = document.createElement('div'); row.className = 'row';
-    row.innerHTML = '<div><select data-k="' + k.id + '"></select></div><div style="flex:0 0 auto"><button class="ghost" type="button">Test</button></div><div style="flex:0 0 auto"><button class="x" type="button" title="Remove">&times;</button></div>';
+    row.innerHTML = '<div><select data-k="' + k.id + '"></select></div><div style="flex:0 0 auto"><button class="ghost" type="button">Test print</button></div><div style="flex:0 0 auto"><button class="x" type="button" title="Remove">&times;</button></div>';
     box.querySelector('.list').appendChild(row);
     var sel = row.querySelector('select');
     options(sel, printers, value, 'Automatic: ' + auto(k));
@@ -80,7 +94,7 @@
     options($('kitchenPrinter'), d.printers, d.cfg.kitchenPrinter, 'Windows default printer');
     printers = d.printers;
     $('kitchens').innerHTML = kitchens.map(function (k) {
-      return '<div class="kit" data-kit="' + k.id + '"><h4>' + esc(k.name) + '</h4><div class="list"></div>'
+      return '<div class="kit" data-kit="' + k.id + '"><h4>' + esc(k.name) + ' <span>(kitchen)</span></h4><div class="list"></div>'
         + '<button class="add" type="button">+ Add another printer for ' + esc(k.name) + '</button></div>';
     }).join('');
     kitchens.forEach(function (k) { var box = document.querySelector('[data-kit="' + k.id + '"]'); (k.own.length ? k.own : ['']).forEach(function (p) { addRow(box, k, p); }); box.querySelector('.add').onclick = function () { addRow(box, k, ''); where(); }; });
@@ -90,7 +104,9 @@
     $('silent').checked = !!d.cfg.silent; $('printKot').checked = d.cfg.printKot !== false;
     $('server').value = d.cfg.server; $('beta').checked = d.cfg.channel === 'beta';
     $('ver').textContent = 'Gokatale POS ' + d.version;
-    if (!kitchens.length) $('kotBox').hidden = true;
+    $('noKitchens').hidden = !!kitchens.length || d.retail;
+    if (d.retail) $('kotBox').hidden = true;
+    $('firstRun').hidden = !d.firstRun;
     bindTests();
   });
   function collect() {
@@ -109,6 +125,10 @@
     gkSet.save(collect()).then(function () { return gkSet.test(which); })
       .then(function (r) { $('msg').style.color = r === 'ok' ? '' : '#c0392b'; $('msg').textContent = r === 'ok' ? 'Test sent to the printer.' : 'Could not print: ' + r; });
   }
+  $('check').onclick = function () {
+    $('chk').className = ''; $('chk').textContent = 'Checking…';
+    gkSet.check($('server').value.trim()).then(function (r) { $('chk').className = r.ok ? 'ok' : 'bad'; $('chk').textContent = r.ok ? '✓ ' + r.text : '✗ ' + r.error; });
+  };
   function bindTests() {
     document.querySelectorAll('[data-test]').forEach(function (b) { b.onclick = function () { test(b.dataset.test); }; });
     $('receiptPrinter').addEventListener('change', where);

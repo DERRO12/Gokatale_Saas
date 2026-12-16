@@ -77,7 +77,38 @@
     restoreStaff();
     renderHeader(); renderStatus(); renderCats(); renderItems(); renderTypes(); renderCart();
     if ($('lock').hidden) $('search').focus();
+    checkPrinters(false);
   }
+
+  /* ------------------------------------------------------------- printers (as in Rojey POS) */
+
+  // After sign-in: "Printers ready", or a window listing the printers that are off, unplugged, out of paper or missing.
+  async function checkPrinters(always) {
+    const list = await gk.call('printers:status').catch(() => []);
+    const bad = list.filter((p) => !p.ok);
+    $('prnDot').hidden = !bad.length;
+    if (!always && !bad.length) return toast('Printers ready');
+    modal(bad.length ? 'Printer problem' : 'Printers ready', '<table class="prn-list">' + list.map((p) => '<tr><td>' + esc(p.use) + '</td><td>' + esc(p.printer) + '</td><td class="'
+      + (p.ok ? 'ok">Ready' : 'bad">' + esc(p.problem)) + '</td></tr>').join('') + '</table>'
+      + (bad.length ? '<p class="muted small">Switch the printer on, connect it or add paper, or pick another printer in Settings.</p>' : '')
+      + '<div class="split"><button class="btn" id="prnSet">⚙ Settings</button><button class="btn primary" id="prnAgain">Check again</button></div>', (b) => {
+      b.querySelector('#prnSet').onclick = () => { closeModal(); gk.call('settings:open'); };
+      b.querySelector('#prnAgain').onclick = () => checkPrinters(true);
+    });
+  }
+  $('prnBtn').onclick = () => checkPrinters(true);
+  gk.on('recheck', () => { if (!$('till').hidden) checkPrinters(false); });
+  $('setBtn').onclick = () => gk.call('settings:open');
+  // A ticket that did not print: red box at the top right with a beep (main), until someone closes it.
+  gk.on('printfail', (f) => {
+    const d = document.createElement('div'); d.className = 'prn-fail';
+    d.innerHTML = '<b>Printing failed</b>' + esc(f.what) + ' did not print on <b style="display:inline">' + esc(f.printer) + '</b>' + (f.reason ? ' (' + esc(f.reason) + ')' : '') + '.'
+      + '<div class="row"><button class="btn primary">Print again</button><button class="btn">Close</button></div>';
+    const [again, close] = d.querySelectorAll('button');
+    again.onclick = async () => { d.remove(); await gk.call('print:again', f.id); };
+    close.onclick = () => d.remove();
+    $('prnFails').prepend(d); $('prnDot').hidden = false;
+  });
 
   function prepareCatalog() {
     // Items with sizes/flavours (variations) show once; the size is chosen after tapping.
