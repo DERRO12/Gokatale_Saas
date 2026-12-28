@@ -87,6 +87,11 @@ class Gk_tenant_guard {
             }
             redirect('upgrade?feature=' . urlencode((string) $feature));
         }
+        // A shop has no kitchens, waiters, tables or modifiers: an old link or bookmark to them opens the dashboard.
+        if ($CI->input->method() === 'get' && !$CI->input->is_ajax_request() && function_exists('gk_is_retail')
+            && in_array(strtolower((string) $CI->uri->segment(1)), array('kitchen', 'waiter', 'table', 'area', 'modifier'), true) && gk_is_retail()) {
+            redirect('overview');
+        }
         $CI->session->set_userdata(array(
             'function_access' => $access,
             'role' => $user->role,

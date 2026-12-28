@@ -21,7 +21,7 @@ class Lead extends Model
         if ($lead->company_id) {
             $lead = new static;   // the earlier answers already became a business
         }
-        $lead->fill($answers + ['source' => $request->session()->get('gk_source'), 'country' => self::country($request)])->save();
+        $lead->fill($answers + ['source' => $request->session()->get('gk_source'), 'country' => self::visitorCountry($request)])->save();
         $request->session()->put('gk_lead', $lead->id);
     }
 
@@ -30,7 +30,7 @@ class Lead extends Model
     {
         $lead = static::whereNull('company_id')->find((int) $request->session()->get('gk_lead')) ?? new static;
         $lead->fill($answers + ['contact_name' => $name, 'contact_phone' => $phone, 'contacted_at' => null,
-            'source' => $lead->source ?? $request->session()->get('gk_source'), 'country' => $lead->country ?? self::country($request)])->save();
+            'source' => $lead->source ?? $request->session()->get('gk_source'), 'country' => $lead->country ?? self::visitorCountry($request)])->save();
         $request->session()->put('gk_lead', $lead->id);
     }
 
@@ -40,11 +40,11 @@ class Lead extends Model
         $lead = static::whereNull('company_id')->find((int) $request->session()->pull('gk_lead')) ?? new static;
         $source = $lead->source ?? $request->session()->get('gk_source');
         $lead->fill(['company_id' => $company->id, 'goal' => $company->gk_goal, 'business_kind' => $company->gk_business_kind,
-            'source' => $source, 'country' => $lead->country ?? self::country($request)])->save();
+            'source' => $source, 'country' => $lead->country ?? self::visitorCountry($request)])->save();
         $company->forceFill(['gk_source' => $source])->save();
     }
 
-    private static function country(Request $request): ?string
+    private static function visitorCountry(Request $request): ?string
     {
         $c = (string) $request->header('CF-IPCountry');
 

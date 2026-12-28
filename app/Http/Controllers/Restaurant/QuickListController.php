@@ -16,6 +16,9 @@ class QuickListController extends Controller
     public function index(string $list)
     {
         [$cfg, $t] = $this->load($list, 'view');
+        if ($t->isRetail() && in_array($list, ['tables', 'areas', 'kitchens', 'modifiers'], true) && ! request()->expectsJson()) {
+            return redirect('overview');   // an old link: shops have none of these
+        }
         $rows = $this->ordered($cfg, $t)->get();
         $with = null;
         if (! empty($cfg['with']) && ($w = QuickLists::get($cfg['with'])) && $t->can('view', $w['module'])) {

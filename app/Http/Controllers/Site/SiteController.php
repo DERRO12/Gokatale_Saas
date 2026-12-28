@@ -14,6 +14,7 @@ use App\Services\RestaurantProvisioner;
 use App\Support\BusinessKind;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /** Public website: landing page, pricing and restaurant self-signup. */
@@ -110,11 +111,14 @@ class SiteController extends Controller
         $company = $r['company'];
         $ref = session()->pull('gk_ref');
         if ($ref) {
-            $by = \Illuminate\Support\Facades\DB::table('tbl_companies')->where('slug', $ref)->where('id', '!=', 1)->where('id', '!=', $company->id)->value('id');
+            $by = DB::table('tbl_companies')->where('slug', $ref)->where('id', '!=', 1)->where('id', '!=', $company->id)->value('id');
             if ($by) $company->forceFill(['gk_referred_by' => $by])->save();
         }
         Lead::signedUp($request, $company);
         dispatch(fn () => app(AutoMessages::class)->welcome($company->fresh()))->afterResponse();
+
+        // Lets this browser open the new account once, without typing the password again (open()).
+        $request->session()->put('gk_first_login', ['user' => $r['user']->id, 'company' => $company->id, 'until' => now()->addMinutes(30)->timestamp]);
 
         return redirect()->route('welcome')->with('welcome', [
             'slug' => $r['company']->slug,
@@ -137,6 +141,23 @@ class SiteController extends Controller
         }
 
         return view('site.welcome', compact('welcome'));
+    }
+
+    /** "Open my account" on the welcome page: signs the new owner in through a one-time link, or shows the login page. */
+    public function open(Request $request): RedirectResponse
+    {
+        $new = $request->session()->pull('gk_first_login');
+        $outlet = $new && $new['until'] >= now()->timestamp
+            ? DB::table('tbl_outlets')->where('company_id', $new['company'])->where('del_status', 'Live')->orderBy('id')->value('id') : null;
+        if (! $outlet) {
+            return redirect('Authentication/index');
+        }
+        $token = bin2hex(random_bytes(32));
+        DB::table('gk_impersonations')->insert(['token_hash' => hash('sha256', $token), 'admin_user_id' => $outlet, 'company_id' => $new['company'],
+            'target_user_id' => $new['user'], 'reason' => 'signup', 'ip' => $request->ip(),
+            'created_at' => DB::raw('NOW()'), 'expires_at' => DB::raw('NOW() + INTERVAL 2 MINUTE')]);
+
+        return redirect('Authentication/first_login/'.$token.'?next=setup');
     }
 
     private function plans()

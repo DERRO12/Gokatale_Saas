@@ -25,10 +25,11 @@ class ProductImport
         'kind' => ['kind', 'type', 'drink', 'bar'],
         'code' => ['code', 'sku', 'barcode', 'item code'],
         'cost' => ['buying price', 'buy price', 'purchase price', 'cost price', 'unit cost'],
+        'stock' => ['stock', 'current stock', 'in stock', 'opening stock', 'quantity', 'qty', 'pieces'],
     ];
 
     /**
-     * @return array{rows: list<array{name: string, category: string, price: float, take_away: float, kind: string, code: ?string}>, errors: list<string>}
+     * @return array{rows: list<array{name: string, category: string, price: float, take_away: float, kind: string, code: ?string, cost: float, stock: float}>, errors: list<string>}
      */
     public function parse(string $text, bool $retail = false): array
     {
@@ -78,6 +79,7 @@ class ProductImport
                 'kind' => $kind,
                 'code' => $col($c, 'code') !== '' ? Str::limit($col($c, 'code'), 50, '') : null,
                 'cost' => $this->money($col($c, 'cost')) ?? 0.0,
+                'stock' => max(0.0, $this->money($col($c, 'stock')) ?? 0.0),
             ];
         }
         if (count($cells) > self::MAX_ROWS) {

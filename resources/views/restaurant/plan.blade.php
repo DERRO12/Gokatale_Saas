@@ -55,7 +55,7 @@
         @if ($state['status'] === 'trial' && $daysLeft !== null) Your free trial ends in <b>{{ $daysLeft }} {{ Str::plural('day', $daysLeft) }}</b> ({{ \Carbon\Carbon::parse($state['ends_at'])->format('j M Y') }}).
         @elseif ($state['status'] === 'active' && $daysLeft !== null) Paid until <b>{{ \Carbon\Carbon::parse($state['ends_at'])->format('j M Y') }}</b> ({{ $daysLeft }} {{ Str::plural('day', $daysLeft) }} left).
         @elseif ($state['status'] === 'grace') Your plan ended on <b>{{ \Carbon\Carbon::parse($state['ends_at'])->format('j M Y') }}</b>. Please pay now to keep using Gokatale.
-        @elseif ($state['status'] === 'free') You are on the free plan. Upgrade any time for stock, purchases, profit reports, WhatsApp orders, the offline Windows till and more outlets.
+        @elseif ($state['status'] === 'free') You are on the free plan. Upgrade any time for stock, purchases, profit reports, the offline Windows till and more outlets.
         @elseif ($state['status'] === 'platform') This is the platform account.
         @endif
       </p>

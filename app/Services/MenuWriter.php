@@ -94,6 +94,29 @@ class MenuWriter
         return $id;
     }
 
+    /**
+     * What a shop already has on the shelf: one "Plus" stock adjustment, the same record as Stock in / out corrections.
+     *
+     * @param  array<int, float>  $quantities  item id => pieces
+     */
+    public function openingStock(int $outletId, array $quantities): void
+    {
+        $quantities = array_filter($quantities, fn ($q) => $q > 0);
+        $lines = $quantities ? DB::table('tbl_ingredients')->where('company_id', $this->companyId)->where('del_status', 'Live')
+            ->where('is_direct_food', 2)->whereIn('food_id', array_keys($quantities))->pluck('id', 'food_id') : collect();
+        if (! $outletId || $lines->isEmpty()) {
+            return;
+        }
+        $ref = str_pad((string) (DB::table('tbl_inventory_adjustment')->where('outlet_id', $outletId)->count() + 1), 6, '0', STR_PAD_LEFT);
+        $id = DB::table('tbl_inventory_adjustment')->insertGetId(['reference_no' => $ref, 'date' => now()->toDateString(), 'note' => 'Opening stock from the imported list',
+            'employee_id' => $this->userId, 'user_id' => $this->userId, 'outlet_id' => $outletId, 'del_status' => 'Live']);
+        $rows = $lines->map(fn ($line, $item) => ['ingredient_id' => $line, 'consumption_amount' => $quantities[$item], 'consumption_status' => 'Plus',
+            'inventory_adjustment_id' => $id, 'outlet_id' => $outletId, 'del_status' => 'Live'])->values();
+        foreach ($rows->chunk(500) as $chunk) {
+            DB::table('tbl_inventory_adjustment_ingredients')->insert($chunk->all());
+        }
+    }
+
     private function stockCategory(): int
     {
         return (int) (DB::table('tbl_ingredient_categories')->where('company_id', $this->companyId)->where('category_name', 'Products')->where('del_status', 'Live')->value('id')

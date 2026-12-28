@@ -200,6 +200,32 @@ return [
                 'Make-up' => [['Lipstick', 15000, 9500], ['Face powder', 20000, 14000], ['Nail polish', 5000, 3000]],
             ],
         ],
+        'agrovet' => [
+            'label' => 'Agro-vet or farm supplies',
+            'retail' => true,
+            'dine_in' => false,
+            'tables' => 0,
+            'keywords' => ['agrovet', 'agro', 'agri', 'vet', 'veterinary', 'farm', 'farmers', 'seeds', 'feeds'],
+            'menu' => [
+                'Seeds' => [['Maize seed 2kg', 16000, 13000], ['Bean seed 1kg', 9000, 7000], ['Tomato seed packet', 6000, 4500]],
+                'Fertiliser' => [['Fertiliser 1kg', 5000, 4000], ['Fertiliser 50kg bag', 180000, 165000]],
+                'Animal feeds' => [['Layers mash 1kg', 2500, 2100], ['Chick mash 1kg', 2800, 2350], ['Dairy meal 1kg', 1800, 1450], ['Mineral lick 1kg', 6000, 4600]],
+                'Tools' => [['Hand sprayer 16 litres', 90000, 72000], ['Hoe', 18000, 14000], ['Gumboots', 30000, 23000]],
+            ],
+        ],
+        'stationery' => [
+            'label' => 'Stationery or bookshop',
+            'retail' => true,
+            'dine_in' => false,
+            'tables' => 0,
+            'keywords' => ['stationery', 'stationers', 'stationary', 'books', 'bookshop', 'bookstore'],
+            'menu' => [
+                'Books' => [['Exercise book 96 pages', 1500, 1100], ['Counter book', 8000, 6000], ['Notebook A5', 5000, 3500]],
+                'Writing' => [['Blue pen', 1000, 600], ['Pencil', 500, 300], ['Marker', 3000, 2000], ['Mathematical set', 7000, 5000]],
+                'Paper' => [['Ream of paper A4', 25000, 21000], ['Manila paper', 1000, 650], ['Envelope A4', 500, 250]],
+                'Office' => [['Stapler', 12000, 8500], ['Box file', 8000, 6000], ['Glue', 3000, 2000]],
+            ],
+        ],
         'wholesale' => [
             'label' => 'Wholesale or distributor',
             'retail' => true,

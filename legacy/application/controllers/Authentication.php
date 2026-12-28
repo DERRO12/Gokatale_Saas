@@ -1114,7 +1114,7 @@ class Authentication extends Cl_Controller {
      */
     public function impersonate($token = '') {
         $token = preg_replace('/[^a-f0-9]/', '', (string) $token);
-        $row = strlen($token) === 64 ? $this->db->query("SELECT * FROM gk_impersonations WHERE token_hash=? AND used_at IS NULL AND expires_at>NOW() AND (reason IS NULL OR reason<>'app')", array(hash('sha256', $token)))->row() : null;
+        $row = strlen($token) === 64 ? $this->db->query("SELECT * FROM gk_impersonations WHERE token_hash=? AND used_at IS NULL AND expires_at>NOW() AND (reason IS NULL OR reason NOT IN ('app','signup'))", array(hash('sha256', $token)))->row() : null;
         if (!$row) {
             show_error('This support login link has expired or was already used. Open the restaurant in the admin panel and try again.', 403, 'Link expired');
         }
@@ -1155,20 +1155,31 @@ class Authentication extends Cl_Controller {
     }
 
     public function app_login($token = '') {
+        $this->gk_link_login($token, 'app');
+    }
+
+    /** A new owner's first login, straight from the welcome page after sign-up (SiteController::open). */
+    public function first_login($token = '') {
+        $this->gk_link_login($token, 'signup');
+    }
+
+    /** Redeems a one-time link of the given kind (the row's admin_user_id is the outlet to open) and goes to ?next=. */
+    private function gk_link_login($token, $reason) {
         $token = preg_replace('/[^a-f0-9]/', '', (string) $token);
-        $row = strlen($token) === 64 ? $this->db->query("SELECT * FROM gk_impersonations WHERE token_hash=? AND reason='app' AND used_at IS NULL AND expires_at>NOW()", array(hash('sha256', $token)))->row() : null;
+        $row = strlen($token) === 64 ? $this->db->query("SELECT * FROM gk_impersonations WHERE token_hash=? AND reason=? AND used_at IS NULL AND expires_at>NOW()", array(hash('sha256', $token), $reason))->row() : null;
         if ($row) {
             $this->db->query("UPDATE gk_impersonations SET used_at=NOW() WHERE id=? AND used_at IS NULL", array($row->id));
             if ($this->db->affected_rows() !== 1) $row = null;
         }
         $user = $row ? $this->db->query("SELECT * FROM tbl_users WHERE id=? AND company_id=? AND del_status='Live' AND active_status='Active'", array($row->target_user_id, $row->company_id))->row() : null;
         $company = $user ? $this->Authentication_model->getCompanyInformation($row->company_id) : null;
+        if ((!$user || !$company) && $reason === 'signup') redirect('Authentication/index');
         if (!$user || !$company) {
             $this->output->set_status_header(403);
             echo 'This sign-in link has expired. Close this window and try again.';
             return;
         }
-        $this->gk_begin_session($user, $company, array('gk_app' => 1));
+        $this->gk_begin_session($user, $company, $reason === 'app' ? array('gk_app' => 1) : array());
         $outlet = $this->db->query("SELECT * FROM tbl_outlets WHERE id=? AND company_id=? AND del_status='Live'", array((int) $row->admin_user_id, $row->company_id))->row();
         if ($outlet) {
             $this->session->set_userdata(array('outlet_id' => $outlet->id, 'outlet_name' => $outlet->outlet_name, 'address' => $outlet->address,

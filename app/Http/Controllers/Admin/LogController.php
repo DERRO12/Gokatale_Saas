@@ -71,7 +71,8 @@ class LogController extends Controller
             foreach (DB::table('gk_account_events')->whereBetween('created_at', $range)->orderByDesc('id')->limit(300)->get() as $e) {
                 $events->push(['at' => $e->created_at, 'what' => ucfirst(str_replace('_', ' ', $e->action)), 'company' => $e->company_id, 'by' => $e->admin_user_id ? 'Super admin #'.$e->admin_user_id : 'System', 'note' => $e->reason]);
             }
-            foreach (DB::table('gk_impersonations')->whereBetween('created_at', $range)->orderByDesc('id')->limit(300)->get() as $e) {
+            // Rows with a reason of app or signup are the owner's own one-time links, not support logins.
+            foreach (DB::table('gk_impersonations')->whereBetween('created_at', $range)->where(fn ($q) => $q->whereNull('reason')->orWhereNotIn('reason', ['app', 'signup']))->orderByDesc('id')->limit(300)->get() as $e) {
                 $events->push(['at' => $e->created_at, 'what' => 'Support login'.($e->used_at ? '' : ' (link not used)'), 'company' => $e->company_id, 'by' => 'Super admin #'.$e->admin_user_id, 'note' => trim(($e->reason ?? '').' · IP '.$e->ip, ' ·')]);
             }
             foreach (DB::table('tbl_companies')->where('id', '>', 1)->whereBetween('created_date', $range)->get(['id', 'created_date', 'owner_name', 'owner_phone']) as $c) {

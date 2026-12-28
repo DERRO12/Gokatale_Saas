@@ -127,15 +127,22 @@ class SetupController extends Controller
             $n = 0;
             $categories = [];
             $drinks = [];
+            $stock = [];
             foreach ($rows as $r) {
                 $cat = $categories[$r['category']] ??= $menu->category($r['category']);
                 $drinks[$cat] = ($drinks[$cat] ?? 0) + ($r['kind'] === 'food' ? -1 : 1);
-                $n += ($retail
+                $id = $retail
                     ? $menu->product($cat, $r['name'], $r['price'], (float) ($r['cost'] ?? 0), $r['code'])
-                    : $menu->item($cat, $r['name'], $r['price'], $r['kind'], $r['take_away'], $r['price'], $r['code'])) ? 1 : 0;
+                    : $menu->item($cat, $r['name'], $r['price'], $r['kind'], $r['take_away'], $r['price'], $r['code']);
+                if ($id) {
+                    $n++;
+                    $stock[$id] = (float) ($r['stock'] ?? 0);
+                }
             }
             $menu->flush();
             if ($retail) {
+                $menu->openingStock($this->outletId(), $stock);
+
                 return $n;   // shops bill at the till: no kitchen tickets to route
             }
             // Order tickets for these categories: mostly-drinks categories to the bar, the rest to the kitchen.
@@ -152,10 +159,10 @@ class SetupController extends Controller
     {
         if ($this->tenant()->isRetail()) {
             return response()->streamDownload(function () {
-                echo "Name,Category,Selling price,Buying price,Barcode\n";
-                echo "Sugar 1kg,Groceries,5000,4300,\n";
-                echo "Bar soap,Household,4000,3200,\n";
-                echo "Soda 500ml,Drinks,2000,1500,\n";
+                echo "Name,Category,Selling price,Buying price,Barcode,Stock\n";
+                echo "Sugar 1kg,Groceries,5000,4300,,20\n";
+                echo "Bar soap,Household,4000,3200,,36\n";
+                echo "Soda 500ml,Drinks,2000,1500,,48\n";
             }, 'products-template.csv', ['Content-Type' => 'text/csv']);
         }
 

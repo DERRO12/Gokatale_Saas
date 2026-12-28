@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Company;
 use App\Models\Plan;
+use App\Services\MenuWriter;
 use App\Services\Onboarding;
+use App\Services\ProductImport;
 use App\Services\RestaurantProvisioner;
 use App\Services\RestaurantSetup;
 use App\Support\BusinessKind;
@@ -48,6 +50,17 @@ class BusinessSetupTest extends TestCase
         $company = Company::where('owner_email', 'kato@example.test')->firstOrFail();
         $this->assertSame(['retail', 'hardware', 'manage', 'tiktok'], [$company->gk_business_type, $company->gk_business_kind, $company->gk_goal, $company->gk_source]);
         $this->assertDatabaseHas('gk_leads', ['company_id' => $company->id, 'problem' => 'losses']);
+    }
+
+    public function test_sign_up_works_without_answering_the_questions(): void
+    {
+        foreach (Plan::live()->get() as $i => $plan) {
+            $this->flushSession();
+            $this->post('/signup', ['plan_id' => $plan->id, 'business_name' => "Direct $i", 'owner_name' => 'Kato', 'email' => "direct$i@example.test", 'phone' => "077212340$i",
+                'password' => 'password1', 'country' => 'Uganda', 'business_type' => 'cafe', 'starter_menu' => '1'])->assertRedirect(route('welcome'));
+            $this->assertDatabaseHas('gk_leads', ['company_id' => Company::where('owner_email', "direct$i@example.test")->value('id'), 'business_kind' => 'cafe']);
+        }
+        $this->get('/welcome')->assertOk()->assertSee('Open my account');
     }
 
     public function test_bad_answers_are_refused(): void
@@ -108,5 +121,33 @@ class BusinessSetupTest extends TestCase
         $this->assertStringContainsString('/pharmacy-pos', $this->get('/sitemap.xml')->getContent());
         $routed = (require base_path('bootstrap/legacy.php'))->laravel;
         $this->assertSame([], array_values(array_diff(array_keys(config('gokatale_seo.pages')), $routed)));
+    }
+
+    public function test_imported_stock_is_counted_once_and_only_for_new_items(): void
+    {
+        $rows = app(ProductImport::class)->parse("Name,Selling price,Buying price,Barcode,Stock\nPanadol,2000,1500,600,24\nGauze,3000,2000,,-5\nSyrup,9000,7000,,", true)['rows'];
+        $this->assertSame([24.0, 0.0, 0.0], array_column($rows, 'stock'));
+        $c = $this->signUp('pharmacy');
+        $outlet = DB::table('tbl_outlets')->where('company_id', $c->id)->value('id');
+        $menu = new MenuWriter($c->id, 1);
+        $id = $menu->product($menu->category('X'), 'Panadol', 2000, 1500);
+        $menu->openingStock($outlet, [$id => 24.0]);
+        $line = DB::table('tbl_ingredients')->where('company_id', $c->id)->where('food_id', $id)->value('id');
+        $this->assertSame([24.0], DB::table('tbl_inventory_adjustment_ingredients')->where('ingredient_id', $line)->where('outlet_id', $outlet)->where('consumption_status', 'Plus')->pluck('consumption_amount')->map(fn ($v) => (float) $v)->all());
+        $menu->openingStock($outlet, []);
+        $this->assertSame(1, DB::table('tbl_inventory_adjustment')->where('outlet_id', $outlet)->count());
+    }
+
+    public function test_new_owner_opens_the_account_once_without_the_password(): void
+    {
+        $c = $this->signUp('stationery');
+        $user = DB::table('tbl_users')->where('company_id', $c->id)->value('id');
+        $new = ['user' => $user, 'company' => $c->id, 'until' => now()->addMinutes(5)->timestamp];
+        $to = $this->withSession(['gk_first_login' => $new])->post('/welcome/open')->headers->get('Location');
+        $this->assertMatchesRegularExpression('#/Authentication/first_login/[a-f0-9]{64}\?next=setup$#', $to);
+        $this->assertDatabaseHas('gk_impersonations', ['company_id' => $c->id, 'target_user_id' => $user, 'reason' => 'signup']);
+        $this->post('/welcome/open')->assertRedirect('Authentication/index');
+        $this->withSession(['gk_first_login' => ['until' => now()->subMinute()->timestamp] + $new])->post('/welcome/open')->assertRedirect('Authentication/index');
+        $this->assertSame(1, DB::table('gk_impersonations')->where('company_id', $c->id)->count());
     }
 }
