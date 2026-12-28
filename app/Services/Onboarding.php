@@ -38,6 +38,12 @@ class Onboarding
         'order' => ['title' => 'Get your first order', 'text' => 'Open your page on your own phone and send a test order, so you see what your customers see.', 'url' => 'whatsapp-orders', 'tour' => null, 'manual' => false],
     ];
 
+    /** Hotels whose plan has rooms: these come first. */
+    public const HOTEL = [
+        'rooms' => ['title' => 'Add your rooms and prices', 'text' => 'Add a room type with its price a night, then type the room numbers, for example 101-110.', 'url' => 'hotel/rooms', 'tour' => null, 'manual' => false],
+        'booking' => ['title' => 'Make your first booking', 'text' => 'Pick the dates and a free room, and type the guest\'s name. You can cancel a test booking later.', 'url' => 'hotel/bookings/new', 'tour' => null, 'manual' => false],
+    ];
+
     /** The steps for this business, in order: by kind (shop or food), goal (gk_goal) and what its plan includes. */
     private function plan(object $company): array
     {
@@ -45,7 +51,7 @@ class Onboarding
         $online = in_array($company->gk_goal, ['online', 'both'], true);
         require_once resource_path('gk/plan_features.php');
         $features = $company->plan_id ? DB::table('tbl_pricing_plans')->where('id', $company->plan_id)->value('gk_features') : null;
-        $steps = [];
+        $steps = $company->gk_business_type === 'hotel' && gk_plan_has($features, 'm900') ? self::HOTEL : [];
         foreach (self::STEPS as $key => $s) {
             if ($company->gk_goal === 'online' && ! in_array($key, ['menu', 'prices'], true)) {
                 continue;   // only sells online: the till, staff and apps can wait
@@ -81,6 +87,8 @@ class Onboarding
             'stock' => DB::table('tbl_purchase')->whereIn('outlet_id', (clone $outlets)->pluck('id'))->where('del_status', 'Live')->exists(),
             'online' => (clone $outlets)->where('gk_wa_enabled', 1)->exists(),
             'look' => $company->gk_shop_logo || $company->gk_shop_cover,
+            'rooms' => DB::table('gk_rooms')->where('company_id', $companyId)->where('del_status', 'Live')->exists(),
+            'booking' => DB::table('gk_bookings')->where('company_id', $companyId)->exists(),
             'order' => DB::table('gk_wa_orders')->where('company_id', $companyId)->exists(),
         ];
         $out = [];

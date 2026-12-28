@@ -683,7 +683,8 @@ foreach ($notifications as $single_notification){
 
 <?php $gk_retail = gk_is_retail() && $is_self_order != 'Yes' && $is_online_order != 'Yes'; ?>
 <?php $gk_bl = (array) $this->session->userdata('gk_blocked_modules'); ?>
-<body class="<?php echo $gk_retail ? 'gk-retail' : ''; ?><?php echo in_array(280, $gk_bl, true) ? ' gk-no-tables' : ''; ?><?php echo in_array(98, $gk_bl, true) ? ' gk-no-kitchen' : ''; ?><?php echo in_array(118, $gk_bl, true) ? ' gk-no-promo' : ''; ?>">
+<?php $gk_rooms = !in_array(900, $gk_bl, true) && $is_self_order != 'Yes' && $is_online_order != 'Yes' && $this->db->query("SELECT 1 FROM tbl_companies WHERE id=? AND gk_business_type='hotel'", array((int) $this->session->userdata('company_id')))->num_rows() > 0; ?>
+<body <?php if ($gk_rooms) echo 'data-gk-rooms="'.base_url('hotel/in-house').'" '; ?>class="<?php echo $gk_retail ? 'gk-retail' : ''; ?><?php echo in_array(280, $gk_bl, true) ? ' gk-no-tables' : ''; ?><?php echo in_array(98, $gk_bl, true) ? ' gk-no-kitchen' : ''; ?><?php echo in_array(118, $gk_bl, true) ? ' gk-no-promo' : ''; ?>">
     <?php $this->view('sale/POS/hidden_input_html'); ?>
 
     <?php

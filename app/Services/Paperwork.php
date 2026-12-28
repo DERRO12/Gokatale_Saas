@@ -112,6 +112,29 @@ class Paperwork
         return [$bytes, 'Receipt-'.$sale->sale_no.'.pdf'];
     }
 
+    /** @return array{0:string,1:string} PDF bytes and file name of a hotel guest's bill (room, extras, restaurant) */
+    public static function stayPdf(object $b): array
+    {
+        $company = self::company($b->company_id);
+        $outlet = DB::table('tbl_outlets')->where('id', $b->outlet_id)->first();
+        $fmt = self::money($company);
+        $cur = $company->currency ?: 'UGX';
+        $bill = (new Hotel($company, (int) $b->outlet_id))->bill($b);
+        $items = $bill['rooms']->map(fn ($r) => [trim(($r->number ? 'Room '.$r->number.', ' : '').$r->type).' (nights)', self::qty($bill['nights']), $fmt($r->rate), $fmt($r->rate * $bill['nights'])])
+            ->concat($bill['extras']->map(fn ($e) => [$e->name, self::qty($e->qty), $fmt($e->price), $fmt($e->qty * $e->price)]))
+            ->concat($bill['sales']->map(fn ($s) => ['Restaurant and bar, bill '.$s->sale_no.', '.Carbon::parse($s->sale_date)->format('j M'), '1', $fmt($s->due_amount), $fmt($s->due_amount)]))->all();
+        $totals = $bill['discount'] ? [['Discount', '-'.$fmt($bill['discount'])]] : [];
+        $totals[] = ['Total', $cur.' '.$fmt($bill['total']), true];
+        foreach ($bill['payments'] as $p) $totals[] = [($p->amount < 0 ? 'Given back ' : 'Paid ').Carbon::parse($p->pay_date)->format('j M').($p->method ? ' ('.$p->method.')' : ''), $fmt(abs($p->amount))];
+        $totals[] = ['Balance', $cur.' '.$fmt($bill['balance']), true];
+        $day = fn ($d) => Carbon::parse($d)->format('j M Y');
+        $p = ['title' => 'Guest bill', 'number' => $b->ref, 'meta' => ['Date' => $day($b->closed_on ?: today()), 'Arrival' => $day($b->arrival), 'Departure' => $day($b->departure), 'Guests' => $b->adults + $b->children],
+            'stamp' => in_array($b->status, ['cancelled', 'no_show'], true) ? 'cancelled' : ($bill['balance'] <= 0 && $bill['total'] > 0 ? 'paid' : null), 'to_label' => 'Guest', 'to' => [$b->guest_name, $b->guest_phone, $b->guest_email, $b->address],
+            'items' => $items, 'totals' => $totals, 'notes' => null, 'sign' => null, 'footer' => in_array($company->invoice_footer, [null, '', 'Thank you for dining with us!'], true) ? 'Thank you for staying with us.' : $company->invoice_footer];
+
+        return [Pdf::make('pdf.document', ['p' => $p, 'biz' => self::biz($company, $outlet), 'logo' => Pdf::logo($company->invoice_logo), 'cur' => $cur, 'color' => self::COLOR['invoice']]), 'Bill-'.$b->ref.'.pdf'];
+    }
+
     /** A private link to the PDF, safe to send on WhatsApp: it only opens with its signature, for 180 days. */
     public static function link(string $type, int $id): string
     {

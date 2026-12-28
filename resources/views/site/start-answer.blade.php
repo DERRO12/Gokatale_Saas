@@ -6,6 +6,7 @@
   $sees = $need === 'online' ? ['Your order page and link', 'Online orders list', 'Items, prices and photos', 'Customers']
     : ($retail ? ['Till (POS)', 'Items and prices', 'Stock and deliveries', 'Customers and credit', 'Staff', 'Reports']
       : array_values(array_filter(['Till (POS)', 'Menu and prices', $dineIn ? 'Tables' : null, 'Kitchen tickets', 'Stock and recipes', 'Staff', 'Reports'])));
+  if ($type === 'hotel') array_unshift($sees, 'Rooms and bookings', 'Check-in and check-out');
   if ($need === 'both') $sees[] = 'Your online order page';
   $trial = ! empty($problem['paid']) && $paid && ! $paid->isFree();
   $shot = \App\Http\Controllers\Site\SeoController::shots($need === 'online' ? 'whatsapp' : ($retail ? 'retail' : 'food'));

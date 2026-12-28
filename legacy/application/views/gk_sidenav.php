@@ -23,6 +23,7 @@ $gk_v = function ($f) { return @filemtime(FCPATH . '../public/assets/gokatale/' 
     'blocked' => $gk_blocked,
     'no_apps' => $gk_no_apps,
     'retail' => gk_is_retail(),
+    'hotel' => $gk_company && $gk_company->gk_business_type === 'hotel',
     'goal' => $gk_company && isset($gk_company->gk_goal) ? $gk_company->gk_goal : '',
     'no_tables' => $gk_company && gk_counter_service($gk_company->gk_business_type)
         && !$this->db->where('company_id', (int) $gk_company->id)->where('del_status', 'Live')->count_all_results('tbl_tables'),

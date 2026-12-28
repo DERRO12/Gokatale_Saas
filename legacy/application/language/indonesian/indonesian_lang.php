@@ -773,6 +773,7 @@ $lang['feature_sales']='Penjualan Masa Depan';
 $lang['food_menu_already_remain']='Menu makanan sudah ada di keranjang, Anda dapat mengubah Kuantitas/Jumlah';
 $lang['at_least_food_menu']='Setidaknya 1 menu makanan diperlukan.';
 $lang['shipping_cost']='Biaya Pengiriman';
+$lang['gk_hotel']='Kamar dan pemesanan';
 $lang['transfer']='Transfer';
 $lang['transfers']='Transfer';
 $lang['add_transfer']='Tambah Transfer';

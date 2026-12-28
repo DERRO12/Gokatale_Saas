@@ -31,6 +31,8 @@ return new class
         'plan',
         'order',
         'whatsapp-orders',
+        'hotel',
+        'rooms',
         'accounts',
         'documents',
         'paper',

@@ -781,6 +781,7 @@ $lang['feature_sales']='المبيعات المستقبلية';
 $lang['food_menu_already_remain']='قائمة الطعام لا تزال موجودة بالفعل في عربة التسوق ، يمكنك تغيير الكمية / المبلغ';
 $lang['at_least_food_menu']='مطلوب قائمة طعام واحدة على الأقل.';
 $lang['shipping_cost']='تكلفة الشحن';
+$lang['gk_hotel']='الغرف والحجوزات';
 $lang['transfer']='تحويل';
 $lang['transfers']='التحويلات';
 $lang['add_transfer']='أضف تحويل';

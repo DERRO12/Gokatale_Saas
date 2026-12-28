@@ -173,3 +173,6 @@ body.gk-db-wait .place_order_operation, body.gk-db-wait #finalize_order_button, 
 @media (min-width: 768px) and (max-width: 1199px) {
   .main_top .button_holder button, .main_bottom .button_group > button { white-space: normal !important; line-height: 1.15; height: auto !important; min-height: 40px; font-size: 13px !important; padding-left: 4px !important; padding-right: 4px !important; }
 }
+
+/* Hotels: put the bill on the guest's room. */
+.btn__box #gk_put_on_room#gk_put_on_room { background: #1d4ed8 !important; color: #fff !important; border: 0; }

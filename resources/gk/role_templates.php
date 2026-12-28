@@ -21,21 +21,21 @@ if (!function_exists('gk_role_templates')) {
                 106 => true, 112 => true, 118 => true, 129 => true, 131 => true, 137 => true, 142 => true,
                 147 => true, 151 => true, 155 => true, 207 => true, 212 => true, 217 => true, 223 => true,
                 229 => true, 234 => true, 244 => true, 249 => true, 255 => true, 280 => true, 325 => true,
-                340 => true, 346 => true, 291 => ['view'],
+                340 => true, 346 => true, 291 => ['view'], 900 => true,
             ],
             'Cashier' => $self + [
                 73 => true,
                 123 => ['view', 'view_invoice'],
                 249 => ['add', 'update', 'view'],
                 151 => ['add', 'view'],
-                159 => true, 314 => true,
+                159 => true, 314 => true, 900 => ['add', 'update', 'view'],
             ],
             'Accountant' => $self + $reports + [
                 1 => true,
                 123 => ['view', 'view_invoice', 'exportDailySales'],
                 106 => ['view', 'view_details'],
                 142 => true, 255 => true, 147 => true, 151 => true,
-                244 => ['view'], 249 => ['view'], 129 => true, 260 => ['view'],
+                244 => ['view'], 249 => ['view'], 129 => true, 260 => ['view'], 900 => ['view'],
             ],
         ];
     }

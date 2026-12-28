@@ -27,6 +27,8 @@
         if (badge) { badge.textContent = d.open; badge.hidden = !d.open; }
         var wa = nav.querySelector('[data-gk-pulse="wa"]');
         if (wa) { wa.textContent = d.wa || ''; wa.hidden = !d.wa; }
+        var rooms = nav.querySelector('[data-gk-pulse="rooms"]');
+        if (rooms) { rooms.textContent = d.rooms || ''; rooms.hidden = !d.rooms; }
         var today = nav.querySelector('[data-gk-pulse="today"]');
         if (today && d.today) { today.textContent = d.today; today.parentNode.hidden = false; }
       }).catch(function () {});

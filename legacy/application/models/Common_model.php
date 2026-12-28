@@ -1416,6 +1416,8 @@ class Common_model extends CI_Model {
         if(!isServiceAccess('','','sGmsJaFJE')){
             $status_sa  = true;
         }
+        $gk_co = getCompanyInfo();
+        $gk_hotel = $gk_co && $gk_co->gk_business_type === 'hotel';
 
         $this->db->select('*');
         $this->db->from('tbl_access');
@@ -1426,6 +1428,7 @@ class Common_model extends CI_Model {
             $this->db->where('main_module_id!=', 2);
             $this->db->where('id!=', 316);
         }
+        if (!$gk_hotel) $this->db->where('id!=', 900);   // rooms and bookings: only hotels have them
         $this->db->where('parent_id', "0");
         $this->db->where('del_status',"Live");
         $this->db->order_by('main_module_id',"DESC");

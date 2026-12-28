@@ -108,7 +108,7 @@ return [
             ],
         ],
         'hotel' => [
-            'label' => 'Hotel or guest house restaurant',
+            'label' => 'Hotel, lodge or guest house',
             'dine_in' => true,
             'tables' => 10,
             'keywords' => ['hotel', 'inn', 'lodge', 'resort', 'guest', 'motel', 'suites'],

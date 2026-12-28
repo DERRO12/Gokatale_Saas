@@ -18,6 +18,10 @@ if (!function_exists('gk_sidenav_items')) {
         return [
             'Sell' => [
                 ['Dashboard', 'overview', 'view-1', 'M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z', ['overview', 'dashboard'], []],
+                ['Rooms', 'hotel', 'view-900', 'M3 18V6M3 14h18v4M21 14v-2a3 3 0 00-3-3h-7v5M7 11a2 2 0 100-4 2 2 0 000 4z', ['hotel'], [
+                    ['Front desk', 'hotel', 'view-900'], ['Room calendar', 'hotel/calendar', 'view-900'], ['Bookings and guests', 'hotel/bookings', 'view-900'], ['New booking', 'hotel/bookings/new', 'add-900'],
+                    ['Rooms and prices', 'hotel/rooms', 'view-900'], ['Hotel report', 'hotel/report', 'view-900'],
+                ]],
                 ['POS', 'POSChecker/posAndWaiterMiddleman', 'pos_1-73', 'M4 4h16v12H4zM8 20h8M12 16v4', ['poschecker'], []],
                 ['Online orders', 'whatsapp-orders', 'pos_1-73', 'M21 11.5a8.4 8.4 0 01-12.6 7.3L3 20l1.3-5.1A8.4 8.4 0 1121 11.5z', ['whatsapp-orders'], []],
                 ['Kitchen screens', 'Kitchen/kitchens', 'view-98', 'M3 11h18M5 11V7a7 7 0 0114 0v4M4 11l1 9h14l1-9', ['waiter'], [
@@ -120,13 +124,14 @@ if (!function_exists('gk_sidenav_items')) {
 
     /**
      * The menu for this business: shops without restaurant pages, takeaways without tables, and Online orders
-     * first when the business mainly sells online. $c: 'retail', 'no_tables', 'goal'.
+     * first when the business mainly sells online. Rooms are only for hotels. $c: 'retail', 'no_tables', 'goal', 'hotel'.
      */
     function gk_sidenav_groups(array $c): array
     {
         $groups = gk_sidenav_items();
         if (!empty($c['retail'])) $groups = gk_sidenav_retail($groups);
         elseif (!empty($c['no_tables'])) $groups = gk_sidenav_no_tables($groups);
+        if (empty($c['hotel'])) $groups['Sell'] = array_values(array_filter($groups['Sell'], fn ($i) => $i[0] !== 'Rooms'));
         if (($c['goal'] ?? '') === 'online') {
             usort($groups['Sell'], fn ($a, $b) => ($b[0] === 'Online orders') <=> ($a[0] === 'Online orders'));
         }
@@ -174,7 +179,7 @@ if (!function_exists('gk_sidenav_items')) {
                 if (!$can($key)) continue;
                 $kids = array_values(array_filter($kids, fn ($k) => $can($k[2]) && !(!empty($c['no_apps']) && $k[1] === 'download')));
                 $on = in_array($seg, $match, true) || strtolower($href) === $path || (bool) array_filter($kids, fn ($k) => strtolower($k[1]) === $path);
-                $badge = $label === 'Help and support' && !empty($c['support_new']) ? '<em class="gk-sn-badge" title="New replies from support">' . (int) $c['support_new'] . '</em>' : ($label === 'POS' ? '<em class="gk-sn-badge" data-gk-pulse="open" hidden title="Open orders"></em>' : ($label === 'Online orders' ? '<em class="gk-sn-badge" data-gk-pulse="wa" hidden title="New online orders"></em>' : ''));
+                $badge = $label === 'Help and support' && !empty($c['support_new']) ? '<em class="gk-sn-badge" title="New replies from support">' . (int) $c['support_new'] . '</em>' : ($label === 'POS' ? '<em class="gk-sn-badge" data-gk-pulse="open" hidden title="Open orders"></em>' : ($label === 'Online orders' ? '<em class="gk-sn-badge" data-gk-pulse="wa" hidden title="New online orders"></em>' : ($label === 'Rooms' ? '<em class="gk-sn-badge" data-gk-pulse="rooms" hidden title="New room requests"></em>' : '')));
                 $rows .= '<div class="gk-sn-item' . ($on ? ' open' : '') . '">';
                 $rows .= '<a href="' . $e($url($href)) . '" class="gk-sn-link' . ($on ? ' on' : '') . '" data-label="' . $e($label) . '">' . $icon($d) . '<span>' . $e($label) . '</span>' . $badge . '</a>';
                 if (count($kids) > 1) {

@@ -2,6 +2,7 @@
 
 namespace App\Services\Accounting;
 
+use App\Services\Hotel;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -29,6 +30,7 @@ class Books
         'drawings' => ['3100', 'Owner drawings', 'equity'],
         'retained' => ['3900', 'Retained earnings', 'equity'],
         'sales' => ['4000', 'Sales', 'income'],
+        'rooms' => ['4010', 'Room income', 'income'],
         'returns' => ['4100', 'Refunds and returns', 'income'],
         'other_income' => ['4900', 'Other income', 'income'],
         'purchases' => ['5000', 'Purchases (cost of goods)', 'expense'],
@@ -177,6 +179,14 @@ class Books
             ->when($from, fn ($q) => $q->where('p.pay_date', '>=', $from))->where('p.pay_date', '<=', $to);
     }
 
+    /** Deposits, payments and refunds for hotel rooms. Until the guest leaves they stand against what customers owe. */
+    private function roomPayments(?string $from, string $to)
+    {
+        return DB::table('gk_booking_payments as p')->join('gk_bookings as b', 'b.id', '=', 'p.booking_id')->where('p.company_id', $this->company->id)->where('p.del_status', 'Live')
+            ->whereIn('p.outlet_id', $this->outletIds)
+            ->when($from, fn ($q) => $q->where('p.pay_date', '>=', $from))->where('p.pay_date', '<=', $to);
+    }
+
     private function manual(?string $from, string $to)
     {
         return DB::table('gk_acc_entries as m')->where('m.company_id', $this->company->id)->where('m.del_status', 'Live')
@@ -238,6 +248,13 @@ class Books
         $put($this->key('sales'), 0, (float) $inv->total - (float) $inv->tax);
         $put($this->key('tax'), 0, (float) $inv->tax);
         foreach ($this->invoicePayments($from, $to)->groupBy('p.payment_method_id')->selectRaw('p.payment_method_id pid, SUM(p.amount) amt')->get() as $r) {
+            $put($this->moneyFor($r->pid), (float) $r->amt, 0);
+            $put($this->key('ar'), 0, (float) $r->amt);
+        }
+        $rooms = (float) Hotel::closed((int) $this->company->id, $this->outletIds, $from, $to)->sum('total');
+        $put($this->key('ar'), $rooms, 0);
+        $put($this->key('rooms'), 0, $rooms);
+        foreach ($this->roomPayments($from, $to)->groupBy('p.payment_method_id')->selectRaw('p.payment_method_id pid, SUM(p.amount) amt')->get() as $r) {
             $put($this->moneyFor($r->pid), (float) $r->amt, 0);
             $put($this->key('ar'), 0, (float) $r->amt);
         }
@@ -319,6 +336,16 @@ class Books
         foreach ($this->invoicePayments($from, $to)->get(['d.number', 'd.customer_name', 'p.pay_date', 'p.amount', 'p.payment_method_id', 'p.note']) as $p) {
             $out[] = ['date' => $p->pay_date, 'ref' => $p->number, 'source' => 'Invoice payment', 'description' => $p->note ?: 'Payment on invoice', 'party' => $p->customer_name, 'manual_id' => null,
                 'lines' => [[$this->moneyFor($p->payment_method_id), (float) $p->amount, 0], [$this->key('ar'), 0, (float) $p->amount]]];
+        }
+        foreach (Hotel::closed((int) $this->company->id, $this->outletIds, $from, $to) as $b) {
+            $out[] = ['date' => $b->closed_on, 'ref' => $b->ref, 'source' => 'Room stay', 'description' => $b->status === 'out' ? 'Guest checked out' : 'Money kept from a booking that ended', 'party' => $b->guest_name, 'manual_id' => null,
+                'lines' => [[$this->key('ar'), $b->total, 0], [$this->key('rooms'), 0, $b->total]]];
+        }
+        foreach ($this->roomPayments($from, $to)->orderBy('p.id')->get(['b.ref', 'b.guest_name', 'p.pay_date', 'p.amount', 'p.payment_method_id', 'p.note']) as $p) {
+            $v = abs((float) $p->amount);
+            $in = (float) $p->amount >= 0;
+            $out[] = ['date' => $p->pay_date, 'ref' => $p->ref, 'source' => $in ? 'Room payment' : 'Room refund', 'description' => $p->note ?: 'Payment for a room', 'party' => $p->guest_name, 'manual_id' => null,
+                'lines' => [[$this->moneyFor($p->payment_method_id), $in ? $v : 0, $in ? 0 : $v], [$this->key('ar'), $in ? 0 : $v, $in ? $v : 0]]];
         }
         $man = $this->manual($from, $to)->orderBy('m.id')->get(['m.id', 'm.entry_date', 'm.kind', 'm.reference', 'm.party', 'm.description']);
         $lines = DB::table('gk_acc_lines')->whereIn('entry_id', $man->pluck('id'))->orderBy('id')->get()->groupBy('entry_id');

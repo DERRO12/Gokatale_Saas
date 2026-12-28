@@ -783,6 +783,7 @@ $lang['feature_sales']='Ventes futures';
 $lang['food_menu_already_remain']='Le menu alimentaire reste déjà dans le panier, vous pouvez modifier la quantité / le montant';
 $lang['at_least_food_menu']='Au moins 1 menu alimentaire est requis.';
 $lang['shipping_cost']='Frais de port';
+$lang['gk_hotel']='Chambres et réservations';
 $lang['transfer']='Transfert';
 $lang['transfers']='Transferts';
 $lang['add_transfer']='Ajouter un transfert';

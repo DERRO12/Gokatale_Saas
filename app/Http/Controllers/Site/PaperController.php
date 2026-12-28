@@ -16,6 +16,10 @@ class PaperController extends Controller
             $d = DB::table('gk_docs')->where('id', $id)->where('del_status', 'Live')->first();
             abort_unless($d, 404);
             [$bytes, $name] = Paperwork::docPdf($d);
+        } elseif ($type === 'stay') {
+            $b = DB::table('gk_bookings')->where('id', $id)->first();
+            abort_unless($b, 404);
+            [$bytes, $name] = Paperwork::stayPdf($b);
         } else {
             $s = DB::table('tbl_sales')->where('id', $id)->where('del_status', 'Live')->first();
             abort_unless($s, 404);

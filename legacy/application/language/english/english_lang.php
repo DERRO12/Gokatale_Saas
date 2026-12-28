@@ -774,6 +774,7 @@ $lang['feature_sales']='Future Sales';
 $lang['food_menu_already_remain']='Food menu already remains in cart, you can change Quantity/Amount';
 $lang['at_least_food_menu']='At least 1 food menu is required.';
 $lang['shipping_cost']='Shipping Cost';
+$lang['gk_hotel']='Rooms and bookings';
 $lang['transfer']='Transfer';
 $lang['transfers']='Transfers';
 $lang['add_transfer']='Add Transfer';

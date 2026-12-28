@@ -80,10 +80,12 @@ h2{font-size:15px;margin:18px 4px 8px;color:#456}
 </header>
 @php($gkPhone = $outlet ? ($outlet->phone ?: $company->phone) : $company->phone)
 @php($gkAddr = $outlet ? ($outlet->address ?: $company->address) : $company->address)
-@if ($look['about'] || $look['hours'] || $gkPhone || $gkAddr)
+@php($gkRooms = ! empty($company->gk_hotel_online) && \App\Services\Hotel::enabled($company))
+@if ($gkRooms || $look['about'] || $look['hours'] || $gkPhone || $gkAddr)
 <div class="info">
   @if ($look['about'])<p class="ab">{{ $look['about'] }}</p>@endif
   <div class="chips">
+    @if ($gkRooms)<a href="{{ route('rooms.public', $company->slug) }}">🛏️ Book a room</a>@endif
     @if ($look['hours'])<span>🕒 {{ $look['hours'] }}</span>@endif
     @if ($gkAddr)<a href="https://www.google.com/maps/search/?api=1&query={{ rawurlencode($company->business_name.' '.$gkAddr) }}" target="_blank" rel="noopener">📍 {{ \Illuminate\Support\Str::limit($gkAddr, 60) }}</a>@endif
     @if ($gkPhone)<a href="tel:{{ preg_replace('/[^+\d]/', '', $gkPhone) }}">📞 {{ $gkPhone }}</a>@endif

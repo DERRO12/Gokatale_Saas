@@ -901,4 +901,128 @@ class Gk_migrator {
             ));
         }
     }
+
+    /**
+     * Hotels: room types, rooms, bookings, extras and payments (App\Services\Hotel). Food charged to a room stays a
+     * normal sale on the guest's customer account; what they pay for it at check-out carries the booking's id.
+     * Module 900 "Rooms and bookings" is a right like any other; the starter roles get it (it only shows for hotels).
+     */
+    public function m20261228_3_hotel() {
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_room_types (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            company_id INT NOT NULL,
+            outlet_id INT NOT NULL,
+            name VARCHAR(60) NOT NULL,
+            price DECIMAL(14,2) NOT NULL DEFAULT 0,
+            sleeps TINYINT UNSIGNED NOT NULL DEFAULT 2,
+            about VARCHAR(255) NULL,
+            photo VARCHAR(190) NULL,
+            del_status VARCHAR(10) NOT NULL DEFAULT 'Live',
+            KEY idx_rt_outlet (company_id, outlet_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_rooms (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            company_id INT NOT NULL,
+            outlet_id INT NOT NULL,
+            type_id INT UNSIGNED NOT NULL,
+            number VARCHAR(20) NOT NULL,
+            floor VARCHAR(30) NULL,
+            price DECIMAL(14,2) NULL,
+            state VARCHAR(10) NOT NULL DEFAULT 'ready',
+            note VARCHAR(190) NULL,
+            del_status VARCHAR(10) NOT NULL DEFAULT 'Live',
+            KEY idx_rm_outlet (company_id, outlet_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_bookings (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            company_id INT NOT NULL,
+            outlet_id INT NOT NULL,
+            ref VARCHAR(20) NOT NULL,
+            status VARCHAR(10) NOT NULL DEFAULT 'booked',
+            source VARCHAR(20) NOT NULL DEFAULT 'desk',
+            customer_id INT NULL,
+            guest_name VARCHAR(80) NOT NULL,
+            guest_phone VARCHAR(30) NOT NULL DEFAULT '',
+            guest_email VARCHAR(120) NOT NULL DEFAULT '',
+            id_number VARCHAR(60) NOT NULL DEFAULT '',
+            nationality VARCHAR(60) NOT NULL DEFAULT '',
+            address VARCHAR(190) NOT NULL DEFAULT '',
+            car VARCHAR(30) NOT NULL DEFAULT '',
+            adults TINYINT UNSIGNED NOT NULL DEFAULT 1,
+            children TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            arrival DATE NOT NULL,
+            departure DATE NOT NULL,
+            discount DECIMAL(14,2) NOT NULL DEFAULT 0,
+            notes VARCHAR(500) NULL,
+            checked_in_at DATETIME NULL,
+            closed_at DATETIME NULL,
+            closed_on DATE NULL,
+            from_sale_id INT NULL,
+            to_sale_id INT NULL,
+            from_receive_id INT NULL,
+            to_receive_id INT NULL,
+            user_id INT NULL,
+            ip VARCHAR(45) NULL,
+            created_at DATETIME NOT NULL,
+            updated_at DATETIME NOT NULL,
+            UNIQUE KEY uq_bk_ref (company_id, ref),
+            KEY idx_bk_dates (company_id, outlet_id, status, arrival, departure),
+            KEY idx_bk_closed (company_id, closed_on)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_booking_rooms (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            booking_id INT UNSIGNED NOT NULL,
+            room_id INT UNSIGNED NULL,
+            type_id INT UNSIGNED NULL,
+            rate DECIMAL(14,2) NOT NULL DEFAULT 0,
+            KEY idx_br_booking (booking_id),
+            KEY idx_br_room (room_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_booking_extras (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            booking_id INT UNSIGNED NOT NULL,
+            on_date DATE NOT NULL,
+            name VARCHAR(120) NOT NULL,
+            qty DECIMAL(10,2) NOT NULL DEFAULT 1,
+            price DECIMAL(14,2) NOT NULL DEFAULT 0,
+            user_id INT NULL,
+            KEY idx_bx_booking (booking_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_booking_payments (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            booking_id INT UNSIGNED NOT NULL,
+            company_id INT NOT NULL,
+            outlet_id INT NOT NULL,
+            pay_date DATE NOT NULL,
+            amount DECIMAL(14,2) NOT NULL,
+            payment_method_id INT NULL,
+            note VARCHAR(190) NOT NULL DEFAULT '',
+            user_id INT NULL,
+            created_at DATETIME NOT NULL,
+            del_status VARCHAR(10) NOT NULL DEFAULT 'Live',
+            KEY idx_bp_booking (booking_id),
+            KEY idx_bp_date (company_id, pay_date)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $this->addColumn('tbl_customer_due_receives', 'gk_booking_id', "INT NULL");
+        $this->addColumn('tbl_companies', 'gk_hotel_online', "TINYINT(1) NOT NULL DEFAULT 0");
+        $this->addColumn('tbl_companies', 'gk_hotel_in', "VARCHAR(5) NOT NULL DEFAULT '14:00'");
+        $this->addColumn('tbl_companies', 'gk_hotel_out', "VARCHAR(5) NOT NULL DEFAULT '10:00'");
+        $this->addColumn('tbl_companies', 'gk_hotel_note', "VARCHAR(500) NULL");
+
+        if (!$this->db->where('id', 900)->count_all_results('tbl_access')) {
+            $this->db->insert_batch('tbl_access', array(
+                array('id' => 900, 'module_name' => 'gk_hotel', 'function_name' => '', 'label_name' => 'gk_hotel', 'parent_id' => 0, 'main_module_id' => 6, 'del_status' => 'Live'),
+                array('id' => 901, 'module_name' => '', 'function_name' => 'add', 'label_name' => 'add', 'parent_id' => 900, 'main_module_id' => null, 'del_status' => 'Live'),
+                array('id' => 902, 'module_name' => '', 'function_name' => 'update', 'label_name' => 'update', 'parent_id' => 900, 'main_module_id' => null, 'del_status' => 'Live'),
+                array('id' => 903, 'module_name' => '', 'function_name' => 'view', 'label_name' => 'view', 'parent_id' => 900, 'main_module_id' => null, 'del_status' => 'Live'),
+                array('id' => 904, 'module_name' => '', 'function_name' => 'delete', 'label_name' => 'delete', 'parent_id' => 900, 'main_module_id' => null, 'del_status' => 'Live'),
+            ));
+            foreach (array('Admin' => array(901, 902, 903, 904), 'Manager' => array(901, 902, 903, 904), 'Cashier' => array(901, 902, 903), 'Accountant' => array(903)) as $role => $rights) {
+                foreach ($rights as $right) {
+                    $this->db->query("INSERT INTO tbl_role_access (role_id, access_parent_id, access_child_id, del_status)
+                        SELECT id, 900, ?, 'Live' FROM tbl_roles WHERE role_name = ? AND del_status = 'Live'", array($right, $role));
+                }
+            }
+        }
+    }
 }

@@ -356,7 +356,7 @@ Useful to know:
 - Menu items are added under Menu > Items and prices; each item's category decides which kitchen gets it (set kitchens under Settings > Kitchens).
 - Printers are set per kitchen; the Windows and Android apps can also print each kitchen's tickets on that kitchen's own printers (Printers and settings in the app).
 - The Windows app keeps selling without internet and sends sales when it is back online.
-- Books (accounts), quotations and invoices are under Accounts and Sales.
+{$this->hotelHelp()}- Books (accounts), quotations and invoices are under Accounts and Sales.
 
 This business's account and limits:
 {$this->account()}
@@ -454,12 +454,20 @@ TXT;
         return now()->format('l j F Y, H:i');
     }
 
+    private function hotelHelp(): string
+    {
+        return ! $this->t->isHotel() ? '' : <<<'TXT'
+- Hotel: rooms and prices are set under Rooms > Rooms and prices (/hotel/rooms). The front desk (/hotel) shows every room, who arrives and who leaves. Make bookings at /hotel/bookings/new; the system does not allow the same room twice for the same nights.
+- To charge food or drinks to a room: check the guest in first, then on the POS pick the guest as the customer (their name shows the room number) and press "Put on room" instead of taking payment. It appears on their room bill, and they pay everything at check-out.
+
+TXT;
+    }
+
     /** The back-office menu, as far as this user may open it. */
     private function pages(): string
     {
         require_once resource_path('gk/sidenav.php');
-        $groups = gk_sidenav_items();
-        if ($this->t->isRetail() && function_exists('gk_sidenav_retail')) $groups = gk_sidenav_retail($groups);
+        $groups = gk_sidenav_groups($this->t->navFlags());
         $can = function (string $k): bool {
             if ($k === '') return true;
             [$f, $m] = array_pad(explode('-', $k, 2), 2, '');

@@ -71,6 +71,7 @@ Route::get('overview/pulse', function () {
     return response()->json([
         'open' => $open,
         'wa' => \Illuminate\Support\Facades\DB::table('gk_wa_orders')->where('company_id', $t->company->id)->whereIn('outlet_id', $outlets)->where('status', 'new')->count(),
+        'rooms' => $t->isHotel() ? \Illuminate\Support\Facades\DB::table('gk_bookings')->where('company_id', $t->company->id)->whereIn('outlet_id', $outlets)->where('status', 'request')->count() : 0,
         'today' => $canSeeMoney ? ($t->company->currency ?: 'UGX').' '.number_format($today) : null,
     ])->header('Cache-Control', 'no-store');
 })->middleware('restaurant')->name('dashboard.pulse');
@@ -143,6 +144,51 @@ Route::middleware('restaurant')->prefix('accounts')->name('accounts.')->controll
     Route::post('entry/{id}/delete', 'destroy')->whereNumber('id')->name('destroy');
 });
 
+// Guests in the house, for the till: any staff member who sells may put a bill on a room.
+Route::get('hotel/in-house', [\App\Http\Controllers\Restaurant\HotelController::class, 'inHouse'])->middleware('restaurant')->name('hotel.in-house');
+
+// Hotels: rooms, bookings, check-in and check-out, and the guest's bill.
+Route::middleware('restaurant')->prefix('hotel')->name('hotel.')->controller(\App\Http\Controllers\Restaurant\HotelController::class)->group(function () {
+    Route::middleware('restaurant.can:view,900')->group(function () {
+        Route::get('/', 'desk')->name('desk');
+        Route::get('calendar', 'calendar')->name('calendar');
+        Route::get('bookings', 'bookings')->name('bookings');
+        Route::get('bookings/{id}', 'show')->whereNumber('id')->name('show');
+        Route::get('bookings/{id}/pdf', 'pdf')->whereNumber('id')->name('pdf');
+        Route::get('rooms', 'rooms')->name('rooms');
+        Route::get('report', 'report')->name('report');
+    });
+    Route::middleware('restaurant.can:add,900')->group(function () {
+        Route::get('bookings/new', 'create')->name('create');
+        Route::post('bookings', 'store')->middleware('throttle:60,1')->name('store');
+    });
+    Route::middleware('restaurant.can:update,900')->group(function () {
+        Route::get('bookings/{id}/edit', 'edit')->whereNumber('id')->name('edit');
+        Route::post('bookings/{id}', 'update')->whereNumber('id')->name('update');
+        Route::post('bookings/{id}/do/{action}', 'act')->whereNumber('id')->whereIn('action', ['confirm', 'in', 'out', 'cancelled', 'no_show', 'undo'])->name('act');
+        Route::post('bookings/{id}/pay', 'pay')->whereNumber('id')->name('pay');
+        Route::post('bookings/{id}/extra', 'extra')->whereNumber('id')->name('extra');
+        Route::post('bookings/{id}/discount', 'discount')->whereNumber('id')->name('discount');
+        Route::post('rooms/{id}/state', 'state')->whereNumber('id')->name('state');
+    });
+    // Prices, rooms and money given back: the owner and managers (the delete right).
+    Route::middleware('restaurant.can:delete,900')->group(function () {
+        Route::post('settings', 'settings')->name('settings');
+        Route::post('types', 'saveType')->name('types.save');
+        Route::post('rooms', 'addRooms')->name('rooms.add');
+        Route::post('rooms/{id}', 'updateRoom')->whereNumber('id')->name('rooms.update');
+        Route::post('bookings/{id}/refund', 'refund')->whereNumber('id')->name('refund');
+        Route::post('bookings/{id}/extra/{extra}/delete', 'removeExtra')->whereNumber('id')->whereNumber('extra')->name('extra.delete');
+        Route::post('types/{id}/delete', 'deleteType')->whereNumber('id')->name('types.delete');
+        Route::post('rooms/{id}/delete', 'deleteRoom')->whereNumber('id')->name('rooms.delete');
+    });
+});
+// A hotel's public page to ask for a room: gokatale.tech/rooms/<its-code>.
+Route::controller(\App\Http\Controllers\Site\RoomsController::class)->group(function () {
+    Route::get('rooms/{slug}', 'show')->where('slug', '[a-z0-9-]+')->name('rooms.public');
+    Route::post('rooms/{slug}', 'store')->where('slug', '[a-z0-9-]+')->middleware('throttle:6,10')->name('rooms.request');
+});
+
 // Sales → Quotations and Invoices.
 Route::middleware('restaurant')->prefix('documents')->name('docs.')->controller(\App\Http\Controllers\Restaurant\DocumentsController::class)->group(function () {
     Route::get('{plural}', 'index')->whereIn('plural', ['quotes', 'invoices', 'lpos'])->name('index');
@@ -167,7 +213,7 @@ Route::middleware('restaurant')->prefix('documents/receipts')->name('receipts.')
     Route::post('{id}/email', 'email')->whereNumber('id')->middleware('throttle:20,1')->name('email');
 });
 // The private PDF link sent to customers and suppliers on WhatsApp (signed, no login)
-Route::get('paper/{type}/{id}', [\App\Http\Controllers\Site\PaperController::class, 'show'])->whereIn('type', ['doc', 'sale'])->whereNumber('id')
+Route::get('paper/{type}/{id}', [\App\Http\Controllers\Site\PaperController::class, 'show'])->whereIn('type', ['doc', 'sale', 'stay'])->whereNumber('id')
     ->middleware(['signed', 'throttle:60,1'])->name('paper.public');
 
 // Gokatale AI (button on every back-office page)

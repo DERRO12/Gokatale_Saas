@@ -587,6 +587,10 @@ if (!function_exists('gk_onboarding_progress')) {
         if ($co && $co->t === 'retail' && gk_plan_has($co->f, 'm106')) {
             $done['stock'] = $q("SELECT COUNT(*) n FROM tbl_purchase p JOIN tbl_outlets o ON o.id=p.outlet_id WHERE o.company_id=? AND p.del_status='Live'") > 0;
         }
+        if ($co && $co->t === 'hotel' && gk_plan_has($co->f, 'm900')) {
+            $done['rooms'] = $q("SELECT COUNT(*) n FROM gk_rooms WHERE company_id=? AND del_status='Live'") > 0;
+            $done['booking'] = $q('SELECT COUNT(*) n FROM (SELECT 1 FROM gk_bookings WHERE company_id=? LIMIT 1) x') > 0;
+        }
         foreach (array('menu', 'staff', 'sale') as $k) { if (isset($ticked[$k])) $done[$k] = true; }
         return array('done' => count(array_filter($done)), 'total' => count($done));
     }

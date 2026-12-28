@@ -7,6 +7,7 @@
   $daysLeft = $state['days_left'];
   // Shops: leave out the restaurant-only modules (kitchen, waiters, recipes...).
   $gkHide = app(\App\Support\Tenant::class)->isRetail() ? gk_plan_restaurant_only() : [];
+  if (! app(\App\Support\Tenant::class)->isHotel()) $gkHide[] = 'm900';
   $gkShown = array_diff(array_keys(gk_plan_features()), $gkHide);
 @endphp
 
