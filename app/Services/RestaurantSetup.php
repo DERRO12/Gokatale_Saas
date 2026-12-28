@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
+use App\Support\BusinessKind;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Ready-to-sell defaults for a new restaurant: guesses the kind of business from its name when
@@ -20,16 +20,7 @@ class RestaurantSetup
     /** Picks a business type from words in the name; a restaurant when nothing matches. */
     public static function detectType(string $businessName): string
     {
-        $name = ' '.Str::lower($businessName).' ';
-        foreach (config('gokatale.business_types') as $key => $t) {
-            foreach ($t['keywords'] as $word) {
-                if (preg_match('/\b'.preg_quote($word, '/').'/u', $name)) {
-                    return $key;
-                }
-            }
-        }
-
-        return 'restaurant';
+        return BusinessKind::guess($businessName) ?? 'restaurant';
     }
 
     public static function country(string $country): array
@@ -97,6 +88,26 @@ class RestaurantSetup
         DB::table('tbl_companies')->where('id', $companyId)->update(['default_order_type' => $kit['dine_in'] ? 1 : 2]);
 
         return ['items' => $items, 'tables' => $tables, 'kitchen' => $kitchen];
+    }
+
+    /**
+     * Turns a business into another kind (picked wrongly at sign-up, or the business changed). Items, sales and
+     * staff stay; only what the back office and POS show changes. Food businesses get a kitchen for their tickets.
+     */
+    public function switchKind(object $company, int $outletId, int $userId, string $kind): void
+    {
+        $retail = BusinessKind::isRetail($kind);
+        DB::table('tbl_companies')->where('id', $company->id)->update(['gk_business_type' => BusinessKind::type($kind), 'gk_business_kind' => $kind]);
+        // An outlet with a type of its own would keep the old screens, so the outlet in use follows the change.
+        DB::table('tbl_outlets')->where('id', $outletId)->where('company_id', $company->id)
+            ->update(['gk_business_type' => null, 'has_kitchen' => $retail ? 'No' : 'Yes']);
+        $this->apply($company->id, $outletId, $userId, $kind, (string) $company->country ?: 'Uganda', false);
+        if (! $retail) {
+            DB::table('tbl_companies')->where('id', $company->id)->update(['print_kot_when_placing_order' => 'Yes']);
+            $cats = DB::table('tbl_food_menu_categories')->where('company_id', $company->id)->where('del_status', 'Live')->pluck('id');
+            $routed = DB::table('tbl_kitchen_categories')->where('outlet_id', $outletId)->where('del_status', 'Live')->pluck('cat_id');
+            $this->kitchen($company->id, $outletId, 'Kitchen', $cats->diff($routed)->all());
+        }
     }
 
     private function tillCounter(int $companyId, int $outletId, int $userId): void

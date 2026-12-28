@@ -851,4 +851,54 @@ class Gk_migrator {
         }
         $this->db->where('platform', 'windows')->where('version', '1.2.0')->where('download_url', '/downloads/Gokatale-POS-Setup-1.2.0.exe')->update('gk_app_releases', array('is_published' => 0));
     }
+
+    /**
+     * What each business does and wants: its exact kind (pharmacy, hardware...; gk_business_type stays "retail" for every
+     * shop, which the till apps check), its goal (manage, online or both) and where it heard of us. gk_leads keeps the
+     * answers visitors give on /start, one row per visit, with the business it became, and a
+     * WhatsApp number when the visitor asked us to write to them.
+     */
+    public function m20261228_1_business_kind_and_leads() {
+        $this->addColumn('tbl_companies', 'gk_business_kind', "VARCHAR(30) NULL");
+        $this->addColumn('tbl_companies', 'gk_goal', "VARCHAR(10) NULL");
+        $this->addColumn('tbl_companies', 'gk_source', "VARCHAR(120) NULL");
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_leads (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            goal VARCHAR(10) NULL,
+            business_kind VARCHAR(30) NULL,
+            problem VARCHAR(20) NULL,
+            source VARCHAR(120) NULL,
+            country CHAR(2) NULL,
+            contact_name VARCHAR(60) NULL,
+            contact_phone VARCHAR(20) NULL,
+            contacted_at DATETIME NULL,
+            company_id INT NULL,
+            created_at DATETIME NOT NULL,
+            updated_at DATETIME NOT NULL,
+            KEY idx_leads_time (created_at),
+            KEY idx_leads_company (company_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
+
+    /** Articles for shop owners and people who want to sell online (database/blog/07 to 10). Ones already there are left alone. */
+    public function m20261228_2_shop_articles() {
+        if (!$this->tableExists('gk_blog_posts')) return;
+        $files = glob(FCPATH . '../database/blog/{07,08,09,10}-*.md', GLOB_BRACE) ?: array();
+        sort($files);
+        foreach ($files as $n => $file) {
+            $slug = preg_replace('/^\d+-/', '', basename($file, '.md'));
+            if ($this->db->where('slug', $slug)->count_all_results('gk_blog_posts')) continue;
+            if (!preg_match('/^---\s*\n(.*?)\n---\s*\n(.*)$/s', file_get_contents($file), $m)) continue;
+            $meta = array();
+            foreach (explode("\n", $m[1]) as $line) {
+                if (strpos($line, ':') !== false) { list($k, $v) = explode(':', $line, 2); $meta[trim($k)] = trim($v); }
+            }
+            $when = date('Y-m-d H:i:s', time() - (count($files) - $n) * 60);
+            $this->db->insert('gk_blog_posts', array(
+                'slug' => $slug, 'title' => $meta['title'], 'excerpt' => isset($meta['excerpt']) ? $meta['excerpt'] : '',
+                'tag' => isset($meta['tag']) ? $meta['tag'] : '', 'author' => 'Gokatale team', 'body' => trim($m[2]),
+                'is_published' => 1, 'published_at' => $when, 'created_at' => $when, 'updated_at' => $when,
+            ));
+        }
+    }
 }

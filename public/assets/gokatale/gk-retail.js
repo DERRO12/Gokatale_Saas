@@ -26,12 +26,13 @@
     ['Waiter Tips Report', 'Tips report'], ['Waiter Tip', 'Tip'], ['Waiter:', 'Served by:'],
     ['Restaurant details', 'Business settings'], ['Restaurant Setting', 'Business settings'], ['Restaurant Name', 'Business name'],
     ['of this restaurant', 'of this business'], ['your restaurant', 'your business'], ['the restaurant', 'the business'],
+    ['Menu Access', 'What this role can do'], ['Stock itemCategory', 'Stock category'], ['Remove Kitchen Notification', 'Remove notification'],
     ['Consumption Report', 'Items sold'], ['Import my products', 'Import my items'], ['Import products', 'Import items'], ['Foods', 'items']
   ];
   var EXACT = { 'Menu': 'Items', 'Your menu': 'Your items', 'Waiter': 'Served by', 'Purchases': 'Stock received', 'Purchase': 'Stock received',
     'Kitchen screens': 'Kitchen screens (restaurants)', 'Tables and areas': 'Tables (restaurants)' };
   // Rows a shop never needs: hidden with their form group.
-  var HIDE_LABEL = /^(Kitchens?|KOT Print.*|Upload Recipe|Pre-Made Food|Veg Item|Beverage Item|Calories?)\s*\*?$/i;
+  var HIDE_LABEL = /^(Kitchens?|Re-?print KOT|Reset Table|KOT Print.*|Upload Recipe|Pre-Made Food|Veg Item|Beverage Item|Calories?)\s*\*?$/i;
 
   function word(t) {
     var core = t.replace(/^[\s✓✗]+|[\s*:]+$/g, '');
@@ -47,6 +48,8 @@
       var v = n.nodeValue; if (!v.trim() || v.length > 300) return;
       var nv = word(v); if (nv !== v) n.nodeValue = nv;
       if (HIDE_LABEL.test(v.trim()) && /^(LABEL|A|BUTTON)$/.test(el.tagName)) {
+        // On the roles form only the one right goes, never the whole box it sits in.
+        if (el.closest('.role-access-card')) { el.style.display = 'none'; return; }
         var box = el.closest('.form-group, .col-md-4, .col-md-6, .col-sm-12, .col-lg-4, li'); if (box && !box.closest('#gk-sidenav')) box.style.display = 'none';
         else if (el.tagName !== 'LABEL') el.style.display = 'none';
       }
@@ -78,9 +81,22 @@
       }
     }
   }
+  // Roles and rights: no boxes for restaurant-only modules, and no kitchens column in the staff list.
+  function staffPages() {
+    document.querySelectorAll('.role-access-card').forEach(function (c) {
+      var b = c.querySelector('label b'); if (!b) return;
+      if (/^(Kitchens?|Waiter|Served by|Tables?|Areas?(\/Floors)?|Reservation Setting|Self Order Setting|Modifiers?|Pre-?made (Food|items)|Kitchen Performance Report|Stock items|Stock item category|Stock category|Production( Report)?|Delivery Partners?)$/i.test(b.textContent.trim())) c.parentElement.style.display = 'none';
+    });
+    document.querySelectorAll('table th').forEach(function (th) {
+      if (!/^Kitchens$/.test(th.textContent.trim())) return;
+      var t = th.closest('table'), n = [].indexOf.call(th.parentElement.children, th) + 1, st = document.createElement('style');
+      if (!t.id) t.id = 'gk-staff-table';
+      st.textContent = '#' + t.id + ' tr > :nth-child(' + n + '){display:none}'; document.head.appendChild(st);
+    });
+  }
   var busy = false;
   function run() {
-    swap(document.body); productForm();
+    swap(document.body); productForm(); staffPages();
     // Tables, popups and lists that load later (DataTables, ajax) get the same words.
     new MutationObserver(function (ms) {
       if (busy) return; busy = true;

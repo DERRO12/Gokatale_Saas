@@ -11,6 +11,7 @@ use App\Models\PaymentMethod;
 use App\Models\Plan;
 use App\Models\PlatformSetting;
 use App\Models\User;
+use App\Support\BusinessKind;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -24,7 +25,7 @@ class RestaurantProvisioner
     public function __construct(private SubscriptionService $subscriptions, private RestaurantSetup $setup) {}
 
     /**
-     * @param  array{business_name:string, owner_name:string, email:string, phone:string, password:string, plan_id:int, country?:string, address?:string}  $d
+     * @param  array{business_name:string, owner_name:string, email:string, phone:string, password:string, plan_id:int, country?:string, address?:string, business_type?:string, goal?:string, starter_menu?:bool}  $d
      * @return array{company:Company, user:User, outlet:Outlet}
      */
     public function create(array $d): array
@@ -39,10 +40,11 @@ class RestaurantProvisioner
 
         $country = $d['country'] ?? 'Uganda';
         $money = RestaurantSetup::country($country);
-        $type = isset($d['business_type']) && config("gokatale.business_types.{$d['business_type']}")
-            ? $d['business_type'] : RestaurantSetup::detectType($d['business_name']);
+        // $type is the exact kind (pharmacy, bar...); every shop kind is stored as "retail" in gk_business_type.
+        $type = BusinessKind::exists($d['business_type'] ?? null) ? $d['business_type'] : RestaurantSetup::detectType($d['business_name']);
+        $goal = isset($d['goal']) && config("gokatale.goals.{$d['goal']}") ? $d['goal'] : null;
 
-        $result = DB::transaction(function () use ($d, $plan, $free, $trialDays, $country, $money, $type) {
+        $result = DB::transaction(function () use ($d, $plan, $free, $trialDays, $country, $money, $type, $goal) {
             $template = Company::findOrFail(Company::PLATFORM_ID)->getAttributes();
             unset($template['id']);
             foreach (['default_customer', 'default_payment', 'default_waiter', 'last_activity_at'] as $k) {
@@ -80,7 +82,9 @@ class RestaurantProvisioner
                 'subscription_ends_at' => $free ? null : $now->copy()->addDays($trialDays)->toDateString(),
                 'billing_interval' => 'monthly',
                 'saas_landing_page' => 0,
-                'gk_business_type' => $type,
+                'gk_business_type' => BusinessKind::type($type),
+                'gk_business_kind' => $type,
+                'gk_goal' => $goal,
                 'administrator_email' => $d['email'],
             ]));
 
@@ -91,7 +95,7 @@ class RestaurantProvisioner
                 'phone' => $d['phone'],
                 'email' => $d['email'],
                 'company_id' => $company->id,
-                'has_kitchen' => config("gokatale.business_types.$type.retail") ? 'No' : 'Yes',
+                'has_kitchen' => BusinessKind::isRetail($type) ? 'No' : 'Yes',
                 'active_status' => 'active',
                 'del_status' => 'Live',
                 'created_date' => $now->toDateString(),

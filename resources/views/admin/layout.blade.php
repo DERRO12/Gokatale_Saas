@@ -17,6 +17,7 @@
     @foreach ([
         'Overview' => ['admin.dashboard', 'admin.dashboard'],
         'Restaurants' => ['admin.restaurants.index', 'admin.restaurants.*'],
+        'What visitors need' => ['admin.leads.index', 'admin.leads.*'],
         'Payments' => ['admin.payments', 'admin.payments'],
         'Plans' => ['admin.plans.index', 'admin.plans.*'],
         'Support tickets' => ['admin.tickets.index', 'admin.tickets.*'],

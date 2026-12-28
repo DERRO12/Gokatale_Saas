@@ -30,29 +30,61 @@ class Onboarding
         'apps' => ['title' => 'Connect the Windows till or phone app', 'text' => 'Install the app and log in with your shop code. Sales sync even when the internet drops.'],
     ];
 
+    /** Steps for businesses that sell online, on the page they share with customers. */
+    public const ONLINE = [
+        'online' => ['title' => 'Turn on your online order page', 'text' => 'Check the WhatsApp number that gets the orders, then press "Turn on". Your page is live at once.', 'url' => 'whatsapp-orders', 'tour' => null, 'manual' => false],
+        'look' => ['title' => 'Add your logo and a cover picture', 'text' => 'Pages with real pictures get more orders. Add a few words about you and your opening hours too.', 'url' => 'whatsapp-orders#look', 'tour' => null, 'manual' => false],
+        'share' => ['title' => 'Share your link', 'text' => 'Put it on your WhatsApp status, Facebook and TikTok, and print the QR poster for your counter.', 'url' => 'whatsapp-orders#share', 'tour' => null, 'manual' => true],
+        'order' => ['title' => 'Get your first order', 'text' => 'Open your page on your own phone and send a test order, so you see what your customers see.', 'url' => 'whatsapp-orders', 'tour' => null, 'manual' => false],
+    ];
+
+    /** The steps for this business, in order: by kind (shop or food), goal (gk_goal) and what its plan includes. */
+    private function plan(object $company): array
+    {
+        $retail = $company->gk_business_type === 'retail';
+        $online = in_array($company->gk_goal, ['online', 'both'], true);
+        require_once resource_path('gk/plan_features.php');
+        $features = $company->plan_id ? DB::table('tbl_pricing_plans')->where('id', $company->plan_id)->value('gk_features') : null;
+        $steps = [];
+        foreach (self::STEPS as $key => $s) {
+            if ($company->gk_goal === 'online' && ! in_array($key, ['menu', 'prices'], true)) {
+                continue;   // only sells online: the till, staff and apps can wait
+            }
+            if ($key === 'apps' && ! gk_plan_has($features, 'apps')) {
+                continue;
+            }
+            $steps[$key] = $retail ? array_merge($s, self::RETAIL[$key] ?? []) : $s;
+            if ($key === 'prices') {
+                if ($retail && gk_plan_has($features, 'm106')) {
+                    $steps['stock'] = self::RETAIL['stock'];
+                }
+                if ($online) {
+                    $steps += array_diff_key(self::ONLINE, $company->gk_goal === 'both' ? ['order' => 1] : []);
+                }
+            }
+        }
+
+        return $steps;
+    }
+
     /** @return list<array{key: string, title: string, text: string, url: string, tour: ?string, manual: bool, done: bool}> */
     public function steps(int $companyId): array
     {
+        $company = DB::table('tbl_companies')->where('id', $companyId)->first(['id', 'plan_id', 'gk_business_type', 'gk_goal', 'gk_shop_logo', 'gk_shop_cover']);
+        $outlets = DB::table('tbl_outlets')->where('company_id', $companyId)->where('del_status', 'Live');
         $ticked = DB::table('gk_onboarding_steps')->where('company_id', $companyId)->pluck('step')->flip();
         $detected = [
             'menu' => DB::table('tbl_food_menus')->where('company_id', $companyId)->where('del_status', 'Live')->exists(),
             'staff' => DB::table('tbl_users')->where('company_id', $companyId)->where('del_status', 'Live')->count() > 1,
             'sale' => DB::table('tbl_sales')->where('company_id', $companyId)->exists(),
             'apps' => DB::table('gk_api_tokens')->where('company_id', $companyId)->exists(),
-            'stock' => DB::table('tbl_purchase')->whereIn('outlet_id', DB::table('tbl_outlets')->where('company_id', $companyId)->pluck('id'))->where('del_status', 'Live')->exists(),
+            'stock' => DB::table('tbl_purchase')->whereIn('outlet_id', (clone $outlets)->pluck('id'))->where('del_status', 'Live')->exists(),
+            'online' => (clone $outlets)->where('gk_wa_enabled', 1)->exists(),
+            'look' => $company->gk_shop_logo || $company->gk_shop_cover,
+            'order' => DB::table('gk_wa_orders')->where('company_id', $companyId)->exists(),
         ];
-        $steps = self::STEPS;
-        if (DB::table('tbl_companies')->where('id', $companyId)->value('gk_business_type') === 'retail') {
-            $steps = [];
-            foreach (self::STEPS as $key => $s) {
-                $steps[$key] = array_merge($s, self::RETAIL[$key] ?? []);
-                if ($key === 'prices') {
-                    $steps['stock'] = self::RETAIL['stock'];
-                }
-            }
-        }
         $out = [];
-        foreach ($steps as $key => $s) {
+        foreach ($this->plan($company) as $key => $s) {
             $out[] = $s + ['key' => $key, 'done' => ($detected[$key] ?? false) || isset($ticked[$key])];
         }
 
@@ -68,7 +100,7 @@ class Onboarding
 
     public function tick(int $companyId, string $step): void
     {
-        if (isset(self::STEPS[$step])) {
+        if (isset(self::STEPS[$step]) || isset(self::ONLINE[$step])) {
             DB::table('gk_onboarding_steps')->insertOrIgnore(['company_id' => $companyId, 'step' => $step, 'done_at' => now()]);
         }
     }

@@ -36,6 +36,7 @@ class SignupRequest extends FormRequest
             'password' => ['required', 'string', 'min:8', 'max:25'],
             'country' => ['nullable', Rule::in(self::COUNTRIES)],
             'business_type' => ['nullable', Rule::in(array_keys(config('gokatale.business_types')))],
+            'goal' => ['nullable', Rule::in(array_keys(config('gokatale.goals')))],
             'starter_menu' => ['nullable', 'boolean'],
             'website' => ['prohibited'],   // honeypot: people never fill it, bots do
         ];
@@ -45,7 +46,7 @@ class SignupRequest extends FormRequest
     {
         return [
             'plan_id.*' => 'Please pick a plan.',
-            'business_name.*' => 'Please enter your restaurant name.',
+            'business_name.*' => 'Please enter your business name.',
             'owner_name.*' => 'Please enter your name.',
             'email.unique' => 'An account with this email already exists. Try logging in instead.',
             'email.*' => 'Please enter a valid email address.',

@@ -123,7 +123,7 @@ return [
             'label' => 'Bakery or pastry shop',
             'dine_in' => false,
             'tables' => 0,
-            'keywords' => ['bakery', 'bake', 'cake', 'pastry', 'bread', 'donut'],
+            'keywords' => ['bakery', 'bakers', 'bakehouse', 'bake', 'cakes', 'cake', 'pastry', 'bread', 'donut'],
             'menu' => [
                 'Bread' => [['White bread loaf', 5000], ['Brown bread loaf', 5500], ['Bread rolls (6)', 4000]],
                 'Cakes' => [['Slice of cake', 6000], ['Birthday cake (1kg)', 60000], ['Cupcake', 3000]],
@@ -132,13 +132,92 @@ return [
             ],
         ],
         // Shops sell stocked products: no kitchen tickets, tables or waiters; one tap bills and takes payment.
-        // Each product row: [name, selling price, buying price].
-        'retail' => [
-            'label' => 'Retail shop or supermarket',
+        // Each product row: [name, selling price, buying price]. All of them are stored as gk_business_type "retail"
+        // (what the till apps check); the exact kind is kept in gk_business_kind. The general shop comes last, so
+        // "Mama Rose Pharmacy Shop" is guessed as a pharmacy.
+        'pharmacy' => [
+            'label' => 'Pharmacy or drug shop',
             'retail' => true,
             'dine_in' => false,
             'tables' => 0,
-            'keywords' => ['shop', 'supermarket', 'mart', 'store', 'stores', 'retail', 'wholesale', 'duka', 'minimarket', 'boutique', 'hardware', 'general'],
+            'keywords' => ['pharmacy', 'pharmaceutical', 'drug shop', 'drugshop', 'chemist', 'medical', 'medicine'],
+            'menu' => [
+                'Pain and fever' => [['Paracetamol strip', 1000, 600], ['Ibuprofen strip', 2000, 1200], ['Pain relief gel', 8000, 6000]],
+                'First aid' => [['Plasters pack', 3000, 2000], ['Cotton wool 100g', 3500, 2500], ['Antiseptic 100ml', 6000, 4500], ['Bandage', 2000, 1200]],
+                'Vitamins and stomach' => [['Vitamin C tablets', 5000, 3500], ['Oral rehydration salts', 1000, 600], ['Antacid tablets', 3000, 2000]],
+                'Personal care' => [['Sanitary pads', 4000, 3200], ['Hand sanitizer', 5000, 3800], ['Face masks (10)', 5000, 3000], ['Toothpaste', 5000, 4000]],
+            ],
+        ],
+        'hardware' => [
+            'label' => 'Hardware or building materials shop',
+            'retail' => true,
+            'dine_in' => false,
+            'tables' => 0,
+            'keywords' => ['hardware', 'building', 'cement', 'paints', 'plumbing', 'electricals', 'timber', 'tools'],
+            'menu' => [
+                'Building' => [['Cement 50kg', 36000, 33500], ['Iron sheet', 45000, 40000], ['Binding wire 1kg', 7000, 5800], ['Nails 1kg', 7000, 5500]],
+                'Paint' => [['Emulsion paint 4 litres', 45000, 38000], ['Paint brush', 5000, 3500], ['Thinner 1 litre', 10000, 7500]],
+                'Plumbing' => [['PVC pipe', 15000, 12000], ['Water tap', 18000, 13500], ['Thread tape', 1500, 800]],
+                'Electrical' => [['LED bulb', 6000, 4000], ['Socket', 10000, 7500], ['Extension cable', 25000, 19000]],
+            ],
+        ],
+        'boutique' => [
+            'label' => 'Boutique, clothes or shoes shop',
+            'retail' => true,
+            'dine_in' => false,
+            'tables' => 0,
+            'keywords' => ['boutique', 'fashion', 'clothing', 'clothes', 'wear', 'shoes', 'collection', 'collections', 'textiles', 'outfits'],
+            'menu' => [
+                'Women' => [['Dress', 65000, 45000], ['Blouse', 35000, 23000], ['Skirt', 35000, 23000]],
+                'Men' => [['Shirt', 45000, 30000], ['Trousers', 55000, 38000], ['T-shirt', 25000, 16000]],
+                'Shoes' => [['Sandals', 30000, 20000], ['Sneakers', 85000, 60000]],
+                'Accessories' => [['Handbag', 60000, 42000], ['Belt', 20000, 12000], ['Socks', 5000, 3000]],
+            ],
+        ],
+        'electronics' => [
+            'label' => 'Phone or electronics shop',
+            'retail' => true,
+            'dine_in' => false,
+            'tables' => 0,
+            'keywords' => ['electronics', 'phones', 'phone', 'computers', 'computer', 'gadgets', 'mobile', 'accessories'],
+            'menu' => [
+                'Phone accessories' => [['Phone charger', 20000, 13000], ['USB cable', 10000, 6000], ['Earphones', 15000, 9000], ['Screen protector', 10000, 5000], ['Phone cover', 15000, 8000]],
+                'Power' => [['Power bank', 60000, 45000], ['Extension cable', 25000, 19000]],
+                'Storage' => [['Flash disk 32GB', 25000, 18000], ['Memory card 32GB', 25000, 18000]],
+                'Sound' => [['Bluetooth speaker', 60000, 44000], ['Radio', 45000, 34000]],
+            ],
+        ],
+        'cosmetics' => [
+            'label' => 'Cosmetics or beauty shop',
+            'retail' => true,
+            'dine_in' => false,
+            'tables' => 0,
+            'keywords' => ['cosmetics', 'beauty', 'perfumes', 'perfume', 'makeup', 'skincare'],
+            'menu' => [
+                'Skin' => [['Body lotion', 15000, 11000], ['Petroleum jelly', 5000, 3800], ['Face cream', 25000, 18000]],
+                'Hair' => [['Shampoo', 15000, 11000], ['Hair food', 8000, 6000], ['Braids pack', 8000, 5500]],
+                'Fragrance' => [['Perfume', 45000, 32000], ['Deodorant', 12000, 9000]],
+                'Make-up' => [['Lipstick', 15000, 9500], ['Face powder', 20000, 14000], ['Nail polish', 5000, 3000]],
+            ],
+        ],
+        'wholesale' => [
+            'label' => 'Wholesale or distributor',
+            'retail' => true,
+            'dine_in' => false,
+            'tables' => 0,
+            'keywords' => ['wholesale', 'wholesalers', 'distributors', 'distributor', 'depot', 'suppliers'],
+            'menu' => [
+                'Food (bulk)' => [['Sugar 50kg bag', 205000, 196000], ['Rice 50kg bag', 215000, 203000], ['Maize flour 10kg', 30000, 27500], ['Cooking oil 20 litres', 150000, 142000]],
+                'Drinks (bulk)' => [['Soda crate', 27000, 24500], ['Water carton', 14000, 12000], ['Juice carton', 60000, 54000]],
+                'Household (bulk)' => [['Bar soap carton', 75000, 69000], ['Washing powder carton', 90000, 83000], ['Toilet paper bale', 50000, 44500]],
+            ],
+        ],
+        'retail' => [
+            'label' => 'General shop or supermarket',
+            'retail' => true,
+            'dine_in' => false,
+            'tables' => 0,
+            'keywords' => ['shop', 'supermarket', 'mart', 'store', 'stores', 'retail', 'duka', 'minimarket', 'grocery', 'groceries', 'general', 'traders', 'enterprises'],
             'menu' => [
                 'Groceries' => [['Sugar 1kg', 5000, 4300], ['Rice 1kg', 5500, 4600], ['Maize flour 1kg', 3500, 2900], ['Cooking oil 1 litre', 9000, 7800], ['Salt 500g', 1000, 700]],
                 'Drinks' => [['Soda 500ml', 2000, 1500], ['Water 500ml', 1000, 650], ['Juice 1 litre', 6000, 4800]],
@@ -146,5 +225,46 @@ return [
                 'Small items' => [['Matches 10 boxes', 1000, 700], ['Candles 6 pack', 3000, 2300], ['Biscuits', 1000, 700]],
             ],
         ],
+    ],
+
+    /*
+     * The questions the website asks a visitor (/start), so sign-up and setup fit them. "goal" is stored on the
+     * company as gk_goal; "problems" shape the sign-up page. "for" limits a problem to some goals or to shops or food.
+     * "paid" problems need features that are not on the free plan, so those visitors are offered the free trial.
+     * Only promise here what the system does today.
+     */
+    'goals' => [
+        'manage' => ['label' => 'Run my business', 'text' => 'Sales, stock, staff and profit in one place', 'icon' => '📊'],
+        'online' => ['label' => 'Sell online', 'text' => 'My own order page, with orders on WhatsApp', 'icon' => '🛒'],
+        'both' => ['label' => 'Both', 'text' => 'Run the business and take orders online', 'icon' => '🚀'],
+    ],
+    'problems' => [
+        'losses' => ['label' => 'Stock or money goes missing', 'icon' => '🔍', 'goals' => ['manage', 'both'], 'paid' => true,
+            'title' => 'See where your stock and money go',
+            'points' => ['Every sale takes stock off by itself', 'Each worker has their own login, so you see who sold what', 'Count the drawer against the end-of-day report']],
+        'profit' => ['label' => 'I don\'t know if I make a profit', 'icon' => '💰', 'goals' => ['manage', 'both'], 'paid' => true,
+            'title' => 'Know your profit every day',
+            'points' => ['Buying and selling prices side by side', 'Record rent, wages and other expenses', 'Profit and loss whenever you want it']],
+        'slow' => ['label' => 'Serving and billing is slow', 'icon' => '⏱️', 'goals' => ['manage', 'both'],
+            'title' => 'Serve more customers in less time',
+            'points' => ['Tap or search, take payment, print the receipt', 'Cash, mobile money and card on one bill', 'Runs on a phone, tablet or computer']],
+        'away' => ['label' => 'I can\'t follow it when I\'m away', 'icon' => '📱', 'goals' => ['manage', 'both'],
+            'title' => 'Watch your business from your phone',
+            'points' => ['Today\'s sales on your phone, wherever you are', 'See which worker made each sale', 'All branches under one login']],
+        'credit' => ['label' => 'Customers take on credit and I forget', 'icon' => '📒', 'goals' => ['manage', 'both'],
+            'title' => 'Never lose track of who owes you',
+            'points' => ['Sell on credit to a named customer', 'See what each customer still owes', 'Record part payments as they come in']],
+        'found' => ['label' => 'Customers can\'t find me online', 'icon' => '🌍', 'goals' => ['online', 'both'],
+            'title' => 'Get your own page customers can order from',
+            'points' => ['Your own link with your items, prices and photos', 'Your page can show up on Google', 'A QR poster to print for your counter']],
+        'chats' => ['label' => 'Orders get lost in WhatsApp chats', 'icon' => '💬', 'goals' => ['online', 'both'],
+            'title' => 'Every WhatsApp order, clear and in one list',
+            'points' => ['Customers pick items and send a clear order', 'Each order also lands in your order list', 'Accept, get it ready and tell the customer in one tap']],
+        'prices' => ['label' => 'I answer the same price questions all day', 'icon' => '🏷️', 'goals' => ['online', 'both'],
+            'title' => 'Let your page answer "how much?"',
+            'points' => ['Items and prices always up to date', 'Ready-made replies to paste into WhatsApp Business', 'Share one link instead of typing prices']],
+        'starting' => ['label' => 'I\'m just starting', 'icon' => '🌱', 'goals' => ['manage', 'online', 'both'],
+            'title' => 'Start on the right foot',
+            'points' => ['Starter items you can edit, so you are not facing an empty screen', 'A checklist that shows you where to click', 'Free plan with no end date']],
     ],
 ];

@@ -7,6 +7,7 @@ use App\Services\MenuWriter;
 use App\Services\Onboarding;
 use App\Services\ProductImport;
 use App\Services\RestaurantSetup;
+use App\Support\BusinessKind;
 use App\Support\Tenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,8 +35,11 @@ class SetupController extends Controller
             'steps' => $this->onboarding->steps($companyId),
             'progress' => $this->onboarding->progress($companyId),
             'itemCount' => DB::table('tbl_food_menus')->where('company_id', $companyId)->where('del_status', 'Live')->where('parent_id', 0)->count(),
-            'types' => RestaurantSetup::types(),
-            'guessedType' => RestaurantSetup::detectType($this->tenant()->company->business_name),
+            // Starter items only for this side of the system: a shop is not offered restaurant menus, or the other way round.
+            'types' => array_filter(RestaurantSetup::types(), fn ($k) => BusinessKind::isRetail($k) === $this->tenant()->isRetail(), ARRAY_FILTER_USE_KEY),
+            'kind' => BusinessKind::of($this->tenant()->company),
+            'groups' => BusinessKind::groups(),
+            'goal' => $this->tenant()->company->gk_goal ?: 'manage',
             'canAddItems' => $this->tenant()->can('add', 234),
             'canImport' => $this->tenant()->can('upload_food_menu', 234),
             'isOwner' => $this->tenant()->user->isAdmin(),
@@ -48,6 +52,25 @@ class SetupController extends Controller
         $this->onboarding->tick($this->tenant()->company->id, $step);
 
         return back()->with('ok', 'Marked as done.');
+    }
+
+    /** The owner changes the kind of business or what they use Gokatale for. */
+    public function business(Request $request, RestaurantSetup $setup): RedirectResponse
+    {
+        $t = $this->tenant();
+        abort_unless($t->user->isAdmin(), 403);
+        $d = $request->validate([
+            'business_kind' => ['required', Rule::in(array_keys(BusinessKind::all()))],
+            'goal' => ['required', Rule::in(array_keys(config('gokatale.goals')))],
+        ]);
+        DB::transaction(function () use ($t, $d, $setup) {
+            DB::table('tbl_companies')->where('id', $t->company->id)->update(['gk_goal' => $d['goal']]);
+            if ($d['business_kind'] !== BusinessKind::of($t->company) || BusinessKind::isRetail($d['business_kind']) !== $t->isRetail()) {
+                $setup->switchKind($t->company, $this->outletId(), $t->user->id, $d['business_kind']);
+            }
+        });
+
+        return redirect()->route('setup.index')->with('ok', 'Saved. The menu and the POS now fit: '.BusinessKind::label($d['business_kind']).'.');
     }
 
     public function starter(Request $request, RestaurantSetup $setup): RedirectResponse
@@ -64,7 +87,7 @@ class SetupController extends Controller
 
     public function importForm(): View
     {
-        return view('restaurant.setup.import', ['preview' => null]);
+        return view('restaurant.setup.import', ['preview' => null, 'retail' => $this->tenant()->isRetail()]);
     }
 
     public function preview(Request $request, ProductImport $import): View|RedirectResponse
@@ -78,7 +101,7 @@ class SetupController extends Controller
         if (! mb_check_encoding($text, 'UTF-8')) {
             $text = mb_convert_encoding($text, 'UTF-8', 'Windows-1252');
         }
-        $parsed = $import->parse($text);
+        $parsed = $import->parse($text, $this->tenant()->isRetail());
         if (! $parsed['rows']) {
             return back()->withInput()->withErrors(['list' => $parsed['errors'][0] ?? 'No items with a name and a price were found.']);
         }
@@ -89,7 +112,7 @@ class SetupController extends Controller
         }
         $request->session()->put('gk_import', $parsed['rows']);
 
-        return view('restaurant.setup.import', ['preview' => $parsed]);
+        return view('restaurant.setup.import', ['preview' => $parsed, 'retail' => $this->tenant()->isRetail()]);
     }
 
     public function import(Request $request, RestaurantSetup $setup): RedirectResponse
@@ -127,6 +150,15 @@ class SetupController extends Controller
 
     public function template(): StreamedResponse
     {
+        if ($this->tenant()->isRetail()) {
+            return response()->streamDownload(function () {
+                echo "Name,Category,Selling price,Buying price,Barcode\n";
+                echo "Sugar 1kg,Groceries,5000,4300,\n";
+                echo "Bar soap,Household,4000,3200,\n";
+                echo "Soda 500ml,Drinks,2000,1500,\n";
+            }, 'products-template.csv', ['Content-Type' => 'text/csv']);
+        }
+
         return response()->streamDownload(function () {
             echo "Name,Category,Price,Take away price,Code\n";
             echo "Chicken pilau,Local dishes,12000,12000,\n";

@@ -40,6 +40,16 @@ class Tenant
         return ($t ?: $this->company->gk_business_type) === 'retail';
     }
 
+    /** What the sidebar shows for this business (resources/gk/sidenav.php, gk_sidenav_groups). */
+    public function navFlags(): array
+    {
+        require_once resource_path('gk/sidenav.php');
+
+        return ['retail' => $this->isRetail(), 'goal' => (string) $this->company->gk_goal,
+            'no_tables' => gk_counter_service($this->company->gk_business_type)
+                && ! \Illuminate\Support\Facades\DB::table('tbl_tables')->where('company_id', $this->company->id)->where('del_status', 'Live')->exists()];
+    }
+
     public function outletIds(): array
     {
         return $this->user->outletIds();

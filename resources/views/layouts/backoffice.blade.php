@@ -34,7 +34,7 @@
       'can' => function ($k) use ($tenant) { $i = strrpos($k, '-'); return $tenant->can(substr($k, 0, $i), substr($k, $i + 1)); },
       'url' => fn ($p) => url($p),
       'path' => request()->path(),
-      'retail' => $tenant->isRetail(),
+      ...$tenant->navFlags(),
       'support_new' => \App\Models\SupportTicket::where('company_id', $tenant->company->id)->where('status', 'answered')->count(),
       'assistant' => \App\Services\Assistant::visible() ? url('assistant') : '',
       'welcome_video' => \App\Models\PlatformSetting::read('howto_video') ? asset('storage/'.\App\Models\PlatformSetting::read('howto_video')) : '',

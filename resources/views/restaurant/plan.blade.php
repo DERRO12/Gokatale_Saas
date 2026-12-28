@@ -5,6 +5,9 @@
   $statusClass = ['trial' => 'info', 'free' => 'ok', 'active' => 'ok', 'grace' => 'warn', 'expired' => 'bad', 'suspended' => 'bad'][$state['status']] ?? 'info';
   $money = fn ($v) => $currency.' '.number_format((float) $v);
   $daysLeft = $state['days_left'];
+  // Shops: leave out the restaurant-only modules (kitchen, waiters, recipes...).
+  $gkHide = app(\App\Support\Tenant::class)->isRetail() ? gk_plan_restaurant_only() : [];
+  $gkShown = array_diff(array_keys(gk_plan_features()), $gkHide);
 @endphp
 
 @section('content')
@@ -75,7 +78,7 @@
 
   <div class="gk-card">
     <h2 style="margin-bottom:4px">Change or renew your plan</h2>
-    <p class="gk-help" style="margin:0 0 14px">Pick a plan and how you want to pay. We send you the amount, and your plan changes as soon as the payment is confirmed. Your sales, menu and settings stay as they are.</p>
+    <p class="gk-help" style="margin:0 0 14px">Pick a plan and how you want to pay. We send you the amount, and your plan changes as soon as the payment is confirmed. Your sales, items and settings stay as they are.</p>
     <div class="gk-mp-plans">
       @foreach ($plans as $p)
       @php($has = $missingKey !== '' ? gk_plan_has($p->gk_features, $missingKey) : true)
@@ -132,9 +135,11 @@
   </div>
 
   <details class="gk-card">
-    <summary style="cursor:pointer"><b>What your plan includes</b> <span class="gk-help">({{ count($on) }} of {{ count(gk_plan_features()) }} modules)</span></summary>
+    <summary style="cursor:pointer"><b>What your plan includes</b> <span class="gk-help">({{ count(array_intersect($on, $gkShown)) }} of {{ count($gkShown) }} modules)</span></summary>
     <div class="gk-mp-feats" style="margin-top:12px">
       @foreach ($catalog as $group => $entries)
+      @php($entries = array_diff_key($entries, array_flip($gkHide)))
+      @continue(! $entries)
       <div><b>{{ $group }}</b>
         @foreach ($entries as $key => $e)<span class="{{ in_array($key, $on, true) ? '' : 'no' }}">{{ in_array($key, $on, true) ? '✓' : '✗' }} {{ $e[0] }}</span>@endforeach
       </div>

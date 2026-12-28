@@ -79,6 +79,12 @@ if (!function_exists('gk_plan_features')) {
         return $flat;
     }
 
+    /** Entries only restaurants use: kitchen and waiter screens, tables, recipes and the like. */
+    function gk_plan_restaurant_only(): array
+    {
+        return array('m98', 'm104', 'm223', 'm325', 'm346', 'm217', 'm207', 'm340', 'm370', 'm362', 'm169', 'm337', 'm280', 'm270');
+    }
+
     /** The keys a plan includes; null (not set) means every one. */
     function gk_plan_feature_keys($json): array
     {

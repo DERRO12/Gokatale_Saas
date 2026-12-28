@@ -49,10 +49,10 @@ class SeoController extends Controller
         }
 
         return ['@context' => 'https://schema.org', '@type' => 'SoftwareApplication', 'name' => $name, 'url' => url('/'),
-            'applicationCategory' => 'BusinessApplication', 'applicationSubCategory' => 'Restaurant point of sale',
+            'applicationCategory' => 'BusinessApplication', 'applicationSubCategory' => 'Point of sale and business management',
             'operatingSystem' => 'Web browser, Windows, Android', 'description' => $description,
             'image' => asset('assets/gokatale/og-image.png'), 'publisher' => ['@id' => url('/').'#org'],
-            'featureList' => 'Orders by table, Kitchen display and kitchen printing, Inventory from recipes, Mobile money, Offline Windows till, Reports and Z report, Staff roles and rights, Online and QR ordering',
+            'featureList' => 'Barcode sales, Stock and purchases, Online order page with WhatsApp orders, Customer credit, Orders by table, Kitchen display and kitchen printing, Inventory from recipes, Mobile money, Offline Windows till, Reports and Z report, Staff roles and rights, Online and QR ordering',
             'screenshot' => array_map(fn ($x) => self::imageObject($x['url'], $x['caption'], $x['w'], $x['h'], $name), self::shots($shotsFor)),
             'offers' => $offers ?: ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => $currency, 'description' => 'Free trial']];
     }
@@ -80,9 +80,9 @@ class SeoController extends Controller
         // Each page lists its screenshots, so they can show in Google Images.
         $home = array_values(array_filter(array_merge([asset('assets/gokatale/og-image.png')],
             \App\Models\SiteSlide::query()->where('is_active', 1)->get()->map(fn ($s) => $s->imageUrl())->all())));
-        $urls = [[url('/'), '1.0', 'weekly', 'all', null, $home], [route('download'), '0.7', 'monthly', null], [route('signup'), '0.8', 'monthly', null]];
+        $urls = [[url('/'), '1.0', 'weekly', 'all', null, $home], [route('download'), '0.7', 'monthly', null], [route('start'), '0.8', 'monthly', null], [route('signup'), '0.8', 'monthly', null]];
         foreach (config('gokatale_seo.pages') as $slug => $page) {
-            $urls[] = [url($slug), '0.9', 'monthly', $page['shots'] ?? (($page['type'] ?? null) === 'retail' ? 'retail' : 'food')];
+            $urls[] = [url($slug), '0.9', 'monthly', $page['shots'] ?? (\App\Support\BusinessKind::isRetail($page['type'] ?? null) ? 'retail' : 'food')];
         }
         $urls[] = [route('blog.index'), '0.7', 'weekly', null];
         foreach (\App\Models\BlogPost::live()->orderByDesc('published_at')->get() as $post) {
@@ -164,7 +164,7 @@ class SeoController extends Controller
             foreach ($p['customers'] as $c) $t .= '- '.$c['name'].($c['town'] ? ', '.$c['town'] : '').($c['kind'] ? ' ('.$c['kind'].')' : '')."\n";
             $t .= "\n";
         }
-        $t .= "## Pages\n\n- [Home]( ".url('/')." ): overview, features, prices and FAQ\n- [Start free](".route('signup')."): create an account in about a minute\n- [Download the apps](".route('download')."): Windows till (offline) and Android\n";
+        $t .= "## Pages\n\n- [Home]( ".url('/')." ): overview, features, prices and FAQ\n- [Find the right setup](".route('start')."): answer three questions and get the setup for your business\n- [Start free](".route('signup')."): create an account in about a minute\n- [Download the apps](".route('download')."): Windows till (offline) and Android\n";
         foreach (config('gokatale_seo.pages') as $slug => $pg) $t .= '- ['.$pg['title'].']('.url($slug).'): '.$pg['description']."\n";
         $posts = \App\Models\BlogPost::live()->orderByDesc('published_at')->limit(30)->get(['slug', 'title', 'excerpt']);
         if ($posts->isNotEmpty()) {
@@ -218,7 +218,7 @@ class SeoController extends Controller
 
         return response()->json([
             "name" => $name, "short_name" => trim(preg_replace("/\\s*POS$/i", "", $name)) ?: $name,
-            "description" => "Restaurant POS for Uganda: tables, kitchen, stock, mobile money and reports.",
+            "description" => "POS for restaurants, bars and shops in Uganda: sales, stock, mobile money, online orders and reports.",
             "start_url" => "/Authentication/index", "display" => "standalone",
             "background_color" => "#f2f5f3", "theme_color" => "#065f46",
             "icons" => [
@@ -234,7 +234,7 @@ class SeoController extends Controller
         $private = ['/superadmin', '/setup', '/overview', '/manage', '/support', '/welcome', '/api/', '/Api', '/Authentication/', '/Sale/', '/POSChecker/',
             '/Dashboard/', '/Kitchen/', '/Waiter/', '/Report/', '/Setting/', '/setting/', '/User/', '/Role/', '/Inventory', '/Purchase/',
             '/Expense/', '/FoodMenu/', '/foodMenu/', '/Customer', '/customer/', '/Outlet/', '/Desktop_api/', '/Waiter_api/', '/download/',
-            '/reset-password', '/assistant', '/order/', '/whatsapp-orders', '/accounts', '/documents', '/plan', '/upgrade'];
+            '/reset-password', '/assistant', '/start/', '/order/', '/whatsapp-orders', '/accounts', '/documents', '/plan', '/upgrade'];
         // Search engines and AI assistants (ChatGPT, Claude, Perplexity, Gemini, Copilot...) may read the public site,
         // so they can answer "which POS for my restaurant in Uganda?" with it. Each named bot gets the same rules.
         $txt = '';

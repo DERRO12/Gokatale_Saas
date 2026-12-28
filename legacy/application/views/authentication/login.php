@@ -67,9 +67,9 @@ $company = getMainCompany();
   <aside class="gkl-brand" aria-hidden="true">
     <a class="gkl-logo" href="<?php echo base_url(); ?>"><?php echo gk_brand_logo(gk_icons(), gk_logo_url(true), $gk_brand, 40); ?></a>
     <div class="gkl-hero">
-      <p class="gkl-kicker">Restaurant point of sale</p>
-      <h2>Every order, table and shilling, <em>in one place.</em></h2>
-      <p class="gkl-sub">Sell fast at the till, send tickets to the kitchen, and see today's money the moment it comes in.</p>
+      <p class="gkl-kicker">Shops, restaurants and bars</p>
+      <h2>Every sale, order and shilling, <em>in one place.</em></h2>
+      <p class="gkl-sub">Sell fast at the till, keep your stock right, and see today's money the moment it comes in.</p>
     </div>
     <div class="gkl-board">
       <div class="gkl-tile gkl-t1"><span>Today</span><b data-gkl-count="1284500">0</b><small>UGX in sales</small></div>
@@ -84,7 +84,7 @@ $company = getMainCompany();
     <div class="gkl-card">
       <a class="gkl-logo gkl-logo-sm" href="<?php echo base_url(); ?>"><?php echo gk_brand_logo(gk_icons(), gk_logo_url(false), $gk_brand, 38); ?></a>
       <p class="gkl-greet" id="gkl-greet">Welcome back</p>
-      <h1>Sign in to your restaurant</h1>
+      <h1>Sign in to your business</h1>
 
       <?php if ($this->session->flashdata('exception_1')) { ?>
         <p class="gkl-alert bad" role="alert"><?php echo escape_output($this->session->flashdata('exception_1')); unset($_SESSION['exception_1']); ?></p>

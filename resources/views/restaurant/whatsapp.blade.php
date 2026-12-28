@@ -4,6 +4,7 @@
   $money = fn ($v) => \App\Services\WhatsAppOrders::money($company, (float) $v);
   $labels = ['new' => ['New', 'warn'], 'accepted' => ['Accepted', 'info'], 'ready' => ['Ready', 'ok'], 'done' => ['Done', 'mute'], 'cancelled' => ['Cancelled', 'bad']];
   $on = (int) $outlet->gk_wa_enabled === 1;
+  $retail = app(\App\Support\Tenant::class)->isRetail();
   $shareText = 'Order from '.$outlet->outlet_name.' on WhatsApp: '.$link;
 @endphp
 
@@ -52,11 +53,11 @@
       <div class="gk-field"><label for="wanote">Message at the top of your page (optional)</label>
         <input id="wanote" type="text" name="note" maxlength="255" value="{{ old('note', $outlet->gk_wa_note) }}" placeholder="Open 8am to 10pm. Free delivery in Ntinda."></div>
       <button class="gk-btn gk-btn-primary">{{ $on ? 'Save' : 'Turn on WhatsApp ordering' }}</button>
-      <p class="gk-help" style="margin:10px 0 0">{{ $items }} items are on your page. To change them, edit prices and items in the menu; to hide an item online, untick it in "Items sold online".</p>
+      <p class="gk-help" style="margin:10px 0 0">{{ $items }} items are on your page. To change them, edit {{ $retail ? 'your items' : 'prices and items in the menu' }}; to hide an item online, untick it in "Items sold online".</p>
     </form>
     @endif
 
-    <div class="gk-card">
+    <div class="gk-card" id="share">
       <h2>Your order link</h2>
       @if (! $on)<p class="gk-help">Turn WhatsApp ordering on to start taking orders with this link.</p>@endif
       <div class="gkwa-link"><span id="walink">{{ $link }}</span></div>
@@ -69,29 +70,29 @@
         <a class="gk-btn gk-btn-ghost gk-btn-sm" href="{{ route('wa.qr', ['outlet' => $outlet->id, 'as' => 'svg']) }}" title="Sharp at any size, for big banners">QR for printers (SVG)</a>
       </div>
       <div class="gkwa-qr">{!! $qr !!}
-        <ol class="gkwa-steps"><li>Put the link on your WhatsApp status and business profile.</li><li>Print the QR poster for your counter and tables.</li><li>Orders show below, with a sound, and on your WhatsApp.</li></ol>
+        <ol class="gkwa-steps"><li>Put the link on your WhatsApp status and business profile.</li><li>Print the QR poster for your counter{{ $retail ? '' : ' and tables' }}.</li><li>Orders show below, with a sound, and on your WhatsApp.</li></ol>
       </div>
     </div>
   </div>
 
   @if ($canSetUp)
-  <form class="gk-card" method="post" action="{{ route('wa.page') }}" enctype="multipart/form-data">@csrf
+  <form class="gk-card" id="look" method="post" action="{{ route('wa.page') }}" enctype="multipart/form-data">@csrf
     <input type="hidden" name="outlet_id" value="{{ $outlet->id }}">
     <h2>How your page looks</h2>
-    <p class="gk-help" style="margin:0 0 12px">Your logo, a big cover picture and photos of your place and food make customers trust you and order more. They show on {{ $link }} and when you share the link on WhatsApp.</p>
+    <p class="gk-help" style="margin:0 0 12px">Your logo, a big cover picture and photos of your {{ $retail ? 'shop and products' : 'place and food' }} make customers trust you and order more. They show on {{ $link }} and when you share the link on WhatsApp.</p>
     <div class="gkwa-look">
       <div class="gk-field"><label>Logo (square works best)</label>
         @if ($look['logo'])<div class="gkwa-pic"><img src="{{ $look['logo'] }}" alt="" style="width:72px;height:72px;border-radius:14px"><label class="chk" style="font-weight:400"><input type="checkbox" name="remove[]" value="{{ $company->gk_shop_logo ?? \DB::table('tbl_companies')->where('id', $company->id)->value('gk_shop_logo') }}"> remove</label></div>@endif
         <input type="file" name="logo" accept="image/jpeg,image/png,image/webp"></div>
-      <div class="gk-field"><label>Cover picture (wide, for example your front or your best dish)</label>
+      <div class="gk-field"><label>Cover picture (wide, for example {{ $retail ? 'your shop front or your best products' : 'your front or your best dish' }})</label>
         @if ($look['cover'])<div class="gkwa-pic"><img src="{{ $look['cover'] }}" alt="" style="width:160px;height:72px;border-radius:10px"><label class="chk" style="font-weight:400"><input type="checkbox" name="remove[]" value="{{ \DB::table('tbl_companies')->where('id', $company->id)->value('gk_shop_cover') }}"> remove</label></div>@endif
         <input type="file" name="cover" accept="image/jpeg,image/png,image/webp"></div>
     </div>
-    <div class="gk-field"><label>Photos of your place and food (up to 6)</label>
+    <div class="gk-field"><label>Photos of your {{ $retail ? 'shop and products' : 'place and food' }} (up to 6)</label>
       @php $gkPhotoPaths = json_decode((string) \DB::table('tbl_companies')->where('id', $company->id)->value('gk_shop_photos'), true) ?: []; @endphp
       @if ($gkPhotoPaths)<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px">@foreach ($gkPhotoPaths as $i => $p)<div class="gkwa-pic"><img src="{{ asset('storage/'.$p) }}" alt="" style="width:96px;height:72px;border-radius:10px"><label class="chk" style="font-weight:400"><input type="checkbox" name="remove[]" value="{{ $p }}"> remove</label></div>@endforeach</div>@endif
       @if (count($gkPhotoPaths) < 6)<input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple>@endif</div>
-    <div class="gk-field"><label for="shab">A few words about you</label><textarea id="shab" name="about" rows="2" maxlength="500" placeholder="Fresh local food and cold drinks in the heart of Ntinda since 2015.">{{ old('about', $look['about']) }}</textarea></div>
+    <div class="gk-field"><label for="shab">A few words about you</label><textarea id="shab" name="about" rows="2" maxlength="500" placeholder="{{ $retail ? 'Quality products at fair prices in the heart of Ntinda since 2015.' : 'Fresh local food and cold drinks in the heart of Ntinda since 2015.' }}">{{ old('about', $look['about']) }}</textarea></div>
     <div class="gkwa-look">
       <div class="gk-field"><label for="shh">Opening hours</label><input id="shh" name="hours" maxlength="190" value="{{ old('hours', $look['hours']) }}" placeholder="Mon to Sat 7am to 11pm, Sun 10am to 9pm"></div>
       <div class="gk-field"><label for="shc">Page colour</label><input id="shc" type="color" name="color" value="{{ old('color', $look['color']) }}" style="height:42px;width:90px;padding:2px"></div>
@@ -104,14 +105,14 @@
   @php
     $greet = "Hello! Welcome to {$outlet->outlet_name}. 👋\nOrder here in 1 minute, see all our items and prices: {$link}\nPick what you want and tap Send. We reply right away.";
     $away = "Thanks for your message! We are away right now, but you can still order here: {$link}\nWe will confirm as soon as we are back.";
-    $menuReply = "Here is our menu with prices. Tap to order: {$link}";
+    $menuReply = ($retail ? 'Here are our items with prices' : 'Here is our menu with prices').". Tap to order: {$link}";
   @endphp
   <div class="gk-card">
     <h2>Reply automatically on WhatsApp (free, no sign-up)</h2>
     <p class="gk-help" style="margin:0 0 10px">The <b>WhatsApp Business</b> app (free on Play Store) can answer customers by itself. Paste these three messages once, and every customer who writes to you gets your order link automatically.</p>
     @foreach ([['Greeting message', 'Settings → Business tools → Greeting message → turn on, paste, Save. Sent to new customers and anyone who has not written for 14 days.', $greet],
                ['Away message', 'Settings → Business tools → Away message → turn on, "Outside of business hours", paste, Save.', $away],
-               ['Quick reply /menu', 'Settings → Business tools → Quick replies → + → shortcut "menu", paste, Save. In any chat, type /menu to send it.', $menuReply]] as [$title, $how, $text])
+               [$retail ? 'Quick reply /prices' : 'Quick reply /menu', 'Settings → Business tools → Quick replies → + → shortcut "'.($retail ? 'prices' : 'menu').'", paste, Save. In any chat, type /'.($retail ? 'prices' : 'menu').' to send it.', $menuReply]] as [$title, $how, $text])
     <div style="border:1px solid #e3ebe6;border-radius:12px;padding:12px;margin-bottom:10px">
       <b>{{ $title }}</b> <span class="gk-help">· {{ $how }}</span>
       <div style="white-space:pre-line;background:#f6faf7;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:14px" data-copy>{{ $text }}</div>

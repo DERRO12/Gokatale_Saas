@@ -65,6 +65,9 @@ Route::middleware(['auth', 'super-admin'])->group(function () {
         Route::post('tell-search-engines', 'pingAll')->name('ping');
     });
 
+    Route::get('leads', \App\Http\Controllers\Admin\LeadController::class)->name('leads.index');
+    Route::post('leads/{lead}/contacted', [\App\Http\Controllers\Admin\LeadController::class, 'contacted'])->whereNumber('lead')->name('leads.contacted');
+
     Route::get('logs', [\App\Http\Controllers\Admin\LogController::class, 'index'])->name('logs.index');
 
     Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');

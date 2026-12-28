@@ -24,8 +24,22 @@
     'Settings': 'Restaurant details, outlets, kitchens, tills, tables, payment methods and tax.',
     'Online and messages': 'Online and QR self-ordering, your restaurant website, SMS, email and WhatsApp.',
     'My account': 'Your profile, password and PIN, and the Windows and Android apps to download.',
+    'Online orders': 'Your own order page. Customers pick items from your link and the order lands here and on WhatsApp.',
+    'Items': 'What you sell: prices, categories, photos and barcodes.',
+    'Stock in': 'Goods you receive from suppliers, and what you owe them.',
+    'Accounts': 'Cash book, profit and loss and the other books. They fill themselves as you sell.',
+    'Help and support': 'Write to us here when something is not clear.',
     'Getting started': 'Your setup checklist. Each step shows you exactly where to click.'
   };
+
+  // Shops (they have "Items" instead of "Menu") get shop words.
+  if (nav.querySelector('[data-label="Items"]')) {
+    ABOUT['POS'] = 'The till. Tap, search or scan items, take cash, mobile money or card, and print receipts.';
+    ABOUT['Stock'] = 'What you have left of each item. It warns you when something is running low.';
+    ABOUT['Quick edit'] = 'Every list on one page: add, rename or delete items, categories, customers and more in place.';
+    ABOUT['Settings'] = 'Business details, outlets, tills, payment methods and tax.';
+    ABOUT['Online and messages'] = 'Choose which items show online, and set up SMS, email and WhatsApp.';
+  }
 
   var css = document.createElement('style');
   css.textContent =

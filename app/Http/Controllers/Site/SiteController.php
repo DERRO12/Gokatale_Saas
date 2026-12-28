@@ -6,11 +6,12 @@ use App\Exceptions\SignupException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SignupRequest;
 use App\Models\AppRelease;
+use App\Models\Lead;
 use App\Models\Plan;
 use App\Models\PlatformSetting;
 use App\Services\Messaging\AutoMessages;
 use App\Services\RestaurantProvisioner;
-use App\Services\RestaurantSetup;
+use App\Support\BusinessKind;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -24,7 +25,7 @@ class SiteController extends Controller
         $name = PlatformSetting::read('platform_name');
 
         return view('site.home', ['plans' => $plans, 'slides' => \App\Models\SiteSlide::where('is_active', 1)->orderBy('sort_order')->orderBy('id')->get(), 'schema' => [
-            SeoController::softwareSchema($plans, $name, PlatformSetting::read('currency'), 'Restaurant POS software for Uganda: orders, kitchen, stock, mobile money and reports.'),
+            SeoController::softwareSchema($plans, $name, PlatformSetting::read('currency'), 'POS and business management software for Uganda, for restaurants, bars and shops: sales, stock, mobile money, online orders and reports.'),
             SeoController::faqSchema(config('gokatale_seo.home_faq')),
         ]]);
     }
@@ -75,13 +76,23 @@ class SiteController extends Controller
             session(['gk_ref' => substr(preg_replace('/[^a-z0-9-]/', '', strtolower((string) $request->query('ref'))), 0, 120)]);
         }
         $plans = $this->plans();
-        $default = ($plans->firstWhere("is_recommended", "Yes") ?? $plans->first(fn ($p) => ! $p->isFree()) ?? $plans->first())?->id;
+        // What the visitor told us on /start (or a page for their kind of business): kind, goal and problem.
+        $kind = BusinessKind::exists($request->string('type')->toString()) ? $request->string('type')->toString() : null;
+        $goal = array_key_exists($request->string('need')->toString(), config('gokatale.goals')) ? $request->string('need')->toString() : null;
+        $problem = config('gokatale.problems')[$request->string('problem')->toString()] ?? null;
+        $paid = $plans->firstWhere('is_recommended', 'Yes') ?? $plans->first(fn ($p) => ! $p->isFree());
+        $free = $plans->first(fn ($p) => $p->isFree());
+        // Their problem needs a paid plan's features: start on its free trial. Otherwise the free plan does the job.
+        $default = (($goal || $kind) && empty($problem['paid']) ? ($free ?? $paid) : ($paid ?? $free))?->id;
 
         return view('site.signup', [
             'plans' => $plans,
             'selectedPlan' => (int) $request->query('plan', $default),
             'countries' => SignupRequest::COUNTRIES,
-            'businessTypes' => RestaurantSetup::types(),
+            'groups' => BusinessKind::groups(),
+            'kind' => $kind,
+            'goal' => $goal,
+            'problem' => $problem,
         ]);
     }
 
@@ -102,13 +113,17 @@ class SiteController extends Controller
             $by = \Illuminate\Support\Facades\DB::table('tbl_companies')->where('slug', $ref)->where('id', '!=', 1)->where('id', '!=', $company->id)->value('id');
             if ($by) $company->forceFill(['gk_referred_by' => $by])->save();
         }
+        Lead::signedUp($request, $company);
         dispatch(fn () => app(AutoMessages::class)->welcome($company->fresh()))->afterResponse();
 
         return redirect()->route('welcome')->with('welcome', [
             'slug' => $r['company']->slug,
             'email' => $r['user']->email_address,
             'business' => $r['company']->business_name,
-            'type' => config("gokatale.business_types.{$r['type']}.label"),
+            'type' => BusinessKind::label($r['type']),
+            'retail' => BusinessKind::isRetail($r['type']),
+            'goal' => $company->gk_goal,
+            'free' => $company->subscription_status === 'free',
             'items' => $r['setup']['items'],
             'tables' => $r['setup']['tables'],
         ]);

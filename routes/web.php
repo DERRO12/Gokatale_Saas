@@ -11,6 +11,11 @@ use Illuminate\Support\Facades\Route;
 Route::controller(SiteController::class)->group(function () {
     Route::get('/', 'home')->name('home');
     Route::get('/pricing', 'pricing')->name('pricing');
+    // "What do you need?": a few questions, then the sign-up page made for that business.
+    Route::get('/start', [\App\Http\Controllers\Site\StartController::class, 'show'])->name('start');
+    Route::post('/start', [\App\Http\Controllers\Site\StartController::class, 'store'])->middleware('throttle:30,1')->name('start.store');
+    Route::get('/start/answer', [\App\Http\Controllers\Site\StartController::class, 'answer'])->name('start.answer');
+    Route::post('/start/contact', [\App\Http\Controllers\Site\StartController::class, 'contact'])->middleware('throttle:5,10')->name('start.contact');
     Route::get('/signup', 'signup')->name('signup');
     Route::post('/signup', 'store')->middleware('throttle:10,1')->name('signup.store');
     Route::get('/welcome', 'welcome')->name('welcome');
@@ -39,6 +44,7 @@ Route::controller(\App\Http\Controllers\Site\SeoController::class)->group(functi
 Route::middleware('restaurant')->prefix('setup')->name('setup.')->controller(SetupController::class)->group(function () {
     Route::get('/', 'index')->name('index');
     Route::post('steps/{step}', 'tick')->name('tick');
+    Route::post('business', 'business')->name('business');
     Route::post('starter', 'starter')->middleware('restaurant.can:add,234')->name('starter');
     Route::middleware('restaurant.can:upload_food_menu,234')->group(function () {
         Route::get('import', 'importForm')->name('import');

@@ -572,7 +572,19 @@ if (!function_exists('gk_onboarding_progress')) {
             'sale' => $q('SELECT COUNT(*) n FROM (SELECT 1 FROM tbl_sales WHERE company_id=? LIMIT 1) x') > 0,
             'apps' => $q('SELECT COUNT(*) n FROM gk_api_tokens WHERE company_id=?') > 0 || isset($ticked['apps']),
         );
-        if ($CI->db->query("SELECT gk_business_type t FROM tbl_companies WHERE id=?", array($company_id))->row('t') === 'retail') {
+        $co = $CI->db->query("SELECT c.gk_business_type t, c.gk_goal g, c.gk_shop_logo l, c.gk_shop_cover v, p.gk_features f FROM tbl_companies c LEFT JOIN tbl_pricing_plans p ON p.id=c.plan_id WHERE c.id=?", array($company_id))->row();
+        if ($co && in_array($co->g, array('online', 'both'), true)) {
+            $done['online'] = $q("SELECT COUNT(*) n FROM tbl_outlets WHERE company_id=? AND del_status='Live' AND gk_wa_enabled=1") > 0;
+            $done['look'] = $co->l || $co->v;
+            $done['share'] = isset($ticked['share']);
+        }
+        if ($co && $co->g === 'online') {
+            $done['order'] = $q('SELECT COUNT(*) n FROM (SELECT 1 FROM gk_wa_orders WHERE company_id=? LIMIT 1) x') > 0;
+            foreach (array('receipt', 'staff', 'sale', 'apps') as $k) unset($done[$k], $ticked[$k]);
+        }
+        require_once FCPATH . '../resources/gk/plan_features.php';
+        if ($co && !gk_plan_has($co->f, 'apps')) unset($done['apps']);
+        if ($co && $co->t === 'retail' && gk_plan_has($co->f, 'm106')) {
             $done['stock'] = $q("SELECT COUNT(*) n FROM tbl_purchase p JOIN tbl_outlets o ON o.id=p.outlet_id WHERE o.company_id=? AND p.del_status='Live'") > 0;
         }
         foreach (array('menu', 'staff', 'sale') as $k) { if (isset($ticked[$k])) $done[$k] = true; }

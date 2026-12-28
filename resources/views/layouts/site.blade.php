@@ -4,8 +4,8 @@
 @php
   // Search and share details. Pages pass title, description, noindex, schema (extra JSON-LD) and crumbs.
   $siteName = $platform['name'];
-  $metaTitle = $title ?? ($platform['seo_title'] ?: 'Restaurant & Shop POS Software in Uganda | ' . $siteName);
-  $metaDesc = $description ?? ($platform['seo_description'] ?: $siteName . ' is restaurant POS software for Uganda: orders by table, kitchen tickets, stock, mobile money and daily profit reports, for restaurants, bars, cafés and hotels. Works offline. Free trial.');
+  $metaTitle = $title ?? ($platform['seo_title'] ?: 'POS & Business Management Software in Uganda | ' . $siteName);
+  $metaDesc = $description ?? ($platform['seo_description'] ?: $siteName . ' is POS and business software for shops, restaurants and bars in Uganda: sales, stock, mobile money, online orders and daily profit. Works offline. Start free.');
   $canonical = url()->current();
   $ogImage = $image ?? asset('assets/gokatale/og-image.png');
   $ld = [
@@ -85,7 +85,7 @@
       <a href="{{ route('blog.index') }}">Blog</a>
       <a href="{{ route('home') }}#faq">FAQ</a>
       <a href="{{ $platform['login_url'] }}">Log in</a>
-      <a class="gk-btn gk-btn-primary gk-btn-sm" href="{{ \App\Models\Plan::free() ? route('signup', ['plan' => \App\Models\Plan::free()->id]) : route('signup') }}">{{ \App\Models\Plan::free() ? 'Start free' : 'Start free trial' }}</a>
+      <a class="gk-btn gk-btn-primary gk-btn-sm" href="{{ route('start') }}">{{ \App\Models\Plan::free() ? 'Start free' : 'Start free trial' }}</a>
     </div>
   </div>
 </nav>
@@ -100,12 +100,12 @@
       @foreach (config('gokatale_seo.pages') as $s => $p)<a href="{{ url($s) }}">{{ $p['title'] }}</a>@endforeach
     </nav>
     <nav aria-label="{{ $platform['name'] }}"><b>{{ $platform['name'] }}</b>
-      <a href="{{ route('home') }}#features">Features</a><a href="{{ route('home') }}#pricing">Pricing</a><a href="{{ route('download') }}">Download the apps</a><a href="{{ route('blog.index') }}">Blog</a><a href="{{ route('signup') }}">Start a free trial</a><a href="{{ $platform['login_url'] }}">Log in</a>
+      <a href="{{ route('home') }}#features">Features</a><a href="{{ route('home') }}#pricing">Pricing</a><a href="{{ route('download') }}">Download the apps</a><a href="{{ route('blog.index') }}">Blog</a><a href="{{ route('start') }}">Find the right setup</a><a href="{{ route('signup') }}">Start a free trial</a><a href="{{ $platform['login_url'] }}">Log in</a>
       @foreach ($platform['social'] as $link)<a href="{{ $link }}" rel="noopener me" target="_blank">{{ ucfirst(preg_replace('/^(www\.)?([^.]+).*/', '$2', parse_url($link, PHP_URL_HOST) ?: $link)) }}</a>@endforeach
     </nav>
   </div>
   <div class="gk-wrap">
-    <div>&copy; {{ date('Y') }} {{ $platform['name'] }}. Restaurant software made for busy kitchens.</div>
+    <div>&copy; {{ date('Y') }} {{ $platform['name'] }}. Software for shops, restaurants and online sellers in Uganda.</div>
     <div>
       @if ($platform['support_email'])<a href="mailto:{{ $platform['support_email'] }}">{{ $platform['support_email'] }}</a> &middot; @endif
       @if ($platform['support_phone']){{ $platform['support_phone'] }} &middot; @endif
@@ -117,6 +117,7 @@
 @if ($platform['whatsapp'])
 <a class="gk-wa" href="https://wa.me/{{ $platform['whatsapp'] }}?text={{ rawurlencode('Hello, I would like to know more about ' . $platform['name']) }}" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">&#9990;</a>
 @endif
+@if (! ($bare ?? false) && ! ($noindex ?? false) && ($askCard ?? ! request()->routeIs('home')))@include('site._ask-card')@endif
 @if (\App\Services\Assistant::siteVisible())<script src="{{ asset('assets/gokatale/gk-assistant.js') }}?v={{ @filemtime(public_path('assets/gokatale/gk-assistant.js')) }}" data-assistant="{{ url('assistant') }}" data-place="site" defer></script>@endif
 @stack('scripts')
 </body>

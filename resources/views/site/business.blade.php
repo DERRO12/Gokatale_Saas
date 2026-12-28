@@ -1,6 +1,6 @@
 @php
   $crumbs = [[$page['title'], url($slug)]];
-  $shotsFor = $page['shots'] ?? (($page['type'] ?? null) === 'retail' ? 'retail' : 'food');
+  $shotsFor = $page['shots'] ?? (\App\Support\BusinessKind::isRetail($page['type'] ?? null) ? 'retail' : 'food');
   $shot = \App\Http\Controllers\Site\SeoController::shots($shotsFor)[0] ?? null;
   $typeLabel = $page['type'] ? ($types[$page['type']]['label'] ?? 'restaurants') : null;
   $schema = [
@@ -8,7 +8,7 @@
     \App\Http\Controllers\Site\SeoController::faqSchema($page['faq']),
   ];
 @endphp
-@extends('layouts.site', ['title' => $page['title'] . ' | ' . $platform['name'], 'description' => $page['description'], 'crumbs' => $crumbs, 'schema' => $schema, 'image' => $shot['url'] ?? null, 'imageAlt' => $shot['alt'] ?? null])
+@extends('layouts.site', ['title' => $page['title'] . ' | ' . $platform['name'], 'description' => $page['description'], 'crumbs' => $crumbs, 'schema' => $schema, 'image' => $shot['url'] ?? null, 'imageAlt' => $shot['alt'] ?? null, 'askType' => $page['type'] ?? null])
 
 @section('content')
 <header class="gk-hero">
@@ -20,10 +20,10 @@
       <p class="lead">{{ $page['intro'] }}</p>
       <div class="gk-hero-cta">
         @php($gkFree = $plans->first(fn ($p) => $p->isFree()))
-        <a class="gk-btn gk-btn-primary" href="{{ $gkFree ? route('signup', ['plan' => $gkFree->id]) : route('signup') }}">{{ $gkFree ? 'Start free' : 'Start your free trial' }}</a>
+        <a class="gk-btn gk-btn-primary" href="{{ route('start', array_filter(['type' => $page['type'], 'need' => $page['need'] ?? null])) }}">{{ $gkFree ? 'Start free' : 'Start your free trial' }}</a>
         <a class="gk-btn gk-btn-ghost" href="#pricing">See pricing</a>
       </div>
-      <div class="gk-hero-note">{{ $gkFree ? 'Free plan with no end date. No card needed.' : 'No card needed. Your menu, tables and till are set up for you.' }}</div>
+      <div class="gk-hero-note">{{ $gkFree ? 'Free plan with no end date. No card needed.' : 'No card needed. Your items and till are set up for you.' }}</div>
       <div class="gk-trust"><span>Works offline</span><span>Mobile money ready</span><span>Local WhatsApp support</span></div>
     </div>
   </div>
@@ -33,7 +33,7 @@
   <div class="gk-wrap">
     <div class="gk-section-head">
       <h2>What you get</h2>
-      <p>Everything below is included and connected: the till, the kitchen, stock and reports share the same data.</p>
+      <p>Everything below is connected: {{ \App\Support\BusinessKind::isRetail($page['type'] ?? null) ? 'the till, your stock and reports' : 'the till, the kitchen, stock and reports' }} share the same data.</p>
     </div>
     <div class="gk-features">
       @foreach ($page['features'] as [$h, $t])
@@ -76,5 +76,5 @@
   </div>
 </section>
 
-@include('site._cta')
+@include('site._cta', ['ctaType' => $page['type'] ?? null])
 @endsection

@@ -298,8 +298,7 @@ class Assistant
     public function pageList(): array
     {
         require_once resource_path('gk/sidenav.php');
-        $groups = gk_sidenav_items();
-        if ($this->t->isRetail() && function_exists('gk_sidenav_retail')) $groups = gk_sidenav_retail($groups);
+        $groups = gk_sidenav_groups($this->t->navFlags());
         $can = function (string $k): bool {
             if ($k === '') return true;
             [$f, $m] = array_pad(explode('-', $k, 2), 2, '');
@@ -328,7 +327,8 @@ class Assistant
         $c = $this->t->company;
         $u = $this->t->user;
         $retail = $this->t->isRetail();
-        $type = $retail ? 'shop or supermarket' : str_replace('_', ' ', (string) ($c->gk_business_type ?: 'restaurant'));
+        $kind = \App\Support\BusinessKind::of($c);
+        $type = $retail === \App\Support\BusinessKind::isRetail($kind) ? mb_strtolower(\App\Support\BusinessKind::label($kind)) : ($retail ? 'shop or supermarket' : 'restaurant');
         $figures = $this->seesFigures()
             ? 'You can read this business\'s own figures with your tools (sales, best sellers, expenses, staff sales, menu prices). Use them whenever a question needs numbers, and never guess a figure. Say which dates the numbers cover.'
             : 'This user is not allowed to see sales figures or reports. If they ask for them, say kindly that the owner can give them that right under Settings > Roles.';

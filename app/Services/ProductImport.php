@@ -30,7 +30,7 @@ class ProductImport
     /**
      * @return array{rows: list<array{name: string, category: string, price: float, take_away: float, kind: string, code: ?string}>, errors: list<string>}
      */
-    public function parse(string $text): array
+    public function parse(string $text, bool $retail = false): array
     {
         $text = preg_replace('/^\xEF\xBB\xBF/', '', str_replace(["\r\n", "\r"], "\n", $text));
         $lines = array_values(array_filter(array_map('trim', explode("\n", $text)), fn ($l) => $l !== ''));
@@ -68,6 +68,7 @@ class ProductImport
             }
             $kind = $this->kind($name, $col($c, 'kind'), $col($c, 'category') ?: $currentCategory);
             $category = $col($c, 'category') ?: $currentCategory
+                ?: ($retail ? 'General' : null)
                 ?: ($kind === 'bar' ? 'Bar' : ($kind === 'beverage' ? 'Drinks' : 'Food'));
             $rows[] = [
                 'name' => Str::limit($name, 250, ''),

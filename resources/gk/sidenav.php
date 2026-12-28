@@ -82,7 +82,10 @@ if (!function_exists('gk_sidenav_items')) {
         $hide = ['Kitchen/kitchens', 'Waiter/panel', 'modifier/modifiers', 'PreMadeFood/preMadeFoods', 'Inventory/inventoryFoodMenu',
             'manage/ingredients', 'manage/ingredient-categories', 'Production/productions', 'Report/serviceDeliveryChargeReport',
             'Report/kitchenPerformanceReport', 'Report/consumptionReport', 'Report/productionReport', 'manage/tables',
-            'manage/delivery-partners', 'setting/selfOrderEnableDisable', 'setting/orderReceivingUserSelfOrder', 'setting/tableQrcodeGenerator'];
+            'manage/delivery-partners', 'setting/selfOrderEnableDisable', 'setting/orderReceivingUserSelfOrder', 'setting/tableQrcodeGenerator',
+            // The older restaurant website: shops use their own order page (Online orders) instead.
+            'setting/onlineOrderEnableDisable', 'setting/orderReceivingUserOnlineOrder', 'Frontend/websiteWhiteLabel', 'Frontend/bannerSection',
+            'Frontend/photos', 'Frontend/aboutUsContent', 'Frontend/googleMap', 'Frontend/socialMedia', 'Frontend/paymentSetting', 'Frontend/contactList'];
         $rename = ['Menu' => 'Items', 'Items and prices' => 'Items and prices', 'Item details (photos, recipes)' => 'Item details (photos, barcodes)',
             'Purchases' => 'Stock in', 'New purchase' => 'Receive stock (new purchase)', 'Stock corrections' => 'Stock in / out corrections',
             'Waste' => 'Damaged or expired', 'Restaurant details' => 'Business settings'];
@@ -95,6 +98,7 @@ if (!function_exists('gk_sidenav_items')) {
                     fn ($k) => !in_array($k[1], $hide, true)));
                 // The Stock in group keeps its own list page first.
                 if ($it[0] === 'Purchases' && isset($it[5][0])) $it[5][0][0] = 'Stock received';
+                if ($it[0] === 'Online and messages') $it[1] = $it[5][0][1] ?? $it[1];   // its own link is one of the hidden pages
                 $it[0] = $rename[$it[0]] ?? $it[0];
                 $rows[] = $it;
             }
@@ -102,6 +106,38 @@ if (!function_exists('gk_sidenav_items')) {
         }
 
         return $out;
+    }
+
+    /** Counter-service food places with no tables set up: no table pages in the menu. */
+    function gk_sidenav_no_tables(array $groups): array
+    {
+        foreach ($groups as &$items) {
+            foreach ($items as &$it) $it[5] = array_values(array_filter($it[5], fn ($k) => !in_array($k[1], ['manage/tables', 'setting/tableQrcodeGenerator'], true)));
+        }
+
+        return $groups;
+    }
+
+    /**
+     * The menu for this business: shops without restaurant pages, takeaways without tables, and Online orders
+     * first when the business mainly sells online. $c: 'retail', 'no_tables', 'goal'.
+     */
+    function gk_sidenav_groups(array $c): array
+    {
+        $groups = gk_sidenav_items();
+        if (!empty($c['retail'])) $groups = gk_sidenav_retail($groups);
+        elseif (!empty($c['no_tables'])) $groups = gk_sidenav_no_tables($groups);
+        if (($c['goal'] ?? '') === 'online') {
+            usort($groups['Sell'], fn ($a, $b) => ($b[0] === 'Online orders') <=> ($a[0] === 'Online orders'));
+        }
+
+        return $groups;
+    }
+
+    /** Business kinds that serve at a counter (config/gokatale.php, dine_in false). */
+    function gk_counter_service($kind): bool
+    {
+        return in_array((string) $kind, ['fast_food', 'street_food', 'bakery'], true);
     }
 
     function gk_sidenav_render(array $c): string
@@ -132,7 +168,7 @@ if (!function_exists('gk_sidenav_items')) {
             if ($blockedMods && $p !== false && in_array((int) substr($k, $p + 1), $blockedMods, true)) return false;
             return $canInner($k);
         };
-        foreach ((!empty($c['retail']) ? gk_sidenav_retail(gk_sidenav_items()) : gk_sidenav_items()) as $group => $items) {
+        foreach (gk_sidenav_groups($c) as $group => $items) {
             $rows = '';
             foreach ($items as [$label, $href, $key, $d, $match, $kids]) {
                 if (!$can($key)) continue;
