@@ -178,11 +178,60 @@ run artisan config:cache
 run artisan route:cache
 run artisan view:cache
 
+say "Server workers and database memory"
+# Gokatale gets PHP workers of its own, sized to this server, so that a few slow pages here or on another site cannot
+# hold up every till. If PHP does not accept them, the shared ones stay in use.
+POOL="/etc/php/$PHPV/fpm/pool.d/gokatale.conf"
+OWNSOCK="/run/php/php${PHPV}-fpm-gokatale.sock"
+FREEMB=$(free -m | awk '/Mem:/{print $7}')
+if [ ! -f "$POOL" ]; then
+  W=$(( FREEMB / 2 / 60 )); [ "$W" -lt 6 ] && W=6; [ "$W" -gt 30 ] && W=30
+  { cat <<POOL
+; Written by deploy/install.sh on the first update; edit it freely, updates leave it alone.
+[gokatale]
+user = www-data
+group = www-data
+listen = $OWNSOCK
+listen.owner = www-data
+listen.group = www-data
+pm = dynamic
+pm.max_children = $W
+pm.start_servers = 4
+pm.min_spare_servers = 3
+pm.max_spare_servers = 6
+pm.max_requests = 1000
+request_terminate_timeout = 310
+POOL
+    grep -hE '^(php_|env\[)' "/etc/php/$PHPV/fpm/pool.d/www.conf" 2>/dev/null || true; } > "$POOL"
+fi
+if "php-fpm$PHPV" -t >/dev/null 2>&1; then
+  systemctl reload "php$PHPV-fpm" || true
+  for _ in 1 2 3 4 5 6 7 8 9 10; do [ -S "$OWNSOCK" ] && break; sleep 0.5; done
+else
+  echo "PHP did not accept $POOL; keeping the shared workers."; mv "$POOL" "$POOL.off"
+fi
+if [ -S "$OWNSOCK" ] && [ -f "$POOL" ]; then
+  SOCK="$OWNSOCK"; echo "Own PHP workers: up to $(awk -F= '/^pm.max_children/{print $2+0}' "$POOL")"
+fi
+# The database keeps its busiest tables in memory. The usual 128 MB is raised to a quarter of the RAM (1 GB at most), only
+# when at least 700 MB stay free after that. No restart: other sites on this database go on working.
+BP=$(mysql -N -e "SELECT @@innodb_buffer_pool_size DIV 1048576" 2>/dev/null || echo 0)
+WANT=$(( $(free -m | awk '/Mem:/{print $2}') / 4 / 128 * 128 )); [ "$WANT" -gt 1024 ] && WANT=1024
+CNF=/etc/mysql/conf.d/zz-gokatale.cnf
+if [ "$BP" -gt 0 ] && [ "$WANT" -gt "$BP" ] && [ $(( FREEMB - WANT + BP )) -gt 700 ] && [ -d /etc/mysql/conf.d ] && [ ! -f "$CNF" ]; then
+  printf '# Written by Gokatale deploy/install.sh\n[mysqld]\ninnodb_buffer_pool_size = %sM\n' "$WANT" > "$CNF"; chmod 644 "$CNF"
+  mysql -e "SET GLOBAL innodb_buffer_pool_size = $(( WANT * 1048576 ))" 2>/dev/null || true
+  sleep 2; NOW=$(mysql -N -e "SELECT @@innodb_buffer_pool_size DIV 1048576" 2>/dev/null || echo 0)
+  if [ "$NOW" -ge "$WANT" ]; then echo "Database memory: $BP MB -> $NOW MB"
+  else echo "Database memory: $BP MB now, $WANT MB from the next restart of the database or the server"; fi   # newer MariaDB cannot grow it while running
+fi
+
 say "Web server site for $HOST"
 cat > /etc/nginx/sites-available/gokatale <<NGINX
 # Gokatale POS. Reached through Cloudflare Tunnel (public hostname $HOST -> http://localhost:80).
-# Scripts and styles without a version in their address are checked again after an hour, so a fix reaches every till the same day.
-map \$request_uri \$gk_expires { default 7d; "~*\\.(js|css)$" 1h; }
+# Scripts and styles without a version in their address are checked again after an hour, so a fix reaches every till the same
+# day. With the time of their last change in it (Gk_asset_versions.php) they are kept: a changed file has a new address.
+map \$request_uri \$gk_expires { default 7d; "~*\\.(js|css)$" 1h; "~*\\.(js|css)[?]v=[^&]*[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]$" 365d; }
 server {
     listen 127.0.0.1:80;
     server_name $HOST www.$HOST;

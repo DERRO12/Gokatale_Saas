@@ -1132,13 +1132,9 @@
     function getLastSaleId() {
         $CI = & get_instance();
         $outlet_id = $CI->session->userdata('outlet_id');
-        $CI->db->select('*');
-        $CI->db->from('tbl_sales');
-        $CI->db->where('outlet_id', $outlet_id);
-        $CI->db->where('del_status', "Live");
-        $CI->db->order_by('id desc');
-        $last_row =   $CI->db->get()->row();
-        return $last_row?$last_row->id:'';
+        // Only the newest number: reading every past sale ran out of memory on the till once a branch had many.
+        $last_row = $CI->db->select_max('id')->where('outlet_id', $outlet_id)->where('del_status', "Live")->get('tbl_sales')->row();
+        return $last_row && $last_row->id ? $last_row->id : '';
     }
     function getParentNameOnly($id) {
         $CI = & get_instance();
@@ -1423,7 +1419,7 @@
         $CI->db->select("zone_name");
         $CI->db->from('tbl_companies');
         $CI->db->where('del_status', "Live");
-        $zoneName = $CI->db->get()->row();
+        $zoneName = $CI->db->order_by('id')->limit(1)->get()->row();
         if ($zoneName)
             date_default_timezone_set($zoneName->zone_name);
     }
@@ -2091,7 +2087,7 @@
     function getTotalLanuageManifesto(){
         $CI = & get_instance();
         $company_id = $CI->session->userdata('company_id');
-        $company = $CI->db->query("SELECT * FROM tbl_companies WHERE del_status='Live'")->row();
+        $company = $CI->db->query("SELECT * FROM tbl_companies WHERE del_status='Live' ORDER BY id LIMIT 1")->row();
         $outlet_info1 = $CI->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live'AND company_id='$company_id'")->result();
 
         if(str_rot13($company->language_manifesto)=="eriutoeri"){

@@ -54,9 +54,12 @@
 })();
 </script>
 <script>
-// Live refresh: reload the figures every minute without reloading the page.
+// Live refresh: reload the figures every minute without reloading the page (every five minutes on a screen left open).
+var gkTouched = Date.now(), gkAsked = Date.now();
+['pointerdown', 'keydown', 'scroll'].forEach(function (n) { window.addEventListener(n, function () { gkTouched = Date.now(); }, { passive: true, capture: true }); });
 setInterval(function () {
-  if (document.hidden) return;
+  if (document.hidden || (Date.now() - gkTouched > 600000 && Date.now() - gkAsked < 299000)) return;
+  gkAsked = Date.now();
   var url = new URL(location.href); url.searchParams.set('partial', '1');
   fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
     .then(function (r) { if (r.status === 401 || r.redirected) { location.reload(); return null; } return r.text(); })

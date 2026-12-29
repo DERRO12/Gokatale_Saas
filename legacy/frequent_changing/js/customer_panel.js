@@ -38,13 +38,17 @@ $(function () {
         toggleFullscreen();
     });
 
+    let last_shown = "", last_change = Date.now(), last_asked = 0, till_here = 0;
     function get_cart_data() {
+        last_asked = Date.now();
         let base_url = $("#base_url").val();
         $.ajax({
             url: base_url + "customer-panel-data",
             method: "POST",
             dataType:'json',
             success: function (response) {
+                let now_shown = JSON.stringify(response);
+                if (now_shown !== last_shown) { last_shown = now_shown; last_change = Date.now(); }
                 if(response){
                     if(response.items_html){
                         $("#items").html(response.items_html);
@@ -107,9 +111,23 @@ $(function () {
         });
     }
 
+    // A till in the same browser says when its cart changed, so this screen follows at once and hardly has to ask.
+    // On another device it asks every 2 seconds while the cart is moving, and less often when nobody is served.
+    let channel = window.BroadcastChannel ? new BroadcastChannel("gk-customer-screen") : null;
+    if (channel) {
+        channel.onmessage = function (e) {
+            if (e.data === "till") channel.postMessage("screen");
+            if (e.data === "cart") { till_here = Date.now(); get_cart_data(); }
+        };
+        channel.postMessage("screen");
+        setInterval(function () { channel.postMessage("screen"); }, 20000);
+    }
     setInterval(function(){
-        get_cart_data();
+        let quiet = Date.now() - last_change;
+        let wait = Date.now() - till_here < 3600000 ? 30000 : (quiet < 120000 ? 2000 : (quiet < 900000 ? 5000 : 15000));
+        if (Date.now() - last_asked >= wait - 100) get_cart_data();
     }, 1000);
+    get_cart_data();
 
 });
 

@@ -80,8 +80,8 @@ $(function () {
     }
 
     setInterval(function(){
-        get_cart_data();
-    }, 5000);
+        if (!document.hidden) get_cart_data();
+    }, 10000);
     get_cart_data();
 });
 

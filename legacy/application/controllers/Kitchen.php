@@ -324,8 +324,10 @@ class Kitchen extends Cl_Controller {
      */
     public function get_new_orders_ajax(){
         $kitchen_id = escape_output($_POST['kitchen_id']);
+        session_write_close();   // nothing below changes the login session
         $data1 = $this->get_new_orders($kitchen_id);
-        echo json_encode($data1);        
+        // Kitchen screens get their notifications in the same call (screens opened before that change ask twice).
+        echo json_encode($this->input->post('with_notifications') ? array('orders' => $data1, 'notifications' => $this->get_new_notification($kitchen_id)) : $data1);
     }
      /**
      * get order details kitchen
@@ -368,24 +370,20 @@ class Kitchen extends Cl_Controller {
         $user_id = $this->session->userdata('user_id');
         $kitchen = $this->Common_model->getDataById($kitchen_id, "tbl_kitchens");
         $data1 = $this->Kitchen_model->getNewOrders($kitchen->outlet_id);
-        $i = 0;
-        for($i;$i<count($data1);$i++){
-            //update for bell
-            $data_bell = array();
-            $data_bell['is_kitchen_bell'] = 2;
-            $this->Common_model->updateInformation($data_bell, $data1[$i]->sale_id, "tbl_kitchen_sales");
-
-            $data1[$i]->total_kitchen_type_items = $this->Kitchen_model->get_total_kitchen_type_items($data1[$i]->sale_id);
-            $data1[$i]->total_kitchen_type_done_items = $this->Kitchen_model->get_total_kitchen_type_done_items($data1[$i]->sale_id);
-            $data1[$i]->total_kitchen_type_started_cooking_items = $this->Kitchen_model->get_total_kitchen_type_started_cooking_items($data1[$i]->sale_id);
-            $data1[$i]->tables_booked = $this->Kitchen_model->get_all_tables_of_a_sale_items($data1[$i]->sale_id);
-            $items_by_sales_id = $this->Kitchen_model->getAllKitchenItemsFromSalesDetailBySalesId($data1[$i]->sale_id,$kitchen_id);
-
-            foreach($items_by_sales_id as $single_item_by_sale_id){
-                $modifier_information = $this->Kitchen_model->getModifiersBySaleAndSaleDetailsId($data1[$i]->sale_id,$single_item_by_sale_id->sales_details_id);
-                $single_item_by_sale_id->modifiers = $modifier_information;
-            }
-            $data1[$i]->items = $items_by_sales_id;
+        if(!$data1) return $data1;
+        // Every kitchen screen asks this every 15 seconds: a few queries for all orders together, not several for each.
+        $ids = array();
+        foreach($data1 as $order) $ids[] = (int) $order->sale_id;
+        $this->db->where_in('id', $ids)->where('is_kitchen_bell!=', 2)->update('tbl_kitchen_sales', array('is_kitchen_bell' => 2));
+        $parts = $this->Kitchen_model->getPartsOfOrders($ids, $kitchen_id);
+        foreach($data1 as $order){
+            $id = (int) $order->sale_id;
+            $count = isset($parts['counts'][$id]) ? $parts['counts'][$id] : null;
+            $order->total_kitchen_type_items = $count ? (int) $count->total : 0;
+            $order->total_kitchen_type_done_items = $count ? (int) $count->done : 0;
+            $order->total_kitchen_type_started_cooking_items = $count ? (int) $count->started : 0;
+            $order->tables_booked = isset($parts['tables'][$id]) ? $parts['tables'][$id] : array();
+            $order->items = isset($parts['items'][$id]) ? $parts['items'][$id] : array();
         }
         return $data1;
     }

@@ -18,3 +18,12 @@ $hook['pre_controller'] = array(
         'filepath' => 'hooks',
         'params'   => ""
 );
+
+// Scripts and styles carry the time of their last change in their address (see the class).
+$hook['display_override'] = array(
+        'class'    => 'Gk_asset_versions',
+        'function' => 'send',
+        'filename' => 'Gk_asset_versions.php',
+        'filepath' => 'hooks',
+        'params'   => ""
+);

@@ -28,7 +28,6 @@ class Authentication extends Cl_Controller {
         $this->load->model('Attendance_model');
         $this->load->model('User_model');
         $this->User_model->ensureUserScheduleAndSessionSchema();
-        $this->Common_model->ensureKitchenPrintTrackingSchema();
         $this->Common_model->setDefaultTimezone();
         $this->load->library('form_validation');
     }
@@ -2123,6 +2122,12 @@ class Authentication extends Cl_Controller {
      */
     public function customer_panel_data() {
         $user_id = $this->session->userdata('user_id');
+        session_write_close();
+        // The till sends its cart only while a customer screen is open: note that this one is.
+        if ($user_id) {
+            if (!is_dir(APPPATH.'cache')) @mkdir(APPPATH.'cache', 0775, true);
+            @touch(APPPATH.'cache/cart_seen_'.(int) $user_id);
+        }
         $file_name = "cart_data_".$user_id.".json";
         $str = is_file(APPPATH."cache/".$file_name) ? file_get_contents(APPPATH."cache/".$file_name) : '';
         $json_a = json_decode($str);

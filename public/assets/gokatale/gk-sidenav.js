@@ -33,7 +33,16 @@
         if (today && d.today) { today.textContent = d.today; today.parentNode.hidden = false; }
       }).catch(function () {});
   }
-  if (pulseUrl) { pulse(); setInterval(function () { if (!document.hidden) pulse(); }, 60000); }
+  // Every minute while somebody works here, every five minutes on a screen left open and on the till, where the menu is closed.
+  if (pulseUrl) {
+    var touched = Date.now(), asked = Date.now(), till = !!document.getElementById('finalize_order_button');
+    ['pointerdown', 'keydown', 'scroll'].forEach(function (n) { window.addEventListener(n, function () { touched = Date.now(); }, { passive: true, capture: true }); });
+    pulse();
+    setInterval(function () {
+      if (document.hidden || ((till || Date.now() - touched > 600000) && Date.now() - asked < 299000)) return;
+      asked = Date.now(); pulse();
+    }, 60000);
+  }
 
   // Find a page: the sidebar, its sub-pages and (on back-office pages) every page of the full menu.
   var find = document.getElementById('gk-find');

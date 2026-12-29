@@ -966,10 +966,12 @@ $(document).ready(function () {
         });
 
     setInterval(function () {
+        // The orders come with the notifications in one call.
         if ($("#refresh_it_or_not").html() == "Yes") {
             refresh_orders();
+        } else {
+            new_notification_interval();
         }
-        new_notification_interval();
     }, 15000);
     new_notification_interval();
 
@@ -1015,7 +1017,14 @@ $(document).ready(function () {
                 kitchen_id: kitchen_id,
             },
             success: function (response) {
-                response = JSON.parse(response);
+                show_notifications(JSON.parse(response));
+            },
+            error: function () {
+                console.log("Notification refresh error");
+            },
+        });
+    }
+    function show_notifications(response) {
                 let notification_counter_update = response.length;
                 let notification_counter_previous = $("#notification_counter").html();
                 $("#notification_counter").html(notification_counter_update);
@@ -1083,11 +1092,6 @@ $(document).ready(function () {
                     notifications_list += "</div>";
                 }
                 $("#notification_list_holder").html(notifications_list);
-            },
-            error: function () {
-                console.log("Notification refresh error");
-            },
-        });
     }
 
     refresh_orders();
@@ -1115,11 +1119,15 @@ $(document).ready(function () {
                 outlet_id: window.localStorage.getItem("ls_outlet_id"),
                 csrf_irestoraplus: csrf_value_,
                 kitchen_id: kitchen_id,
+                with_notifications: 1,
             },
             success: function (response) {
                 window.order_items = [];
                 response = JSON.parse(response);
-                console.log(response);
+                if (response && response.notifications) {
+                    show_notifications(response.notifications);
+                    response = response.orders;
+                }
                 let order_list_left = "";
                 let i = 1;
                 for (let key in response) {

@@ -1,6 +1,6 @@
 /* Shops: every item on the POS shows how many are left, in the grid and in search results alike, and the
    owner's rule for items that are out of stock (Stock and value) is kept while selling. The numbers come
-   from the website every 30 seconds and after each sale; without internet the last ones stay. */
+   from the website every 30 seconds while selling and after each sale; without internet the last ones stay. */
 (function () {
   var $ = window.gkPosJq || window.jQuery, base = (window.base_url || $('#base_url').val() || '/').replace(/\/?$/, '/');
   var S = null, busy = false, last = 0;
@@ -79,7 +79,10 @@
       }); });
     }).observe(box, { childList: true, subtree: true });
     load();
-    setInterval(function () { if (!document.hidden) load(); }, 30000);
+    // Every minute instead of every 30 seconds once nobody has touched the till for three minutes.
+    var touched = Date.now();
+    ['pointerdown', 'keydown'].forEach(function (n) { window.addEventListener(n, function () { touched = Date.now(); if (touched - last > 60000) load(); }, true); });
+    setInterval(function () { if (!document.hidden && (Date.now() - touched < 180000 || Date.now() - last > 58000)) load(); }, 30000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - last > 5000) load(); });
     // A finished sale reaches the website through these calls.
     $(document).ajaxSuccess(function (e, x, o) { if (/Sale\/(push_online|add_sale|add_sale_by_ajax)/i.test(o.url || '')) setTimeout(load, 400); });

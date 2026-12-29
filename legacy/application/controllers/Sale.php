@@ -29,7 +29,6 @@ class Sale extends Cl_Controller {
         $this->load->model('Waiter_model');
         $this->load->model('Master_model');
         $this->load->library('form_validation');
-        $this->Common_model->ensureKitchenPrintTrackingSchema();
         $this->Common_model->setDefaultTimezone();
         if (!$this->session->has_userdata('user_id') && $this->session->has_userdata('is_online_order')!="Yes") {
             redirect('Authentication/index');
@@ -4718,6 +4717,14 @@ We hope to see you again!";
      */
     public function getWaiterOrders(){
         $return_data = array();
+        // Nothing below changes the login session: let other calls of this till go on meanwhile.
+        session_write_close();
+        // Tills ask for everything in one call; pages opened before that change still use get_new_notifications_ajax.
+        if ($this->input->post('with_notifications')) {
+            $return_data['notifications'] = $this->get_new_notification() ?: array();
+            $seen = APPPATH.'cache/cart_seen_'.(int) $this->session->userdata('user_id');
+            $return_data['customer_screen'] = is_file($seen) && filemtime($seen) > time() - 90;
+        }
         $get_waiter_orders = $this->Common_model->getWaiterOrders();
         $get_waiter_invoice_orders = $this->Common_model->getWaiterInvoiceOrders();
         $get_waiter_orders_for_update_sender = $this->Common_model->getWaiterOrdersForUpdateSender();

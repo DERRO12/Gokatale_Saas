@@ -188,5 +188,37 @@ class Kitchen_model extends CI_Model {
       
     }
 
+    /**
+     * Counts, tables, and this kitchen's open items with their modifiers, for many orders at once: the same rows as
+     * get_total_kitchen_type_*, get_all_tables_of_a_sale_items, getAllKitchenItemsFromSalesDetailBySalesId and
+     * getModifiersBySaleAndSaleDetailsId give for one order.
+     */
+    public function getPartsOfOrders($ids, $kitchen_id) {
+        $out = array('counts' => array(), 'tables' => array(), 'items' => array());
+        $counts = $this->db->select("sales_id, COUNT(*) as total, SUM(cooking_status='Done') as done, SUM(cooking_status='Started Cooking') as started", false)
+            ->where_in('sales_id', $ids)->group_by('sales_id')->get('tbl_kitchen_sales_details')->result();
+        foreach ($counts as $r) $out['counts'][$r->sales_id] = $r;
+        $tables = $this->db->select('tbl_orders_table.sale_id, tbl_tables.name as table_name')->from('tbl_orders_table')
+            ->join('tbl_tables', 'tbl_tables.id = tbl_orders_table.table_id', 'left')->where_in('sale_id', $ids)->get()->result();
+        foreach ($tables as $r) $out['tables'][$r->sale_id][] = (object) array('table_name' => $r->table_name);
+        $items = $this->db->select("tbl_kitchen_sales_details.*,tbl_kitchen_sales_details.id as sales_details_id,tbl_food_menus.code as code,tbl_food_menus.alternative_name,tbl_kitchen_categories.kitchen_id")
+            ->from('tbl_kitchen_sales_details')
+            ->join('tbl_food_menus', 'tbl_food_menus.id = tbl_kitchen_sales_details.food_menu_id', 'left')
+            ->join('tbl_kitchen_categories', 'tbl_kitchen_categories.cat_id = tbl_food_menus.category_id', 'left')
+            ->where_in('sales_id', $ids)->where('tbl_kitchen_categories.kitchen_id', $kitchen_id)
+            ->where('tbl_kitchen_sales_details.cooking_status!=', 'Done')->where('tbl_kitchen_categories.del_status', 'Live')
+            ->order_by('tbl_kitchen_sales_details.id', 'ASC')->get()->result();
+        if (!$items) return $out;
+        $modifiers = array();
+        $rows = $this->db->select('tbl_kitchen_sales_details_modifiers.*,tbl_modifiers.name')->from('tbl_kitchen_sales_details_modifiers')
+            ->join('tbl_modifiers', 'tbl_modifiers.id = tbl_kitchen_sales_details_modifiers.modifier_id', 'left')
+            ->where_in('tbl_kitchen_sales_details_modifiers.sales_id', $ids)->order_by('tbl_kitchen_sales_details_modifiers.id', 'ASC')->get()->result();
+        foreach ($rows as $r) $modifiers[$r->sales_id . '-' . $r->sales_details_id][] = $r;
+        foreach ($items as $r) {
+            $key = $r->sales_id . '-' . $r->sales_details_id;
+            $r->modifiers = isset($modifiers[$key]) ? $modifiers[$key] : array();
+            $out['items'][$r->sales_id][] = $r;
+        }
+        return $out;
+    }
 }
-

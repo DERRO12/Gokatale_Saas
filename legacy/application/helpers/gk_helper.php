@@ -16,7 +16,7 @@ if (!function_exists('gk_setting')) {
         $CI =& get_instance();
         if ($cache === null) {
             $cache = array();
-            if ($CI->db->table_exists('gk_platform_settings')) {
+            if ((!is_cli() || $CI->db->table_exists('gk_platform_settings'))) {
                 foreach ($CI->db->get('gk_platform_settings')->result() as $r) {
                     $cache[$r->setting_key] = $r->setting_value;
                 }

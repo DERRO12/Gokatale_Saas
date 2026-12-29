@@ -381,7 +381,7 @@ $self_order_table_id = $this->session->userdata('self_order_table_id');
 <input type="hidden" id="are_you_sure_for_pull" value="<?php echo lang('are_you_sure_for_pull'); ?>">
 <input type="hidden" id="pulled_successfully" value="<?php echo lang('pulled_successfully'); ?>">
 <input type="hidden" id="this_order_engage" value="<?php echo lang('this_order_engage'); ?>">
-<input type="hidden" id="zatca_invoice_value" value="">
+<input type="hidden" id="zatca_invoice_value" value=""><input type="hidden" id="gk_zatca" value="<?php echo $this->session->userdata('inv_qr_code_enable_status') === 'Zatca' || $this->session->userdata('inv_qr_code_enable_status_bill') === 'Zatca' ? 1 : 0; ?>">
 <input type="hidden" id="kot_print_online_self_order" value="<?php echo escape_output($this->session->userdata('kot_print_online_self_order')); ?>">
 <input type="hidden" id="is_edit_click" value="1">
 <input type="hidden" id="please_select_a_table_before_placing_an_order" value="<?php echo lang('please_select_a_table_before_placing_an_order'); ?>">

@@ -1143,4 +1143,17 @@ class Gk_migrator {
     public function m20261229_4_supplier_invoice() {
         $this->addColumn('tbl_purchase', 'gk_supplier_invoice', "VARCHAR(60) NULL");
     }
+
+    /** Many tills and kitchen screens at once: the lookups they repeat all day, and the newest sale of a branch. */
+    public function m20261229_6_more_traffic() {
+        $this->addIndex('tbl_sales', 'idx_sales_outlet_live', array('outlet_id', 'del_status'));
+        // Stock left is counted from every sale of a branch, for every shop till, twice a minute: this index alone answers it.
+        $this->addIndex('tbl_sale_consumptions_of_menus', 'idx_scm_left', array('outlet_id', 'del_status', 'ingredient_id', 'consumption'));
+        $this->addIndex('tbl_notification_bar_kitchen_panel', 'idx_nbk_outlet_kitchen', array('outlet_id', 'kitchen_id'));
+        $this->addIndex('tbl_kitchen_categories', 'idx_kc_kitchen', array('kitchen_id', 'cat_id'));
+        $this->addIndex('tbl_kitchen_categories', 'idx_kc_cat', array('cat_id'));
+        // Restora added these two columns on every request of the till, if they were missing.
+        $this->addColumn('tbl_kitchen_sales_details', 'print_count', 'INT(11) NOT NULL DEFAULT 0 AFTER `is_print`');
+        $this->addColumn('tbl_kitchen_sales_details', 'manual_print_confirmed', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER `print_count`');
+    }
 }

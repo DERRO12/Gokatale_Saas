@@ -28,21 +28,6 @@ class Common_model extends CI_Model {
         $this->config->set_item('language', $language);
     }
     /**
-     * ensure kitchen print tracking schema
-     * @access public
-     * @return void
-     */
-    public function ensureKitchenPrintTrackingSchema() {
-        $print_count_column = $this->db->query("SHOW COLUMNS FROM tbl_kitchen_sales_details LIKE 'print_count'")->row();
-        if(!$print_count_column){
-            $this->db->query("ALTER TABLE `tbl_kitchen_sales_details` ADD `print_count` INT(11) NOT NULL DEFAULT 0 AFTER `is_print`");
-        }
-        $manual_confirmed_column = $this->db->query("SHOW COLUMNS FROM tbl_kitchen_sales_details LIKE 'manual_print_confirmed'")->row();
-        if(!$manual_confirmed_column){
-            $this->db->query("ALTER TABLE `tbl_kitchen_sales_details` ADD `manual_print_confirmed` TINYINT(1) NOT NULL DEFAULT 0 AFTER `print_count`");
-        }
-    }
-    /**
      * get kot tracking items by sale id
      * @access public
      * @param int $sale_id
@@ -1083,7 +1068,7 @@ class Common_model extends CI_Model {
         $this->db->select("zone_name");
         $this->db->from('tbl_companies');
         $this->db->where('del_status', "Live");
-        $zoneName = $this->db->get()->row();
+        $zoneName = $this->db->order_by('id')->limit(1)->get()->row();   // not every business on the platform
         if ($zoneName)
             date_default_timezone_set($zoneName->zone_name);
     }

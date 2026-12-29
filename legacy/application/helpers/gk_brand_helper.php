@@ -10,7 +10,7 @@ if (!function_exists('gk_icons')) {
         if ($icons === null) {
             $v = '';
             $CI =& get_instance();
-            if (isset($CI->db) && $CI->db->table_exists('gk_platform_settings')) {
+            if (isset($CI->db) && (!is_cli() || $CI->db->table_exists('gk_platform_settings'))) {
                 $row = $CI->db->select('setting_value')->where('setting_key', 'site_icon_v')->get('gk_platform_settings')->row();
                 $v = $row ? $row->setting_value : '';
             }

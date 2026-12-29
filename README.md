@@ -84,6 +84,10 @@ and `database/seed.sql`, then run the two `gk_cli` commands above and add the da
   40 at a time, with 100 deliberate retries: 400 sales, no duplicates, no failures.
 - Expense, purchase, waste and payment lists show the last 30 days (pick any dates) and at most
   1,500 rows. With 60,000 expenses the page went from 51 s to 1.4 s. Sales lists page on the server.
+- A web till asks for all its news in one call (`Sale/getWaiterOrders`): every 15 seconds in a restaurant, every 30 in a shop,
+  less often when nobody touches it. Add new things to that call instead of a new timer: the website has a daily limit of
+  requests. The cart is sent only while a customer screen is open.
+- Scripts and styles carry the time of their last change (`legacy/application/hooks/Gk_asset_versions.php`), so browsers keep them.
 - Indexes cover the tables every order touches; sessions have a primary key.
 - Production: PHP-FPM with enough workers (about 2 per CPU core to start), OPcache on, MariaDB
   `innodb_buffer_pool_size` at about half the RAM, and `max_connections` above the PHP worker

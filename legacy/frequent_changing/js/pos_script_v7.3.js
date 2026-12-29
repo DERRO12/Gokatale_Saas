@@ -1691,18 +1691,36 @@
       }
   
    
+      // When the website last answered, and when this till was last touched. Any answer shows that the till is
+      // online, so the separate check is only asked when nothing else has answered for a while.
+      let gk_last_answer = 0;
+      let gk_last_touch = Date.now();
+      function gk_mark_online() {
+          gk_last_answer = Date.now();
+          if (Number($("#is_offline_system").val()) === 1 && $("#online_status").hasClass("bg__green")) return;
+          $("#online_status").removeClass("bg__red");
+          $("#online_status").addClass("bg__green");
+          $(".online_status_text").text(inv_online);
+          $(".online_status_counter").hide();
+          $("#is_offline_system").val(1);
+      }
+      $(document).ajaxSuccess(function (event, xhr, options) {
+          if (String(options.url || "").indexOf(base_url) === 0) gk_mark_online();
+      });
+      $(document).ajaxError(function (event, xhr, options) {
+          // A call that never reached the website: find out at once whether the internet is gone.
+          if (xhr.status === 0 && xhr.statusText !== "abort" && String(options.url || "").indexOf(base_url) === 0
+              && String(options.url).indexOf("Authentication/check_internet") === -1) checkInternetConnectionNew();
+      });
+      window.addEventListener("online", function () { checkInternetConnectionNew(); });
+      window.addEventListener("offline", function () { checkInternetConnectionNew(); });
+
       function checkInternetConnectionNew(){
           $.ajax({
             url: base_url+"Authentication/check_internet",  
               method: 'GET',
               cache: false,
-              success: function() {
-                  $("#online_status").removeClass("bg__red");
-                  $("#online_status").addClass("bg__green");
-                  $(".online_status_text").text(inv_online);
-                  $(".online_status_counter").hide();
-                  $("#is_offline_system").val(1);
-              },
+              success: gk_mark_online,
               error: function() {
                   $("#online_status").removeClass("bg__green");
                   $("#online_status").addClass("bg__red");
@@ -2363,7 +2381,7 @@
       // needlessly queued offline while the terminal is actually online.
       checkInternetConnectionNew();
       setInterval(function () {
-          checkInternetConnectionNew();
+          if (!checkInternetConnection() || Date.now() - gk_last_answer > gk_pulse_every() + 14000) checkInternetConnectionNew();
       }, 15000);
   
       // ---- Pending-orders sync modal: lists every order still waiting to sync, with a
@@ -15226,15 +15244,7 @@
         });
     } 
     let waiterOrderSyncInProgress = false;
-    function new_notification_interval() {
-      $.ajax({
-        url: base_url + "Sale/get_new_notifications_ajax",
-        method: "POST",
-        data: {
-          csrf_irestoraplus: csrf_value_,
-        },
-        success: function (response) {
-          response = JSON.parse(response);
+    function gk_show_notifications(response) {
           let notification_counter_update = response.length;
           let notification_counter_previous = $("#notification_counter").html();
           $("#notification_counter").html(notification_counter_update);
@@ -15306,12 +15316,20 @@
             notifications_list += "</div>";
           }
           $("#notification_list_holder").html(notifications_list);
-        },
-        error: function () {
-  
-        },
-      });
+    }
+    // How often this till asks the website for news. Restaurants: every 15 seconds, because waiters' orders arrive
+    // this way; half as often when nobody has touched the till and no order has come for half an hour.
+    // Shops: every 30 seconds while selling, every minute when the till is left alone.
+    function gk_pulse_every() {
+        let quiet = Date.now() - gk_last_touch;
+        if (document.body.classList.contains("gk-retail")) return quiet > 180000 ? 60000 : 30000;
+        return quiet > 1800000 ? 30000 : 15000;
+    }
+    let gk_last_pulse = 0;
+    // One call for everything the till has to know: notifications, waiters' orders, paid and deleted orders.
+    function new_notification_interval() {
         //waiter_order_module
+        gk_last_pulse = Date.now();
         if(waiterOrderSyncInProgress){
             return;
         }
@@ -15340,11 +15358,15 @@
             data: {
                 sale_no_all: sale_no_all,
                 sale_no_all_for_invoice: sale_no_all_for_invoice,
+                with_notifications: 1,
                 csrf_irestoraplus: csrf_value_,
             },
             success: function (response) {
                 let order = '';
+                if (Array.isArray(response.notifications)) gk_show_notifications(response.notifications);
+                gk_customer_screen(response.customer_screen);
                 let get_waiter_orders = (response.get_waiter_orders);
+                if (get_waiter_orders && get_waiter_orders.length) gk_last_touch = Date.now();
                 let outlet_id_indexdb = $("#outlet_id_indexdb").val();
                 let company_id_indexdb = $("#company_id_indexdb").val();
 
@@ -15423,11 +15445,18 @@
   
     function all_time_interval_operation() {
       setInterval(function () {
-          if(checkInternetConnection()){
+          if(checkInternetConnection() && Date.now() - gk_last_pulse > gk_pulse_every() - 2000){
               new_notification_interval();
           }
         refresh_orders_left();
       }, 15000);
+      // Somebody is back at a till that was left alone: fetch the news now, not at the next turn.
+      ["pointerdown", "keydown"].forEach(function (name) {
+          window.addEventListener(name, function () {
+              gk_last_touch = Date.now();
+              if (checkInternetConnection() && gk_last_touch - gk_last_pulse > 30000) new_notification_interval();
+          }, true);
+      });
     }
       //waiter_order_module
       setTimeout(function () {
@@ -19013,7 +19042,31 @@
       }
     });
   
+      // The cart goes to the website only for a customer screen that is open (or for Zatca QR codes), and once for
+      // several quick taps. A customer screen on this same computer says so directly; one on another device is
+      // reported by the website.
+      let gk_screen_here = 0, gk_screen_away = false, gk_cart_timer = null;
+      const gk_cart_channel = window.BroadcastChannel ? new BroadcastChannel("gk-customer-screen") : null;
+      if (gk_cart_channel) gk_cart_channel.onmessage = function (e) {
+          if (e.data !== "screen") return;
+          let is_new = !gk_wants_cart();
+          gk_screen_here = Date.now();
+          if (is_new) put_cart_content();
+      };
+      if (gk_cart_channel) gk_cart_channel.postMessage("till");
+      function gk_wants_cart() { return gk_screen_away || Date.now() - gk_screen_here < 90000; }
+      function gk_customer_screen(open) {
+          let is_new = open && !gk_wants_cart();
+          gk_screen_away = !!open;
+          if (is_new) put_cart_content();
+      }
       function put_cart_content(){
+          if ($("#gk_zatca").val() === "1") { send_cart_content(); return; }
+          if (!gk_wants_cart()) return;
+          clearTimeout(gk_cart_timer);
+          gk_cart_timer = setTimeout(send_cart_content, 300);
+      }
+      function send_cart_content(){
           let total_items_in_cart = Number($("#total_items_in_cart_with_quantity").html());
           let total_cart_qty2 = 0;
           let counter = 0;
@@ -19146,6 +19199,7 @@
               },
               success: function (response) {
                     $("#zatca_invoice_value").val(response);
+                    if (gk_cart_channel) gk_cart_channel.postMessage("cart");
               },
               error: function () {
   
