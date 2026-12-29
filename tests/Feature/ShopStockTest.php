@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsureRestaurantUser;
 use App\Models\Company;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\DashboardStats;
 use App\Services\MenuWriter;
 use App\Services\Paperwork;
 use App\Services\RestaurantProvisioner;
@@ -127,6 +128,23 @@ class ShopStockTest extends TestCase
         $this->assertSame(10.0, $this->left('Mouse'));
         $this->post("/documents/$q/convert")->assertRedirect();
         $this->assertSame(7.0, $this->left('Mouse'));
+    }
+
+    public function test_invoices_count_as_sales(): void
+    {
+        $stats = new DashboardStats($this->shop->id, [$this->outlet]);
+        $day = today()->toDateString();
+        $this->assertSame(0.0, (float) $stats->totals($day, $day)->revenue);
+        $item = [['name' => 'Mouse', 'menu' => $this->item['Mouse'], 'qty' => 2, 'price' => 25000]];
+        $id = $this->save('invoices', $item, ['takes_stock' => 1]);
+        $this->save('quotes', $item);   // only an offer: not a sale
+        $this->assertSame(50000.0, (float) $stats->totals($day, $day)->revenue);
+        $this->assertSame(30000.0, $stats->costOfSales($day, $day));
+        $this->assertSame('Mouse', collect($stats->topItems($day, $day))->first()->name);
+        $this->assertCount(1, $stats->recent());
+        $this->post("/documents/$id/status", ['status' => 'cancelled']);
+        $this->assertSame(0.0, (float) $stats->totals($day, $day)->revenue);
+        $this->assertCount(0, $stats->recent());
     }
 
     public function test_the_owner_decides_on_selling_at_zero_stock(): void

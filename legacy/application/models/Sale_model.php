@@ -97,8 +97,18 @@ class Sale_model extends CI_Model {
         $this->db->join($payments_query, 'sale_payments.sale_id = tbl_sales.id', 'left', false);
         $this->applySaleListFilters($outlet_id, $filters);
         $this->db->order_by('tbl_sales.date_time', 'ASC');
+        $rows = $this->db->get()->result();
 
-        return $this->db->get()->result();
+        $ids = array();   // invoices are in the list, so in the export too
+        foreach ($this->db->query($this->invoiceListSql($outlet_id, $filters, 'd.id'))->result() as $d) {
+            $ids[] = $d->id;
+        }
+        foreach ($this->invoiceRows($ids) as $d) {
+            $rows[] = (object) array('sale_no' => $d->number, 'sale_date' => $d->doc_date, 'sub_total' => $d->subtotal, 'total_discount_amount' => $d->discount, 'vat' => $d->tax, 'total_payable' => $d->total,
+                'customer_name' => $d->customer_name, 'item_summary' => $d->item_summary, 'payment_summary' => 'Invoice, paid:'.number_format($d->paid_all, 2).($d->owed > 0 ? ' - owed:'.number_format($d->owed, 2) : ''));
+        }
+        usort($rows, function ($a, $b) { return strcmp($a->sale_date, $b->sale_date); });
+        return $rows;
     }
     /**
      * get Item Menus
@@ -2021,6 +2031,88 @@ class Sale_model extends CI_Model {
 }
 
     /**
+     * Gokatale: invoices are sales too, so All sales lists them with the POS sales, newest first.
+     * One page of the list as {id, doc}: doc is 1 for an invoice (gk_docs), 0 for a POS sale.
+     */
+    public function saleListPage($outlet_id, $length, $start, $filters = null)
+    {
+        $filters = $filters === null ? $_POST : $filters;
+        $this->db->select('tbl_sales.id, 0 AS doc, COALESCE(tbl_sales.date_time, tbl_sales.sale_date) AS sold_at', false);
+        $this->db->from('tbl_sales');
+        $this->db->join('tbl_customers', 'tbl_customers.id = tbl_sales.customer_id', 'left');
+        $this->db->join('tbl_users', 'tbl_users.id = tbl_sales.user_id', 'left');
+        $this->applySaleListFilters($outlet_id, $filters);
+        $sales = $this->db->get_compiled_select();
+        $sql = "SELECT id, doc FROM (".$sales." UNION ALL ".$this->invoiceListSql($outlet_id, $filters, "d.id, 1 AS doc, CONCAT(d.doc_date,' ',TIME(d.created_at)) AS sold_at").") l ORDER BY sold_at DESC, id DESC";
+        if ($length > 0) {
+            $sql .= ' LIMIT '.(int) $start.','.(int) $length;
+        }
+        return $this->db->query($sql)->result();
+    }
+
+    /** How many invoices the list has with these filters. */
+    public function countInvoices($outlet_id, $filters = array())
+    {
+        return (int) $this->db->query($this->invoiceListSql($outlet_id, $filters, 'COUNT(*) AS n'))->row()->n;
+    }
+
+    /** Invoices with their customer, staff and what is paid and owed, by id. */
+    public function invoiceRows($ids)
+    {
+        $ids = array_filter(array_map('intval', (array) $ids));
+        if (!$ids) {
+            return array();
+        }
+        $rows = $this->db->query("SELECT d.*, u.full_name,
+            (SELECT GROUP_CONCAT(CONCAT(i.name, ' X ', TRIM(TRAILING '.' FROM TRIM(TRAILING '0' FROM i.qty))) ORDER BY i.id SEPARATOR '\n') FROM gk_doc_items i WHERE i.doc_id=d.id) AS item_summary
+            FROM gk_docs d LEFT JOIN tbl_users u ON u.id=d.user_id WHERE d.id IN (".implode(',', $ids).")")->result();
+        require_once FCPATH.'../resources/gk/dues.php';
+        $who = array_filter(array_unique(array_map(function ($r) { return (int) $r->customer_id; }, $rows)));
+        $left = array();
+        if ($who) {   // a customer's payments clear the oldest debt first, so all their debts are needed
+            $in = implode(',', $who);
+            $debts = $this->db->query("SELECT NULL AS doc, customer_id AS who, outlet_id, sale_date AS day, due_amount AS amount FROM tbl_sales WHERE customer_id IN ($in) AND del_status='Live' AND order_status=3 AND due_amount>0
+                UNION ALL SELECT id, customer_id, outlet_id, doc_date, total FROM gk_docs WHERE ".gk_invoiced_where()." AND customer_id IN ($in)")->result();
+            $paid = $this->db->query("SELECT gk_doc_id AS doc, gk_booking_id AS booking, customer_id AS who, outlet_id, amount FROM tbl_customer_due_receives WHERE customer_id IN ($in) AND del_status='Live'")->result();
+            gk_dues_share($debts, $paid);
+            foreach ($debts as $d) {
+                if ($d->doc) {
+                    $left[$d->doc] = $d->left;
+                }
+            }
+        }
+        $by = array();
+        foreach ($rows as $r) {
+            $r->owed = isset($left[$r->id]) ? $left[$r->id] : max(0, $r->total - $r->paid);
+            $r->paid_all = round($r->total - $r->owed, 2);
+            $by[$r->id] = $r;
+        }
+        return $by;
+    }
+
+    private function invoiceListSql($outlet_id, $filters, $select)
+    {
+        $w = "d.kind='invoice' AND d.status<>'cancelled' AND d.del_status='Live' AND d.outlet_id=".(int) $outlet_id;
+        $search = $this->getSaleSearchValue($filters);
+        if ($search !== '') {
+            $like = "LIKE '%".$this->db->escape_like_str($search)."%' ESCAPE '!'";
+            $w .= " AND (d.number $like OR d.customer_name $like OR d.customer_phone $like OR u.full_name $like)";
+        }
+        $user_id = (int) $this->getSaleFilterValue($filters, 'user_id');
+        if ($user_id > 0) {
+            $w .= ' AND d.user_id='.$user_id;
+        }
+        foreach (array('from_datetime' => '>=', 'to_datetime' => '<=') as $key => $op) {
+            $time = $this->getSaleFilterValue($filters, $key);
+            $time = $time !== '' ? strtotime(str_replace('T', ' ', $time)) : false;
+            if ($time !== false) {
+                $w .= " AND CONCAT(d.doc_date,' ',TIME(d.created_at)) $op '".date('Y-m-d H:i:'.($op === '<=' ? '59' : '00'), $time)."'";
+            }
+        }
+        return "SELECT $select FROM gk_docs d LEFT JOIN tbl_users u ON u.id=d.user_id WHERE $w";
+    }
+
+    /**
      * return table limit row
      * @access public
      * @param int
@@ -2030,19 +2122,31 @@ class Sale_model extends CI_Model {
      */
     public function make_datatables($outlet_id)
 {
-    // Build base query
-    $this->make_query($outlet_id);
-
-    // DataTables pagination
-    if (isset($_POST['length']) && $_POST['length'] != -1) {
-        $length = (int) $_POST['length'];
-        $start  = isset($_POST['start']) ? (int) $_POST['start'] : 0;
-
-        $this->db->limit($length, $start);
+    // One page of POS sales and invoices together
+    $length = isset($_POST['length']) ? (int) $_POST['length'] : -1;
+    $page   = $this->saleListPage($outlet_id, $length, isset($_POST['start']) ? (int) $_POST['start'] : 0);
+    $ids = $docs = array();
+    foreach ($page as $row) {
+        if ($row->doc) { $docs[] = $row->id; } else { $ids[] = $row->id; }
     }
-
-    // Execute query
-    return $this->db->get()->result();
+    $docs  = $this->invoiceRows($docs);
+    $sales = array();
+    if ($ids) {
+        $this->make_query($outlet_id);
+        $this->db->where_in('tbl_sales.id', $ids);
+        foreach ($this->db->get()->result() as $sale) {
+            $sales[$sale->id] = $sale;
+        }
+    }
+    $rows = array();
+    foreach ($page as $row) {
+        $one = $row->doc ? (isset($docs[$row->id]) ? $docs[$row->id] : null) : (isset($sales[$row->id]) ? $sales[$row->id] : null);
+        if ($one) {
+            $one->gk_doc = (int) $row->doc;
+            $rows[] = $one;
+        }
+    }
+    return $rows;
 }
 
     /**
@@ -2065,7 +2169,7 @@ class Sale_model extends CI_Model {
     public function get_filtered_data($outlet_id)
       {
           $this->make_query($outlet_id);
-          return $this->db->count_all_results();
+          return $this->db->count_all_results() + $this->countInvoices($outlet_id, $_POST);
       }
 
     /**
@@ -2081,7 +2185,7 @@ class Sale_model extends CI_Model {
       $this->db->where('outlet_id', $outlet_id);
       $this->db->where('order_status', '3');
       $this->db->where('del_status', 'Live');
-      return $this->db->count_all_results();
+      return $this->db->count_all_results() + $this->countInvoices($outlet_id);
     }
 
     public function getAllFoodMenusAPI($outlet_id,$company_id){

@@ -116,3 +116,5 @@ body.gk-has-sidenav .content-wrapper .main-content-wrapper, body.gk-has-sidenav 
 body.gk-has-sidenav .box-wrapper .table-box, body.gk-has-sidenav .box .table-box { border: 0 !important; box-shadow: none !important; }
 /* The AI button has the corner; the setup pill sits just above it. */
 body:has(#gk-ai-btn) .gk-start-pill { bottom: 74px; }
+/* Room at the end of a page, so that its last buttons (Next, Save) scroll clear of the round buttons in the corner. */
+@media screen { body.gk-has-sidenav .content-wrapper { padding-bottom: 130px !important; } }

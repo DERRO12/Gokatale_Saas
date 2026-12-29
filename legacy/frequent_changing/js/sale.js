@@ -231,20 +231,17 @@ let a_error = $("#a_error").val();
 let ok = $("#ok").val();
 let cancel = $("#cancel").val();
 
+// Each receipt opens in a window of its own; when the browser blocks it, it opens in this tab.
+function openReceipt(url) {
+  let page = window.open(url, "receipt_" + Date.now(), "width=450,height=550");
+  if (page) { page.focus(); } else { window.location.href = url; }
+}
+
 function viewInvoice(id) {
   let view_invoice = Number($("#view_invoice").val());
   
   if(view_invoice){
-      let newWindow = open(
-        base_url+"Sale/print_invoice/" + id,
-          "Print Invoice",
-          "width=450,height=550"
-      );
-      newWindow.focus();
-
-      newWindow.onload = function () {
-          newWindow.document.body.insertAdjacentHTML("afterbegin");
-      };
+      openReceipt(base_url+"Sale/print_invoice/" + id);
   }else{
       let menu_not_permit_access = $("#menu_not_permit_access").val();
       swal({
@@ -260,16 +257,7 @@ let edit_return_id  = Number($("#edit_return_id").val());
 let view_invoice = Number($("#view_invoice").val());
 if(edit_return_id && view_invoice){
   let base_url = $("#base_url_").val();
-    let newWindow = open(
-      base_url+"Sale/print_invoice/" + edit_return_id,
-        "Print Invoice",
-        "width=450,height=550"
-    );
-    newWindow.focus();
-
-    newWindow.onload = function () {
-        newWindow.document.body.insertAdjacentHTML("afterbegin");
-    };
+    openReceipt(base_url+"Sale/print_invoice/" + edit_return_id);
 }
 
 function change_date(id) {

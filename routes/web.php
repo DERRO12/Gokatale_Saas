@@ -65,7 +65,8 @@ Route::get('overview/pulse', function () {
     $q = fn () => \Illuminate\Support\Facades\DB::table('tbl_sales')->where('company_id', $t->company->id)
         ->whereIn('outlet_id', $outlets)->where('del_status', 'Live');
     $open = \App\Services\DashboardStats::openOrders($t->company->id, $outlets)->count();
-    $today = (float) $q()->where('order_status', 3)->where('sale_date', now()->toDateString())->sum('total_payable');
+    $today = (float) $q()->where('order_status', 3)->where('sale_date', now()->toDateString())->sum('total_payable')
+        + \App\Services\DashboardStats::invoices($t->company->id, $outlets)->where('d.doc_date', now()->toDateString())->sum('d.total');
     $canSeeMoney = $t->can('view', 1);
 
     return response()->json([

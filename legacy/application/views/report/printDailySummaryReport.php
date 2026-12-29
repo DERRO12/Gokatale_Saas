@@ -100,9 +100,9 @@
                                 <tr>
                                     <td class="ir_txt_center"><?php echo escape_output($key); ?></td>
                                     <td><?php echo escape_output($value->sale_no); ?></td>
-                                    <td><?php echo getOrderType($value->order_type); ?></td>
+                                    <td><?php echo isset($value->gk_customer) ? 'Invoice' : getOrderType($value->order_type); ?></td>
                                     <td><?php if(!empty($value->table_id)){ echo getTableName($value->table_id); } ?></td>
-                                    <td><?= escape_output(getCustomerName($value->customer_id)) ?></td>
+                                    <td><?= escape_output((isset($value->gk_customer) ? escape_output($value->gk_customer) : getCustomerName($value->customer_id))) ?></td>
                                     <td><?php echo escape_output(getAmtCustom($value->total_payable)); ?></td>
                                     <td><?php echo escape_output(getAmtCustom($value->total_discount_amount)); ?></td>
                                     <td><?php echo escape_output(getAmtCustom($value->paid_amount)); ?></td>

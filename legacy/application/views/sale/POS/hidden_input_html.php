@@ -29,7 +29,11 @@ foreach ($waiters as $waiter){
     }
 
 }
-
+// The same as in main_screen.php: with no default waiter, the person at the till serves. Without this the second sale
+// had nobody serving it and Bill and pay did nothing.
+if (!$default_waiter_id) {
+    $default_waiter_id = (int) $this->session->userdata('user_id');
+}
 
 ?>
 

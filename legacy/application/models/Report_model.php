@@ -28,6 +28,71 @@ class Report_model extends CI_Model {
         $this->z_from = null;
         $this->z_to = null;
     }
+    /** Gokatale: the invoices of these days (an empty start or end means only the other day), with what is paid and owed. */
+    private function invoicesBetween($from, $to, $outlet_id, $user_id = '')
+    {
+        if (!$from && !$to) {
+            return array();
+        }
+        $sql = "SELECT id, (SELECT SUM(qty) FROM gk_doc_items i WHERE i.doc_id=d.id) AS items FROM gk_docs d
+            WHERE kind='invoice' AND status<>'cancelled' AND del_status='Live' AND doc_date>=? AND doc_date<=? AND outlet_id=?";
+        $args = array(substr($from ?: $to, 0, 10), substr($to ?: $from, 0, 10), (int) $outlet_id);
+        if ($user_id != '') {
+            $sql .= ' AND user_id=?';
+            $args[] = (int) $user_id;
+        }
+        $items = array_column($this->db->query($sql.' ORDER BY doc_date, id', $args)->result(), 'items', 'id');
+        $this->load->model('Sale_model');
+        $by = $this->Sale_model->invoiceRows(array_keys($items));
+        $rows = array();
+        foreach ($items as $id => $qty) {
+            $by[$id]->items = (float) $qty;
+            $rows[] = $by[$id];
+        }
+        return $rows;
+    }
+
+    /** Gokatale: adds what was sold on invoices to a list of sold items. */
+    private function withInvoicedItems($result, $from, $to, $outlet_id, $only, $order)
+    {
+        if (!$from && !$to) {
+            return $result;
+        }
+        $sql = "SELECT i.food_menu_id, SUM(i.qty) AS qty, SUM(i.total) AS total, MAX(d.doc_date) AS day, MAX(d.number) AS number, m.name, m.code, c.category_name
+            FROM gk_docs d JOIN gk_doc_items i ON i.doc_id=d.id JOIN tbl_food_menus m ON m.id=i.food_menu_id LEFT JOIN tbl_food_menu_categories c ON c.id=m.category_id
+            WHERE d.kind='invoice' AND d.status<>'cancelled' AND d.del_status='Live' AND d.doc_date>=? AND d.doc_date<=? AND d.outlet_id=?";
+        $args = array(substr($from ?: $to, 0, 10), substr($to ?: $from, 0, 10), (int) $outlet_id);
+        foreach ($only as $column => $value) {
+            if ($value != '') {
+                $sql .= " AND m.$column=?";
+                $args[] = $value;
+            }
+        }
+        $by = array();
+        foreach ($result as $row) {
+            $by[$row->food_menu_id] = $row;
+        }
+        foreach ($this->db->query($sql.' GROUP BY i.food_menu_id', $args)->result() as $inv) {
+            if ($inv->qty <= 0) {
+                continue;
+            }
+            if (isset($by[$inv->food_menu_id])) {
+                $row = $by[$inv->food_menu_id];
+                $qty = $row->totalQty + $inv->qty;
+                if (isset($row->menu_unit_price)) {   // the average price, so that price x quantity stays right
+                    $row->menu_unit_price = ($row->menu_unit_price * $row->totalQty + $inv->total) / $qty;
+                }
+                $row->totalQty = $qty;
+            } else {
+                $by[$inv->food_menu_id] = (object) array('totalQty' => (float) $inv->qty, 'food_menu_id' => $inv->food_menu_id, 'menu_name' => $inv->name, 'code' => $inv->code, 'sale_date' => $inv->day,
+                    'sale_no' => $inv->number, 'sale_id' => 0, 'category_name' => $inv->category_name, 'menu_unit_price' => $inv->total / $inv->qty);
+            }
+        }
+        $by = array_values($by);
+        usort($by, function ($a, $b) use ($order) { return strtoupper($order) === 'ASC' ? $a->totalQty <=> $b->totalQty : $b->totalQty <=> $a->totalQty; });
+        return $by;
+    }
+
     /**
      * Apply either the Z-report datetime range on $dateTimeCol, or the original single-date condition.
      * $dateCol may be a raw expression (e.g. "DATE(refund_date_time)").
@@ -74,6 +139,11 @@ class Report_model extends CI_Model {
         $this->db->where('order_status', 3);
         $this->db->where("del_status", 'Live');
         $sales = $this->db->get()->result();
+        // Gokatale: invoices are sales too
+        foreach ($this->invoicesBetween($selectedDate ?: date('Y-m-d'), $selectedDate ?: date('Y-m-d'), $outlet_id) as $inv) {
+            $sales[] = (object) array('sale_no' => $inv->number, 'order_type' => 0, 'table_id' => 0, 'customer_id' => $inv->customer_id, 'gk_customer' => $inv->customer_name, 'total_payable' => $inv->total,
+                'total_discount_amount' => $inv->discount, 'paid_amount' => $inv->paid_all, 'due_amount' => $inv->owed, 'total_refund' => 0);
+        }
 
 
         //daily supplier due payments
@@ -590,6 +660,10 @@ FROM tbl_food_menus_ingredients i  LEFT JOIN (select * from tbl_ingredients wher
             $this->db->where('del_status', "Live");
             $query_result = $this->db->get();
             $result = $query_result->result();
+            foreach ($this->invoicesBetween($startDate, $endDate, $outlet_id) as $inv) {   // Gokatale: invoices are sales too
+                $result[] = (object) array('sale_no' => $inv->number, 'sale_date' => $inv->doc_date, 'total_payable' => $inv->total, 'total_vat' => (float) $inv->tax,
+                    'sale_vat_objects' => json_encode(array(array('tax_field_type' => 'Tax '.(float) $inv->tax_percent.'%', 'tax_field_amount' => $inv->tax))));
+            }
             return $result;
         endif;
     }
@@ -737,7 +811,25 @@ FROM tbl_food_menus_ingredients i  LEFT JOIN (select * from tbl_ingredients wher
             $this->db->where('tbl_sales.del_status', "Live");
             $query_result = $this->db->get();
             $result = $query_result->result();
-            return $result;
+            // Gokatale: invoices are sales too
+            $days = array();
+            foreach ($result as $row) {
+                $days[$row->sale_date] = $row;
+            }
+            $sql = "SELECT doc_date, SUM(total) AS total FROM gk_docs WHERE kind='invoice' AND status<>'cancelled' AND del_status='Live' AND outlet_id=?";
+            $args = array((int) $outlet_id);
+            if ($startDate != '') { $sql .= ' AND doc_date>=?'; $args[] = substr($startDate, 0, 10); }
+            if ($endDate != '') { $sql .= ' AND doc_date<=?'; $args[] = substr($endDate, 0, 10); }
+            if ($user_id != '') { $sql .= ' AND user_id=?'; $args[] = (int) $user_id; }
+            foreach ($this->db->query($sql.' GROUP BY doc_date', $args)->result() as $row) {
+                if (isset($days[$row->doc_date])) {
+                    $days[$row->doc_date]->total_payable += $row->total;
+                } else {
+                    $days[$row->doc_date] = (object) array('sale_date' => $row->doc_date, 'total_payable' => $row->total, 'total_refund' => 0);
+                }
+            }
+            ksort($days);
+            return array_values($days);
         endif;
     }
     /**
@@ -806,6 +898,14 @@ FROM tbl_food_menus_ingredients i  LEFT JOIN (select * from tbl_ingredients wher
             $this->db->where('outlet_id', $outlet_id);
             $this->db->where("del_status", 'Live');
             $sales = $this->db->get()->result();
+            // Gokatale: invoices are sales too, with the cost of the goods they took out of stock
+            $when = array($start_date ?: $end_date, $end_date ?: $start_date, (int) $outlet_id);
+            $is_invoice = "d.kind='invoice' AND d.status<>'cancelled' AND d.del_status='Live' AND d.doc_date>=? AND d.doc_date<=? AND d.outlet_id=?";
+            $invoiced = $this->db->query("SELECT COALESCE(SUM(d.total),0) AS total, COALESCE(SUM(d.tax),0) AS tax FROM gk_docs d WHERE $is_invoice", $when)->row();
+            $sales[0]->total_sales_amount += $invoiced->total;
+            $sales[0]->total_sales_vat += $invoiced->tax;
+            $total_ing_cost_used[0]->total_price += (float) $this->db->query("SELECT SUM(i.qty*g.average_consumption_per_unit) AS cost FROM gk_docs d JOIN gk_doc_items i ON i.doc_id=d.id
+                JOIN tbl_ingredients g ON g.food_id=i.food_menu_id AND g.is_direct_food=2 AND g.del_status='Live' WHERE $is_invoice AND d.takes_stock=1", $when)->row()->cost;
             //end Sales report
             $this->db->select('sum(total_refund) as total_total_refund');
             $this->db->from('tbl_sales');
@@ -1281,7 +1381,7 @@ FROM tbl_food_menus_ingredients i  LEFT JOIN (select * from tbl_ingredients wher
             $this->db->order_by('totalQty', $top_less);
             $query_result = $this->db->get();
             $result = $query_result->result();
-            return $result;
+            return $this->withInvoicedItems($result, $startMonth, $endMonth, $outlet_id, array('product_type' => $is_direct_food), $top_less);
         endif;
     }
     public function totalFoodSales($startMonth = '', $endMonth = '',$outlet_id='',$top_less='') {
@@ -1582,7 +1682,7 @@ FROM tbl_food_menus_ingredients i  LEFT JOIN (select * from tbl_ingredients wher
         $this->db->group_by('tbl_sales_details.food_menu_id');
         $query_result = $this->db->get();
         $result = $query_result->result();
-        return $result;
+        return $this->withInvoicedItems($result, $startMonth, $endMonth, $outlet_id, array('category_id' => $cat_id), 'DESC');
     }
     /**
      * food Menu Sales
@@ -1776,6 +1876,13 @@ FROM tbl_food_menus_ingredients i  LEFT JOIN (select * from tbl_ingredients wher
             $this->db->order_by('tbl_sales.date_time', 'ASC');
             $query_result = $this->db->get();
             $result = $query_result->result();
+            if ($waiter_id == '') {   // Gokatale: invoices are sales too
+                foreach ($this->invoicesBetween($startMonth, $endMonth, $outlet_id, $user_id) as $inv) {
+                    $result[] = (object) array('id' => 0, 'gk_invoice' => $inv, 'sale_date' => $inv->doc_date, 'date_time' => $inv->doc_date.' '.substr($inv->created_at, 11), 'sale_no' => $inv->number, 'sub_total' => $inv->subtotal,
+                        'total_discount_amount' => $inv->discount, 'vat' => $inv->tax, 'total_payable' => $inv->total, 'charge_type' => '', 'delivery_charge' => 0);
+                }
+                usort($result, function ($a, $b) { return strcmp($a->date_time, $b->date_time); });
+            }
             return $result;
         endif;
     }

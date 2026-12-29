@@ -209,7 +209,7 @@
                     $payments_arr = array();
                     if (isset($detailedSaleReport)):
                         foreach ($detailedSaleReport as $key => $value) {
-                            $total_qty = getTotalItem($value->id);
+                            $total_qty = isset($value->gk_invoice) ? $value->gk_invoice->items : getTotalItem($value->id);
                             $pGrandTotal+=$value->total_payable;
                             $subGrandTotal+=$value->sub_total;
                             $itemsGrandTotal+=$total_qty;
@@ -242,7 +242,10 @@
                                 <td>
                                     <?php
                                     $outlet_id = $this->session->userdata('outlet_id');
-                                    $salePaymentDetails = salePaymentDetails($value->id,$outlet_id);
+                                    $salePaymentDetails = isset($value->gk_invoice) ? array() : salePaymentDetails($value->id,$outlet_id);
+                                    if (isset($value->gk_invoice)) {
+                                        echo 'Invoice, paid:'.escape_output(getAmtPCustom($value->gk_invoice->paid_all)).' - owed:'.escape_output(getAmtPCustom($value->gk_invoice->owed));
+                                    }
                                     if(isset($salePaymentDetails) && $salePaymentDetails):
                                         ?>
                                         <?php foreach ($salePaymentDetails as $ky=>$payment):

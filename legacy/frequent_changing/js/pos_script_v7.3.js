@@ -851,18 +851,26 @@
             }
         })
     }
-    function getSelectedOrderDetailsRecentSale(sale_no_new) {
+    function getSelectedOrderDetailsRecentSale(sale_no_new, tries) {
 
         return new Promise(function (resolve, reject) {
+            let found = false;
             let objectStore = db.transaction(['recent_sales'], "readwrite").objectStore("recent_sales");
             objectStore.openCursor().onsuccess = function(event) {
                 let cursor = event.target.result;
                 if (cursor) {
                        if(cursor.value.sale_no == sale_no_new) {
+                        found = true;
                         let orderData = cursor.value;
                         resolve(orderData.order);
                     }
                     cursor.continue();
+                } else if (!found && (tries || 0) < 20) {
+                    // the sale is still being written
+                    setTimeout(function () { getSelectedOrderDetailsRecentSale(sale_no_new, (tries || 0) + 1).then(resolve, reject); }, 250);
+                } else if (!found) {
+                    toastr['error']("Receipt " + sale_no_new + " is not on this till. Open it under Sales to print it.", '');
+                    reject(new Error("No local sale found for " + sale_no_new));
                 }
             };
 
@@ -911,6 +919,41 @@
 
       function isLocalOrderInvoiced(orderData, rowData) {
           return Number(orderData && orderData.is_invoice) === 2 || Number(rowData && rowData.is_invoice) === 2;
+      }
+
+      // Opens a receipt, bill or kitchen ticket and prints it. Every print gets a window of its own: the last one may
+      // still be closing or waiting on its print dialog. If the browser blocks the window, it prints from this page.
+      let gk_print_count = 0;
+      function gk_print_page(html) {
+          let page = null;
+          try { page = window.open("", "gk_print_" + Date.now() + "_" + (++gk_print_count), "width=380,height=640"); } catch (e) {}
+          if (page) {
+              page.document.write(html);
+              page.document.close();
+              try { page.focus(); } catch (e) {}
+              return;
+          }
+          $(".gk_print_frame").remove();
+          let frame = $('<iframe class="gk_print_frame" title="print" style="position:fixed;right:0;bottom:0;width:0;height:0;border:0"></iframe>').appendTo("body")[0];
+          frame.contentWindow.document.open();
+          frame.contentWindow.document.write(html);
+          frame.contentWindow.document.close();
+      }
+
+      // Sales paid on this till. The server may still list one as open while its payment is on the way: it must not come
+      // back as an open order.
+      let gk_paid_here = {};
+      try { gk_paid_here = JSON.parse(sessionStorage.getItem("gk_paid_here") || "{}"); } catch (e) {}
+      function gk_mark_paid(sale_no) {
+          gk_paid_here[sale_no] = Date.now();
+          let all = Object.keys(gk_paid_here);
+          if (all.length > 300) all.slice(0, all.length - 300).forEach(function (k) { delete gk_paid_here[k]; });
+          try { sessionStorage.setItem("gk_paid_here", JSON.stringify(gk_paid_here)); } catch (e) {}
+      }
+
+      // A walk-in customer has no name to collect a debt from. Each business has its own walk-in customer.
+      function gk_is_walk_in(id) {
+          return id == 1 || /^walk-?\s?in\b/i.test($.trim($("#walk_in_customer option[value='" + String(id).replace(/[^0-9]/g, "") + "']").first().text()));
       }
 
       let localOrderWriteLocks = {};
@@ -1924,15 +1967,7 @@
           if(need_print_popup!=1){     
             if(no_print!=1){
                 reset_finalize_modal();
-                let popup = window.open("", "popup","width=380,height=640");
-                if(!popup){
-                    console.error("[PRINT][KOT][POPUP] window.open blocked", { need_print_popup: need_print_popup, no_print: no_print });
-                    toastr['error']("KOT popup was blocked by browser. Allow popups for this site.", '');
-                    return;
-                }
-                popup.document.write(invoice_print);
-                popup.document.close();
-                popup.focus();
+                gk_print_page(invoice_print);
                 console.log("[PRINT][KOT][POPUP] popup opened and content written");
             }
           
@@ -2508,7 +2543,7 @@
                                 order = get_all_running_order_for_new_pc[key_order];
                                let sale_no_new = order.sale_no;
                                let order_object = order.self_order_content;
-                               if (!$("#order_"+get_plan_string(sale_no_new)).length) {
+                               if (!$("#order_"+get_plan_string(sale_no_new)).length && !gk_paid_here[sale_no_new]) {
                                     add_sale_by_ajax('',order_object,outlet_id_indexdb,company_id_indexdb,sale_no_new,"","","");
                                     toastr['success']((sale_no_new+" "+pulled_successfully), '');
                                }
@@ -3231,10 +3266,7 @@
                   </html>`;
           update_kot_print(order_info,order.sale_no);     
           reset_finalize_modal();
-          var popup = window.open("", "popup","width=380,height=640");
-          popup.document.write(invoice_print);
-          popup.document.close();
-          popup.focus();
+          gk_print_page(invoice_print);
       }
       
       function call_print_invoice(order_info,inv_qr_code_enable_status) {
@@ -3573,7 +3605,7 @@
                         
                           setTimeout(function(){ 
                         
-                          $('#barcode_invoice').qrcode("`+qrcode_value+`");   window.print(); }, 1000); 
+                          window.onafterprint = function(){ setTimeout(function(){ window.close(); }, 300); }; try { $('#barcode_invoice').qrcode("`+qrcode_value+`"); } catch (e) {}   window.print(); }, 1000); 
                          
                         });
                     <\/script>
@@ -3581,10 +3613,7 @@
                 
                 </html>`;
         reset_finalize_modal();
-        var popup = window.open("", "popup","width=380,height=640");
-        popup.document.write(invoice_print);
-        popup.document.close();
-        popup.focus();
+        gk_print_page(invoice_print);
     }
      
     function print_bill(order_info, sale_no) {
@@ -3836,10 +3865,7 @@
                 
                 </html>`;
         reset_finalize_modal();
-        var popup = window.open("", "popup","width=380,height=640");
-        popup.document.write(invoice_print);
-        popup.document.close();
-        popup.focus();
+        gk_print_page(invoice_print);
     }
   
       $(document).on("click", ".edit_customer", function (e) {
@@ -10725,7 +10751,7 @@
         let due_amount_invoice_input = Number($("#finalize_total_due").html());
         let customer_id = $("#selected_invoice_sale_customer").val();
         let status = true;
-        if (customer_id == 1) {
+        if (gk_is_walk_in(customer_id)) {
           if (due_amount_invoice_input) {
             status = false;
           }
@@ -13748,6 +13774,7 @@
                                 $("#order_"+get_plan_string(sale_no_new)).attr('data-selected',"selected");
                                 $("#create_invoice_and_close").click();
                                 $(".invoice_btn_class").eq(1).click();
+                                $("#is_direct_sale_check").val('');
                             }
                         }
   
@@ -14117,6 +14144,7 @@
       });
     } 
     function close_order(sale_no, payment_method_type, paid_amount, due_amount,sub_total_discount_finalize) {
+        gk_mark_paid(sale_no);
   
         let payment_info = "[";
   
@@ -15327,7 +15355,7 @@
                     let sale_no_new = order_info.sale_no;
                     let order_object = JSON.stringify(order_info);
              
-                    let is_exist = false;
+                    let is_exist = !!gk_paid_here[sale_no_new];
                     $(".running_order_order_number").each(function() {
                         let running_order_order_number = $(this).text();
                         if(running_order_order_number == sale_no_new){

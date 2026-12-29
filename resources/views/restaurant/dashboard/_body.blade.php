@@ -59,7 +59,7 @@
   </section>
   <section class="gk-panel">
     <header><h3>Latest orders</h3></header>
-    @php $st = [1 => ['New', 'pending'], 2 => ['Cooking', 'pending'], 3 => ['Paid', 'active']]; $ot = [1 => 'Dine in', 2 => 'Take away', 3 => 'Delivery']; @endphp
+    @php $st = [1 => ['New', 'pending'], 2 => ['Cooking', 'pending'], 3 => ['Paid', 'active'], 0 => ['Invoice', 'pending']]; $ot = [1 => 'Dine in', 2 => 'Take away', 3 => 'Delivery', 'invoice' => '']; @endphp
     @forelse ($recent as $r)
       <div class="gk-row-line"><b>#{{ $r->sale_no }}</b><span class="gk-help">{{ $r->table_name ?: ($ot[$r->order_type] ?? '') }}{{ $r->customer && $r->customer !== 'Walk-in Customer' ? ' · '.$r->customer : '' }}</span>
         <span>{{ $money($r->total_payable) }} <span class="gk-badge {{ $st[$r->order_status][1] ?? '' }}">{{ $st[$r->order_status][0] ?? '' }}</span></span></div>

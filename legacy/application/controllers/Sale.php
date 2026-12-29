@@ -4919,6 +4919,25 @@ We hope to see you again!";
 
                 foreach ($sales as $value) {
 
+                    // Gokatale: an invoice, with what is paid and still owed
+                    if (!empty($value->gk_doc)) {
+                        $open = checkAccess(920, 'view');
+                        $url = base_url().'documents/'.(int) $value->id;
+                        $data[] = array(
+                            escape_output($i--),
+                            $open ? '<a href="'.$url.'">'.escape_output($value->number).'</a>' : escape_output($value->number),
+                            'Invoice',
+                            escape_output(date($this->session->userdata('date_format'), strtotime($value->doc_date))).' '.escape_output(date('H:i:s', strtotime($value->created_at))),
+                            escape_output($value->customer_name).($value->customer_phone ? ' ('.escape_output($value->customer_phone).')' : ''),
+                            escape_output(getAmtPCustom($value->total)),
+                            '',
+                            'Paid:'.escape_output(getAmtPCustom($value->paid_all)).($value->owed > 0 ? ' - Owed:'.escape_output(getAmtPCustom($value->owed)) : ''),
+                            escape_output($value->full_name),
+                            $open ? '<div class="btn_group_wrap"><a class="btn btn-unique" title="Open the invoice" href="'.$url.'"><i class="fas fa-file-invoice"></i></a></div>' : ''
+                        );
+                        continue;
+                    }
+
                     if ($value->del_status !== "Live") {
                         continue;
                     }

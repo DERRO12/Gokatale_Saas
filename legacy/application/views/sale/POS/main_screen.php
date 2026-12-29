@@ -359,7 +359,7 @@ foreach ($customers as $customer){
         $current_due = getCustomerDue($customer->id);
     }
 
-    if($customer->id==1){
+    if($customer->id==1 || $customer->name=='Walk-in Customer'){   // the business has its own walk-in customer: no second one
         $check_walk_in_customer++;
     }
     if($customer->name=='Walk-in Customer'){
@@ -4821,7 +4821,7 @@ endif;
     /*This variable could not be escaped because this is building object*/
     window.kitchens = [<?php echo ($kitchens_objects);?>];
     </script>
-    <script type="text/javascript" src="<?php echo base_url(); ?>frequent_changing/js/pos_script_v7.3.js?v=7.6.21-gk12"></script>
+    <script type="text/javascript" src="<?php echo base_url(); ?>frequent_changing/js/pos_script_v7.3.js?v=7.6.21-gk13"></script>
     <script src="<?php echo base_url(); ?>assets/POS/js/media.js"></script>
     <script type="text/javascript" src="<?php echo base_url(); ?>assets/plugins/notify/jquery.notifyBar.js"></script>
     <script type="text/javascript">
