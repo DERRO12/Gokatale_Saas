@@ -22,6 +22,7 @@ return new class
         'pricing',
         'signup',
         'start',
+        'custom-software',
         'reset-password',
         'superadmin',
         'setup',
@@ -163,7 +164,7 @@ return new class
             'bar/update_cooking_status_ajax' => 'Bar updated drink status', 'bar/update_cooking_status_delivery_take_away_ajax' => 'Bar updated drink status',
             'waiter/update_cooking_status_ajax' => 'Waiter marked an order served', 'waiter/update_cooking_status_delivery_take_away_ajax' => 'Waiter marked an order served',
             'authentication/logincheck' => 'Logged in (back office)', 'superadmin/login' => 'Logged in (Super admin)', 'superadmin/logout' => 'Logged out (Super admin)',
-            'signup' => 'Signed up a new business', 'reset-password' => 'Asked for a password reset code', 'reset-password/code' => 'Changed password with a reset code', 'whatsapp-orders/page' => 'Changed the online order page', 'whatsapp-orders' => 'Changed online order settings', 'assistant/chat' => 'Asked Gokatale AI', 'assistant/site' => 'Asked Gokatale AI on the website',
+            'signup' => 'Signed up a new business', 'custom-software' => 'Asked for custom software', 'reset-password' => 'Asked for a password reset code', 'reset-password/code' => 'Changed password with a reset code', 'whatsapp-orders/page' => 'Changed the online order page', 'whatsapp-orders' => 'Changed online order settings', 'assistant/chat' => 'Asked Gokatale AI', 'assistant/site' => 'Asked Gokatale AI on the website',
         ];
         $parts = explode('/', trim($path, '/'));
         $id = '';
@@ -183,12 +184,12 @@ return new class
         $first = strtolower(str_replace(['-', '_'], '', $parts[0] ?? ''));
         if ($id === '') foreach ($parts as $x) if (ctype_digit($x)) { $id = ' #'.$x; break; }
         if (preg_match('/^[a-z]/', $parts[0] ?? '') || count($parts) < 2) {
-            // Laravel-style paths: /manage/menu-items (PUT), /superadmin/restaurants/8/suspend
+            // Laravel-style paths: /manage/menu-items (PUT), /superadmin/businesses/8/suspend
             $tail = array_values(array_filter(array_slice($parts, $first === 'superadmin' || $first === 'manage' ? 1 : 0), fn ($p) => ! ctype_digit($p)));
             $last = $tail ? $words((string) end($tail)) : 'settings';
             $thing = count($tail) > 1 ? $words($tail[0]).' · '.$last : $last;
             $lv = $verbs + ['suspend' => 'Suspended', 'activate' => 'Activated', 'reactivate' => 'Reactivated', 'extend' => 'Extended', 'impersonate' => 'Opened (support login)', 'publish' => 'Published', 'resend' => 'Re-sent', 'reply' => 'Replied to', 'mark paid' => 'Marked paid', 'logo' => 'Changed logo of', 'page' => 'Changed page of', 'qr' => 'Downloaded QR of'];
-            foreach ($lv as $v => $label) if (count($tail) > 1 && ($last === $v || str_starts_with($last, $v.' '))) return ucfirst($label.' '.rtrim($words(implode(' ', array_slice($tail, 0, -1))), 's')).$id;
+            foreach ($lv as $v => $label) if (count($tail) > 1 && ($last === $v || str_starts_with($last, $v.' '))) return ucfirst($label.' '.preg_replace('/(?<=ss)es$|(?<!s)s$/', '', $words(implode(' ', array_slice($tail, 0, -1))))).$id;
             return 'Saved '.$thing.$id;
         }
         foreach ($verbs as $v => $label) {

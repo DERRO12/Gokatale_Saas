@@ -26,7 +26,7 @@ Route::middleware(['auth', 'super-admin'])->group(function () {
 
     Route::get('/', DashboardController::class)->name('dashboard');
 
-    Route::controller(RestaurantController::class)->prefix('restaurants')->name('restaurants.')->group(function () {
+    Route::controller(RestaurantController::class)->prefix('businesses')->name('restaurants.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('{company}', 'show')->name('show');
         Route::post('{company}/payments', 'recordPayment')->name('payments.store');
@@ -39,6 +39,9 @@ Route::middleware(['auth', 'super-admin'])->group(function () {
         Route::post('{company}/impersonate', 'impersonate')->middleware('throttle:20,1')->name('impersonate');
         Route::delete('{company}/devices/{token}', 'disconnectDevice')->name('devices.destroy');
     });
+
+    // The page was called Restaurants before; saved links keep working.
+    Route::get('restaurants/{company?}', fn (?string $company = null) => redirect()->route($company ? 'admin.restaurants.show' : 'admin.restaurants.index', $company ? ['company' => $company] : request()->query()))->whereNumber('company');
 
     Route::get('payments', PaymentController::class)->name('payments');
 
@@ -67,6 +70,9 @@ Route::middleware(['auth', 'super-admin'])->group(function () {
 
     Route::get('leads', \App\Http\Controllers\Admin\LeadController::class)->name('leads.index');
     Route::post('leads/{lead}/contacted', [\App\Http\Controllers\Admin\LeadController::class, 'contacted'])->whereNumber('lead')->name('leads.contacted');
+
+    Route::get('custom-software', [\App\Http\Controllers\Admin\CustomRequestController::class, 'index'])->name('custom.index');
+    Route::post('custom-software/{custom}', [\App\Http\Controllers\Admin\CustomRequestController::class, 'update'])->whereNumber('custom')->name('custom.update');
 
     Route::get('logs', [\App\Http\Controllers\Admin\LogController::class, 'index'])->name('logs.index');
 

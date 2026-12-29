@@ -9,13 +9,14 @@ use App\Models\Company;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\SubscriptionService;
+use App\Support\BusinessKind;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/** Restaurants: search, details, payments, plan, access and devices. */
+/** Businesses: search, details, payments, plan, access and devices. */
 class RestaurantController extends Controller
 {
     public function __construct(private SubscriptionService $subscriptions) {}
@@ -24,19 +25,24 @@ class RestaurantController extends Controller
     {
         $q = trim((string) $request->query('q'));
         $status = (string) $request->query('status');
+        $kind = (string) $request->query('kind');
+        $kind = BusinessKind::exists($kind) ? $kind : '';
+        // Businesses from before kinds were kept have only their type (see BusinessKind::of).
+        $ofKind = fn ($query) => $query->when($kind !== '', fn ($w) => $w->where(fn ($s) => $s->where('gk_business_kind', $kind)
+            ->orWhere(fn ($o) => $o->whereNull('gk_business_kind')->where('gk_business_type', $kind))));
 
-        $rows = Company::tenants()->with('plan:id,plan_name')
+        $rows = $ofKind(Company::tenants())->with('plan:id,plan_name')
             ->when($q !== '', fn ($w) => $w->where(fn ($s) => $s->where('business_name', 'like', "%$q%")->orWhere('slug', 'like', "%$q%")
                 ->orWhere('owner_email', 'like', "%$q%")->orWhere('owner_phone', 'like', "%$q%")))
             ->when($status !== '', fn ($w) => $w->where('subscription_status', $status))
             ->orderByDesc('id')
-            ->paginate(25, ['id', 'business_name', 'slug', 'owner_name', 'owner_phone', 'owner_email', 'subscription_status', 'subscription_ends_at', 'created_date', 'plan_id', 'gk_suspend_reason'])
+            ->paginate(25, ['id', 'business_name', 'slug', 'owner_name', 'owner_phone', 'owner_email', 'subscription_status', 'subscription_ends_at', 'created_date', 'plan_id', 'gk_suspend_reason', 'gk_business_kind', 'gk_business_type'])
             ->withQueryString();
 
-        $counts = Company::tenants()->selectRaw('subscription_status s, COUNT(*) n')->groupBy('s')->pluck('n', 's')->all();
+        $counts = $ofKind(Company::tenants())->selectRaw('subscription_status s, COUNT(*) n')->groupBy('s')->pluck('n', 's')->all();
         $counts[''] = array_sum($counts);
 
-        return view('admin.restaurants.index', compact('rows', 'q', 'status', 'counts'));
+        return view('admin.restaurants.index', compact('rows', 'q', 'status', 'counts', 'kind'));
     }
 
     public function show(Company $company): View
@@ -127,7 +133,7 @@ class RestaurantController extends Controller
         return back()->with('ok', "{$company->business_name} is active again.");
     }
 
-    /** Activate or deactivate several restaurants ticked on the list at once. */
+    /** Activate or deactivate several businesses ticked on the list at once. */
     public function bulk(Request $request): RedirectResponse
     {
         $d = $request->validate([
@@ -146,7 +152,7 @@ class RestaurantController extends Controller
             }
         }
 
-        return back()->with('ok', $done.' restaurant'.($done === 1 ? '' : 's').' '.($d['action'] === 'deactivate' ? 'deactivated' : 'activated').'.');
+        return back()->with('ok', $done.' '.($done === 1 ? 'business' : 'businesses').' '.($d['action'] === 'deactivate' ? 'deactivated' : 'activated').'.');
     }
 
     private function switchFields(): array
@@ -176,7 +182,7 @@ class RestaurantController extends Controller
         }
     }
 
-    /** Recent activate / deactivate history for the restaurant page. */
+    /** Recent activate / deactivate history for the business page. */
     public static function events(Company $c): \Illuminate\Support\Collection
     {
         return DB::table('gk_account_events as e')->leftJoin('tbl_users as u', 'u.id', '=', 'e.admin_user_id')
@@ -205,7 +211,7 @@ class RestaurantController extends Controller
             ->orderByRaw('email_address = ? DESC', [$company->owner_email])->orderByRaw("role = 'Admin' DESC")->orderBy('id')
             ->first();
         if (! $owner) {
-            return back()->withErrors(['impersonate' => 'This restaurant has no user account to sign in as.']);
+            return back()->withErrors(['impersonate' => 'This business has no user account to sign in as.']);
         }
         $token = bin2hex(random_bytes(32));
         DB::table('gk_impersonations')->insert([

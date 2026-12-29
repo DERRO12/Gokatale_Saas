@@ -131,6 +131,8 @@
 
 @include('site._pricing')
 
+@include('site._custom')
+
 <section class="gk-section alt" id="faq">
   <div class="gk-wrap">
     <div class="gk-section-head"><h2>Questions business owners ask us</h2></div>

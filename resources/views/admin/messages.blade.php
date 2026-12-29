@@ -12,7 +12,7 @@
     <h3 style="font-size:16px">Recently sent</h3>
     <div class="gk-table-wrap">
       <table class="gk-table">
-        <thead><tr><th>When</th><th>Restaurant</th><th>By</th><th>Message</th><th>Status</th></tr></thead>
+        <thead><tr><th>When</th><th>Business</th><th>By</th><th>Message</th><th>Status</th></tr></thead>
         <tbody>
         @forelse ($history as $m)
           <tr>
@@ -37,7 +37,7 @@
         @foreach ($audiences as $k => $label)<option value="{{ $k }}" @selected(old('audience', $selected ? 'one' : 'all') === $k)>{{ $label }}</option>@endforeach
       </select>
     </div>
-    <div class="gk-field" id="one" style="display:{{ old('audience', $selected ? 'one' : 'all') === 'one' ? 'block' : 'none' }}"><label for="company_id">Restaurant</label>
+    <div class="gk-field" id="one" style="display:{{ old('audience', $selected ? 'one' : 'all') === 'one' ? 'block' : 'none' }}"><label for="company_id">Business</label>
       <select id="company_id" name="company_id">
         @foreach ($restaurants as $r)<option value="{{ $r->id }}" @selected((int) old('company_id', $selected) === $r->id)>{{ $r->business_name }} ({{ $r->slug }})</option>@endforeach
       </select>
@@ -50,7 +50,7 @@
     <div class="gk-field"><label for="body">Message</label>
       <textarea id="body" name="body" rows="6" maxlength="2000" required oninput="document.getElementById('smslen').textContent = this.value.length + ' characters, about ' + Math.max(1, Math.ceil(this.value.length / 160)) + ' SMS each'">{{ old('body', "Hello {owner},\n\n") }}</textarea>
       <p class="gk-help" id="smslen">SMS are 160 characters each.</p>
-      <p class="gk-help">Each restaurant's details fill in: {{ implode(' ', $placeholders) }}</p>
+      <p class="gk-help">Each business's details fill in: {{ implode(' ', $placeholders) }}</p>
     </div>
     <button class="gk-btn gk-btn-primary gk-btn-block">Send</button>
   </form>

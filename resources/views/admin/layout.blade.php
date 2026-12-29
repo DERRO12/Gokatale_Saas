@@ -16,8 +16,9 @@
     <div class="sep">Platform</div>
     @foreach ([
         'Overview' => ['admin.dashboard', 'admin.dashboard'],
-        'Restaurants' => ['admin.restaurants.index', 'admin.restaurants.*'],
+        'Businesses' => ['admin.restaurants.index', 'admin.restaurants.*'],
         'What visitors need' => ['admin.leads.index', 'admin.leads.*'],
+        'Custom software' => ['admin.custom.index', 'admin.custom.*'],
         'Payments' => ['admin.payments', 'admin.payments'],
         'Plans' => ['admin.plans.index', 'admin.plans.*'],
         'Support tickets' => ['admin.tickets.index', 'admin.tickets.*'],
@@ -30,7 +31,7 @@
         'Gokatale AI' => ['admin.ai.edit', 'admin.ai.*'],
         'Platform settings' => ['admin.settings.edit', 'admin.settings.*'],
     ] as $label => [$route, $pattern])
-      <a class="{{ request()->routeIs($pattern) ? 'on' : '' }}" href="{{ route($route) }}">{{ $label }}</a>
+      <a class="{{ request()->routeIs($pattern) ? 'on' : '' }}" href="{{ route($route) }}">{{ $label }}@if ($label === 'Custom software' && ($gkNew = \App\Models\CustomRequest::where('status', 'new')->count()))<em style="margin-left:auto;font-style:normal;font-size:12px;font-weight:700;background:#f59e0b;color:#1f1300;border-radius:10px;padding:1px 8px" title="New requests">{{ $gkNew }}</em>@endif</a>
     @endforeach
     <div class="sep">Shortcuts</div>
     <a href="{{ route('home') }}" target="_blank">Marketing site</a>

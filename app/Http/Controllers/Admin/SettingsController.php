@@ -23,7 +23,7 @@ class SettingsController extends Controller
             'default_trial_days' => ['Default trial days', ['required', 'integer', 'min:0', 'max:365'], 'number'],
             'grace_days' => ['Grace days after a missed payment', ['required', 'integer', 'min:0', 'max:60'], 'number'],
             'signup_enabled' => ['Allow self-signup (1 = yes, 0 = no)', ['required', 'in:0,1'], 'text'],
-            'mobile_money_instructions' => ['Mobile money payment instructions shown to restaurants', ['nullable', 'string', 'max:2000'], 'textarea'],
+            'mobile_money_instructions' => ['Mobile money payment instructions shown to businesses', ['nullable', 'string', 'max:2000'], 'textarea'],
         ],
         'Search engines and social' => [
             'seo_title' => ['Home page title in Google (empty = automatic)', ['nullable', 'string', 'max:70'], 'text'],
@@ -58,7 +58,7 @@ class SettingsController extends Controller
             'twilio_whatsapp_from' => ['WhatsApp sender number in Twilio, with country code (Sandbox: +14155238886)', ['nullable', 'string', 'max:20', 'regex:/^\+?[\d\s]{8,18}$/'], 'text'],
         ],
         'Automatic messages' => [
-            'auto_welcome' => ['Welcome email and SMS when a restaurant signs up (1 = on, 0 = off)', ['required', 'in:0,1'], 'text'],
+            'auto_welcome' => ['Welcome email and SMS when a business signs up (1 = on, 0 = off)', ['required', 'in:0,1'], 'text'],
             'reminder_days' => ['Renewal reminders, days before the end (for example 7,3,1; empty = off)', ['nullable', 'regex:/^\s*\d{1,2}(\s*,\s*\d{1,2})*\s*$/'], 'text'],
             'reminder_channels' => ['Send reminders by (any of email, sms, whatsapp, separated by commas)', ['nullable', 'regex:/^\s*(email|sms|whatsapp)(\s*,\s*(email|sms|whatsapp)){0,2}\s*$/'], 'text'],
             'daily_summary_channels' => ['Owners\' end-of-day sales summary at 9:30 pm by (any of email, sms, whatsapp separated by commas, or off). SMS and WhatsApp cost credit for every business, every day.', ['nullable', 'regex:/^\s*(off|(email|sms|whatsapp)(\s*,\s*(email|sms|whatsapp)){0,2})\s*$/'], 'text'],
@@ -114,7 +114,7 @@ class SettingsController extends Controller
     public function testEmail(Request $request, PlatformMailer $mailer): RedirectResponse
     {
         $to = $request->validate(['to' => ['required', 'email']])['to'];
-        $error = $mailer->send($to, 'Test email from '.PlatformSetting::read('platform_name'), 'Your email settings work. Restaurants will receive emails like this one.');
+        $error = $mailer->send($to, 'Test email from '.PlatformSetting::read('platform_name'), 'Your email settings work. Businesses will receive emails like this one.');
 
         return $error ? back()->withErrors(['to' => "Email failed: $error"]) : back()->with('ok', "Test email sent to $to.");
     }

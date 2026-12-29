@@ -16,6 +16,9 @@ Route::controller(SiteController::class)->group(function () {
     Route::post('/start', [\App\Http\Controllers\Site\StartController::class, 'store'])->middleware('throttle:30,1')->name('start.store');
     Route::get('/start/answer', [\App\Http\Controllers\Site\StartController::class, 'answer'])->name('start.answer');
     Route::post('/start/contact', [\App\Http\Controllers\Site\StartController::class, 'contact'])->middleware('throttle:5,10')->name('start.contact');
+    // People who need software made for them; the super admin sees the requests.
+    Route::get('/custom-software', [\App\Http\Controllers\Site\CustomSoftwareController::class, 'show'])->name('custom');
+    Route::post('/custom-software', [\App\Http\Controllers\Site\CustomSoftwareController::class, 'store'])->middleware('throttle:5,10')->name('custom.store');
     Route::get('/signup', 'signup')->name('signup');
     Route::post('/signup', 'store')->middleware('throttle:10,1')->name('signup.store');
     Route::get('/welcome', 'welcome')->name('welcome');

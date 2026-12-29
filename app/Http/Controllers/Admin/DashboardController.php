@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Platform overview with trends: growth, revenue, conversion, churn, usage and restaurants at risk. */
+/** Platform overview with trends: growth, revenue, conversion, churn, usage and businesses at risk. */
 class DashboardController extends Controller
 {
     public const PERIODS = ['7d' => '7 days', '30d' => '30 days', '90d' => '90 days', 'month' => 'This month', 'year' => 'This year'];
@@ -43,7 +43,9 @@ class DashboardController extends Controller
             'plans' => $stats->planMix(),
             'countries' => $stats->countries(),
             'gmv' => $stats->salesByCurrency(),
-            'top' => $stats->topRestaurants(),
+            'top' => $stats->topBusinesses(),
+            'kinds' => $stats->kinds(),
+            'customNew' => \App\Models\CustomRequest::where('status', 'new')->count(),
             'risk' => $stats->atRisk(),
             'expiring' => Company::tenants()->whereBetween('subscription_ends_at', [$t->toDateString(), $t->addDays(7)->toDateString()])
                 ->orderBy('subscription_ends_at')->limit(8)->get(['id', 'business_name', 'subscription_status', 'subscription_ends_at']),

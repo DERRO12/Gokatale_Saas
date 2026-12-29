@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\BusinessKind;
 use App\Models\Company;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -166,6 +167,16 @@ class PlatformStats
             ->map(fn ($r) => (object) ['name' => $names[$r->k] ?? $r->k, 'n' => (int) $r->n, 'paying' => (int) $r->paying])->all();
     }
 
+    /** How many businesses of each kind (restaurant, pharmacy, hotel...) and how many pay. */
+    public function kinds(): array
+    {
+        $rows = $this->tenants()->selectRaw("c.gk_business_kind, c.gk_business_type, COUNT(*) n, SUM(c.subscription_status='active') paying")
+            ->groupBy('c.gk_business_kind', 'c.gk_business_type')->get()->groupBy(fn ($r) => BusinessKind::of($r));
+
+        return $rows->map(fn ($g, $k) => (object) ['key' => $k, 'name' => BusinessKind::label($k), 'n' => (int) $g->sum('n'), 'paying' => (int) $g->sum('paying')])
+            ->sortByDesc('n')->values()->all();
+    }
+
     /** Sales value processed in the period, per currency, with the busiest restaurants. */
     public function salesByCurrency(): array
     {
@@ -175,7 +186,7 @@ class PlatformStats
             ->groupBy('cur')->orderByDesc('n')->get()->all();
     }
 
-    public function topRestaurants(int $limit = 8): array
+    public function topBusinesses(int $limit = 8): array
     {
         return $this->sales()->join('tbl_companies as c', 'c.id', '=', 's.company_id')
             ->whereBetween('s.sale_date', [$this->from->toDateString(), $this->to->toDateString()])

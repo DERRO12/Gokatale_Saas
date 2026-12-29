@@ -9,7 +9,7 @@
 </form>
 <div class="gk-table-wrap">
   <table class="gk-table">
-    <thead><tr><th>#</th><th>Subject</th><th>Restaurant</th><th>Category</th><th>Priority</th><th>Status</th><th>Last reply</th></tr></thead>
+    <thead><tr><th>#</th><th>Subject</th><th>Business</th><th>Category</th><th>Priority</th><th>Status</th><th>Last reply</th></tr></thead>
     <tbody>
     @forelse ($rows as $t)
       <tr>
