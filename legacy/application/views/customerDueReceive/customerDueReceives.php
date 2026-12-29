@@ -19,8 +19,8 @@ if ($value =$this->session->flashdata('exception')) {
             <input type="hidden" class="datatable_name" data-title="<?php echo lang('customer_due_receives'); ?>" data-id_name="datatable">
 <?php echo gk_range_filter(); ?>
         </div>
-        <div class="col-md-6">
-
+        <div class="col-md-6 text-end">
+            <a class="btn bg-blue-btn" href="<?php echo base_url() ?>documents/receipts/payments">Send receipts (WhatsApp, email)</a>
         </div>
     </div>
 </section>
@@ -65,6 +65,9 @@ if ($value =$this->session->flashdata('exception')) {
 
                                 <td>
                                     <div class="btn_group_wrap">
+                                        <a class="btn btn-success" target="_blank" href="<?php echo base_url() ?>documents/receipts/payments/<?php echo (int) $value->id; ?>/pdf" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="Receipt">
+                                            <i class="fa-solid fa-receipt"></i>
+                                        </a>
                                         <a class="delete btn btn-danger" href="<?php echo base_url() ?>Customer_due_receive/deleteCustomerDueReceive/<?php echo escape_output($this->custom->encrypt_decrypt($value->id, 'encrypt')); ?>" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="<?php echo lang('delete'); ?>">
                                             <i class="fa-regular fa-trash-can"></i>
                                         </a>

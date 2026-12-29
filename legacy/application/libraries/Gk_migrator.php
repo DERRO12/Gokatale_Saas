@@ -1049,4 +1049,41 @@ class Gk_migrator {
         }
         $this->db->where_in('setting_key', array('ai_free_key', 'ai_free_model'))->delete('gk_platform_settings');
     }
+
+    /**
+     * Shops: selling at zero stock on or off, purchase orders that add to stock, invoices that take from it, and
+     * rights of their own for LPOs and invoices. Roles that could use them before (through Purchases and Sales) keep them.
+     */
+    public function m20261229_2_shop_stock_docs() {
+        $this->addColumn('tbl_companies', 'gk_sell_zero', "TINYINT(1) NOT NULL DEFAULT 1");
+        $this->addColumn('gk_docs', 'takes_stock', "TINYINT(1) NOT NULL DEFAULT 0");
+        $this->addColumn('gk_doc_items', 'received_qty', "DECIMAL(12,3) NOT NULL DEFAULT 0");
+        $this->addColumn('tbl_purchase', 'gk_doc_id', "INT NULL");
+        $this->addColumn('tbl_inventory_adjustment', 'gk_doc_id', "INT NULL");
+
+        $modules = array(
+            910 => array('gk_lpo', 5, 106, array('view', 'add', 'update', 'receive', 'delete')),
+            920 => array('gk_invoices', 6, 123, array('view', 'add', 'update', 'payment', 'delete')),
+        );
+        foreach ($modules as $id => $m) {
+            if ($this->db->where('id', $id)->count_all_results('tbl_access')) continue;
+            $this->db->insert('tbl_access', array('id' => $id, 'module_name' => $m[0], 'function_name' => '', 'label_name' => $m[0], 'parent_id' => 0, 'main_module_id' => $m[1], 'del_status' => 'Live'));
+            foreach ($m[3] as $i => $fn) {
+                $child = $id + $i + 1;
+                $this->db->insert('tbl_access', array('id' => $child, 'module_name' => '', 'function_name' => $fn, 'label_name' => in_array($fn, array('receive', 'payment'), true) ? 'gk_right_' . $fn : $fn, 'parent_id' => $id, 'main_module_id' => null, 'del_status' => 'Live'));
+                if ($fn === 'delete') continue;   // was, and stays, the owner's unless given
+                $this->db->query("INSERT INTO tbl_role_access (role_id, access_parent_id, access_child_id, del_status)
+                    SELECT DISTINCT ra.role_id, ?, ?, 'Live' FROM tbl_role_access ra JOIN tbl_access a ON a.id = ra.access_child_id
+                    WHERE a.parent_id = ? AND a.function_name = 'view' AND (ra.del_status = 'Live' OR ra.del_status IS NULL)", array($id, $child, $m[2]));
+            }
+        }
+        // Plans that name their modules get the new entry where they had the old one.
+        foreach ($this->db->select('id, gk_features')->get('tbl_pricing_plans')->result() as $p) {
+            $keys = json_decode((string) $p->gk_features, true);
+            if (!is_array($keys)) continue;
+            if (in_array('m106', $keys, true)) $keys[] = 'm910';
+            if (in_array('m123', $keys, true)) $keys[] = 'm920';
+            $this->db->where('id', $p->id)->update('tbl_pricing_plans', array('gk_features' => json_encode(array_values(array_unique($keys)))));
+        }
+    }
 }

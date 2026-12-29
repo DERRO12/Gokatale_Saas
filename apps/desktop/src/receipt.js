@@ -34,6 +34,7 @@ function receipt(sale, cat, opts = {}) {
     <div class="c muted">${esc(out.outlet_name !== co.business_name ? out.outlet_name : '')}${out.address ? '<br>' + esc(out.address) : ''}${(out.phone || co.phone) ? '<br>' + esc(out.phone || co.phone) : ''}</div>
     ${co.collect_tax === 'Yes' && co.tax_registration_no ? `<div class="c muted">${esc(co.tax_title)} no: ${esc(co.tax_registration_no)}</div>` : ''}
     <div class="line"></div>
+    ${Number(o.due_amount) ? '<div class="c b big">CREDIT RECEIPT</div>' : ''}
     <table><tr><td>Receipt: <b>${esc(o.sale_no)}</b></td></tr><tr><td>${esc(new Date(o.date_time.replace(' ', 'T')).toLocaleString())}</td></tr>
       <tr><td>${co.gk_business_type === 'retail' ? 'Served by ' : esc(TYPES[o.order_type] || '') + (o.orders_table_text ? ' · ' + esc(o.orders_table_text) : '') + ' · '}${esc(o.waiter_name || o.user_name)}</td></tr>
       ${o.customer_name && o.customer_id !== String(co.default_customer) ? `<tr><td>Customer: ${esc(o.customer_name)}</td></tr>` : ''}</table>
@@ -46,7 +47,8 @@ function receipt(sale, cat, opts = {}) {
       <tr class="b big"><td>Total</td><td class="r">${money(o.total_payable, co)}</td></tr>
       ${pays}
       ${Number(o.hidden_change_amount) ? `<tr><td>Change</td><td class="r">${money(o.hidden_change_amount, co)}</td></tr>` : ''}
-      ${Number(o.due_amount) ? `<tr class="b"><td>Still to pay</td><td class="r">${money(o.due_amount, co)}</td></tr>` : ''}</table>
+      ${Number(o.due_amount) ? `${pays ? '' : `<tr><td>Paid</td><td class="r">${money(0, co)}</td></tr>`}<tr class="b"><td>Still to pay</td><td class="r">${money(o.due_amount, co)}</td></tr>` : ''}</table>
+    ${Number(o.due_amount) ? '<div class="c muted" style="margin-top:34px;border-top:1px solid #000;padding-top:2px">Customer\'s name and signature</div>' : ''}
     <div class="line"></div>
     ${co.invoice_footer ? `<div class="c">${esc(co.invoice_footer)}</div>` : ''}
     ${opts.copy ? '<div class="c b">COPY</div>' : ''}

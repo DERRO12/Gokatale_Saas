@@ -3,7 +3,7 @@
     @php $val = $row->{$col} ?? ''; @endphp
     <span class="c-{{ $col === $first ? 'main' : 'sub' }}" data-col="{{ $col }}">
       <span class="gk-q-val">{{ in_array($type, ['area', 'select']) ? ($options[$col][$val] ?? '') : (is_numeric($val) && in_array($type, ['number', 'money']) ? ($type === 'money' ? number_format(0 + $val) : 0 + $val) : $val) }}</span>
-      @if ($can['update'])
+      @if ($can['update'] && $type !== 'info')
         @if ($type === 'area' || $type === 'select')
           <select class="gk-q-edit" name="{{ $col }}" hidden>@if($type === 'select' && empty($fields[$col][2]))<option value="">None</option>@endif @foreach ($options[$col] ?? [] as $aid => $aname)<option value="{{ $aid }}" @selected($aid == $val)>{{ $aname }}</option>@endforeach</select>
         @else

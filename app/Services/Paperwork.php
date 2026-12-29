@@ -98,8 +98,15 @@ class Paperwork
         $totals[] = ['TOTAL', $cur.' '.$fmt($sale->total_payable), true];
         if ((float) $sale->paid_amount) $totals[] = ['Paid'.($method ? ' ('.$method.')' : ''), $fmt($sale->paid_amount)];
         if ((float) $sale->given_amount > (float) $sale->paid_amount) $totals[] = ['Change', $fmt($sale->change_amount)];
-        if ((float) $sale->due_amount) $totals[] = ['Still owed', $cur.' '.$fmt($sale->due_amount), true];
+        $credit = (float) $sale->due_amount > 0;
+        if ($credit) {
+            if (! (float) $sale->paid_amount) $totals[] = ['Paid', $fmt(0)];
+            $totals[] = ['Owed on this receipt', $cur.' '.$fmt($sale->due_amount), true];
+            $all = $customer ? self::balance($customer->id, $sale->outlet_id) : 0;
+            if ($all > (float) $sale->due_amount + 0.005) $totals[] = ['Total balance', $cur.' '.$fmt($all), true];
+        }
         $s = [
+            'title' => $credit ? 'CREDIT RECEIPT' : 'RECEIPT', 'credit' => $credit,
             'number' => $sale->sale_no, 'date' => Carbon::parse($sale->date_time ?: $sale->sale_date)->format('j M Y, H:i'),
             'meta' => ['Customer' => $customer && $customer->name !== 'Walk-in Customer' ? $customer->name : null, 'Table' => $table, 'Served by' => $waiter,
                 'Type' => [1 => 'Dine in', 2 => 'Take away', 3 => 'Delivery'][(int) $sale->order_type] ?? null],
@@ -107,9 +114,44 @@ class Paperwork
             'footer' => $company->invoice_footer ?: 'Thank you. Please come again!',
         ];
         $bytes = Pdf::make('pdf.receipt', ['s' => $s, 'biz' => self::biz($company, $outlet), 'logo' => Pdf::logo($company->invoice_logo), 'platform' => PlatformSetting::read('platform_name')], 'receipt',
-            75 + 9 * count($items) + 5 * count($totals) + 4 * count(array_filter($s['meta'])) + ($company->invoice_logo ? 18 : 0));
+            ($credit ? 92 : 75) + 9 * count($items) + 5 * count($totals) + 4 * count(array_filter($s['meta'])) + ($company->invoice_logo ? 18 : 0));
 
         return [$bytes, 'Receipt-'.$sale->sale_no.'.pdf'];
+    }
+
+    /** What a customer owes an outlet: sales on credit less what they paid later. With $upTo, as it was right after that payment. */
+    public static function balance(int $customer, int $outlet, ?object $upTo = null): float
+    {
+        $when = $upTo ? ($upTo->date ?: $upTo->only_date.' 23:59:59') : null;
+        $sales = DB::table('tbl_sales')->where('customer_id', $customer)->where('outlet_id', $outlet)->where('del_status', 'Live')->where('order_status', 3)
+            ->when($when, fn ($q) => $q->whereRaw('COALESCE(date_time, sale_date) <= ?', [$when]))->sum('due_amount');
+        $paid = DB::table('tbl_customer_due_receives')->where('customer_id', $customer)->where('outlet_id', $outlet)->where('del_status', 'Live')
+            ->when($upTo, fn ($q) => $q->where('id', '<=', $upTo->id))->sum('amount');
+
+        return round((float) $sales - (float) $paid, 2);
+    }
+
+    /** @return array{0:string,1:string} PDF bytes and file name of the receipt for a payment by a credit customer */
+    public static function duePdf(object $p): array
+    {
+        $company = self::company($p->company_id);
+        $outlet = DB::table('tbl_outlets')->where('id', $p->outlet_id)->first();
+        $fmt = self::money($company);
+        $cur = $company->currency ?: 'UGX';
+        $customer = DB::table('tbl_customers')->where('id', $p->customer_id)->first();
+        $after = self::balance($p->customer_id, $p->outlet_id, $p);
+        $s = [
+            'number' => $p->reference_no, 'date' => Carbon::parse($p->only_date ?: $p->date)->format('j M Y'),
+            'meta' => ['Received from' => $customer->name ?? null, 'Phone' => $customer->phone ?? null,
+                'Paid by' => DB::table('tbl_payment_methods')->where('id', $p->payment_id)->value('name'),
+                'Received by' => DB::table('tbl_users')->where('id', $p->user_id)->value('full_name'), 'Note' => $p->note],
+            'totals' => [['Balance before', $fmt($after + $p->amount)], ['PAID', $cur.' '.$fmt($p->amount), true],
+                $after < 0 ? ['Paid in advance', $cur.' '.$fmt(-$after), true] : ['Balance left', $cur.' '.$fmt($after), true]],
+        ];
+        $bytes = Pdf::make('pdf.payment', ['s' => $s, 'biz' => self::biz($company, $outlet), 'logo' => Pdf::logo($company->invoice_logo), 'platform' => PlatformSetting::read('platform_name')], 'receipt',
+            88 + 4 * count(array_filter($s['meta'])) + ($company->invoice_logo ? 18 : 0));
+
+        return [$bytes, 'Payment-'.$p->reference_no.'.pdf'];
     }
 
     /** @return array{0:string,1:string} PDF bytes and file name of a hotel guest's bill (room, extras, restaurant) */

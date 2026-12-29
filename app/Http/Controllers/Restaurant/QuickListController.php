@@ -19,7 +19,7 @@ class QuickListController extends Controller
         if ($t->isRetail() && in_array($list, ['tables', 'areas', 'kitchens', 'modifiers'], true) && ! request()->expectsJson()) {
             return redirect('overview');   // an old link: shops have none of these
         }
-        $rows = $this->ordered($cfg, $t)->get();
+        $rows = $this->withStock($list, $t, $this->ordered($cfg, $t)->get());
         $with = null;
         if (! empty($cfg['with']) && ($w = QuickLists::get($cfg['with'])) && $t->can('view', $w['module'])) {
             $with = ['key' => $cfg['with'], 'cfg' => $w, 'rows' => $this->ordered($w, $t)->get(),
@@ -37,6 +37,7 @@ class QuickListController extends Controller
     {
         [$cfg, $t] = $this->load($list, 'add');
         $data = $this->clean($r, $cfg, $t, true);
+        $this->uniqueCode($list, $t, $data, 0);
         $count = ! empty($cfg['many']) ? max(1, min(50, (int) $r->input('count', 1))) : 1;
         $base = $data;
         $made = [];
@@ -68,6 +69,8 @@ class QuickListController extends Controller
             $made[] = DB::table($cfg['table'])->where('id', $id)->first();
         }
 
+        $made = $this->withStock($list, $t, collect($made))->all();
+
         return response()->json(['ok' => true, 'rows' => $made, 'message' => $count > 1 ? "$count {$cfg['title']} added." : ucfirst($cfg['one']).' added.']);
     }
 
@@ -77,12 +80,13 @@ class QuickListController extends Controller
         $item = $this->query($cfg, $t)->where('id', $id)->first();
         abort_unless($item, 404);
         $data = $this->clean($r, $cfg, $t, false);
+        $this->uniqueCode($list, $t, $data, $id);
         DB::table($cfg['table'])->where('id', $id)->update($data + $this->derived($list, $data));
         if ($list === 'menu-items' && isset($data['sale_price'])) {
             $this->syncPrice($t, $item, (float) $data['sale_price']);
         }
 
-        return response()->json(['ok' => true, 'row' => DB::table($cfg['table'])->where('id', $id)->first(), 'message' => 'Saved.']);
+        return response()->json(['ok' => true, 'row' => $this->withStock($list, $t, collect([DB::table($cfg['table'])->where('id', $id)->first()]))->first(), 'message' => 'Saved.']);
     }
 
     public function destroy(string $list, int $id): JsonResponse
@@ -117,7 +121,42 @@ class QuickListController extends Controller
         $t = app(Tenant::class);
         abort_unless($t->can($right, $cfg['module']), 403, 'Your role does not allow this. Ask the restaurant owner to give you access.');
 
+        if ($list === 'menu-items' && $t->isRetail()) {   // a shop finds items by barcode and wants to see what is left
+            $cfg['fields'] += ['code' => ['Barcode', 'text', false, '']];
+            if (! in_array(129, $t->blocked, true)) {
+                $cfg['fields'] += ['stock_left' => ['In stock', 'info', false, '']];
+            }
+        }
+
         return [$cfg, $t];
+    }
+
+    /** Adds what is left of each item, for a shop's item list. */
+    private function withStock(string $list, Tenant $t, $rows)
+    {
+        if ($list !== 'menu-items' || ! $t->isRetail() || $rows->isEmpty()) {
+            return $rows;
+        }
+        $left = (new \App\Services\Stock($t->company->id, $this->outlet($t)))->left();
+
+        return $rows->each(fn ($row) => $row->stock_left = isset($left[$row->id]) ? gk_stock_text($left[$row->id]->stock_left) : '');
+    }
+
+    /** Two items with one barcode would make the scanner pick the wrong one. An empty barcode keeps the old code. */
+    private function uniqueCode(string $list, Tenant $t, array &$data, int $id): void
+    {
+        if ($list !== 'menu-items' || ! array_key_exists('code', $data)) {
+            return;
+        }
+        if ($data['code'] === '') {
+            unset($data['code']);
+
+            return;
+        }
+        $same = DB::table('tbl_food_menus')->where('company_id', $t->company->id)->where('del_status', 'Live')->where('code', $data['code'])->where('id', '!=', $id)->value('name');
+        if ($same) {
+            abort(response()->json(['ok' => false, 'message' => "\"$same\" already has this barcode."], 422));
+        }
     }
 
     private function query(array $cfg, Tenant $t)
@@ -185,7 +224,7 @@ class QuickListController extends Controller
         if ($list === 'menu-items') {
             $w = new \App\Services\MenuWriter($t->company->id, $t->user->id);
             $id = $t->isRetail()
-                ? $w->product((int) $row['category_id'], (string) $row['name'], (float) $row['sale_price'])
+                ? $w->product((int) $row['category_id'], (string) $row['name'], (float) $row['sale_price'], 0, $row['code'] ?? null)
                 : $w->item((int) $row['category_id'], (string) $row['name'], (float) $row['sale_price']);
             $w->flush();
 
@@ -252,6 +291,9 @@ class QuickListController extends Controller
     {
         $out = [];
         foreach ($cfg['fields'] as $col => [$label, $type, $required, $default]) {
+            if ($type === 'info') {
+                continue;   // shown, never typed
+            }
             if (! $creating && ! $r->has($col)) {
                 continue;
             }

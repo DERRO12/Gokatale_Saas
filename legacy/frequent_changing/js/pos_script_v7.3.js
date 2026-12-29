@@ -3294,6 +3294,7 @@
                                 <div class="text-center">
                                 `+(invoice_logo ? `<img alt="`+outlet_name+`" src="${base_url}images/`+invoice_logo+`">` : "")+`
                                 <h3 class="invoice-print-title"> `+outlet_name+` </h3> 
+                                `+(Number(order.due_amount) ? `<h4 style="margin:2px 0"><b>CREDIT RECEIPT</b></h4>` : ``)+`
                                 `+text_no_str+`
                                     <p class="p_txt">
                                         `+(outlet_address ? inv_address+`: `+outlet_address+`<br>` : ``)+`
@@ -3536,6 +3537,7 @@
 
         invoice_print+= `</tbody>
                                 </table>
+                            `+(Number(order.due_amount) ? `<p style="margin:34px 0 6px;border-top:1px solid black;text-align:center;font-size:11px">Customer's name and signature</p>` : ``)+`
                             <p style="text-align:center;margin:0px">` + (order.paid_date_time) + `</p>
                                 <p style="text-align:center;margin:0px"> `+invoice_footer+`</p><p style="text-align:center;margin:2px 0 0;font-size:10px">`+($("#gk_powered").val() || "")+`</p>
                                 <br>

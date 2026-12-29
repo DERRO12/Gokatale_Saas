@@ -535,6 +535,7 @@ foreach ($notifications as $single_notification){
     <meta name="viewport" content="width=device-width, user-scalable=no">
     <title><?php echo escape_output($site_name); ?></title>
     <script src="<?php echo base_url()?>assets/POS/js/jquery-3.3.1.min.js"></script>
+    <script>window.gkPosJq = window.jQuery;   /* the POS works on this copy; another one is loaded below */</script>
     <link rel="stylesheet" type="text/css" href="<?php echo base_url(); ?>assets/POS/css/style.css">
     <link rel="stylesheet" type="text/css" href="<?php echo base_url(); ?>assets/POS/css/style2.css">
     <link rel="stylesheet" type="text/css" href="<?php echo base_url(); ?>assets/POS/css/customModal.css">
@@ -4819,7 +4820,7 @@ endif;
     /*This variable could not be escaped because this is building object*/
     window.kitchens = [<?php echo ($kitchens_objects);?>];
     </script>
-    <script type="text/javascript" src="<?php echo base_url(); ?>frequent_changing/js/pos_script_v7.3.js?v=7.6.21-gk11"></script>
+    <script type="text/javascript" src="<?php echo base_url(); ?>frequent_changing/js/pos_script_v7.3.js?v=7.6.21-gk12"></script>
     <script src="<?php echo base_url(); ?>assets/POS/js/media.js"></script>
     <script type="text/javascript" src="<?php echo base_url(); ?>assets/plugins/notify/jquery.notifyBar.js"></script>
     <script type="text/javascript">
@@ -4869,7 +4870,13 @@ endif;
 <script>window.GK_WELCOME = { tour: 'sale', mark: <?php echo json_encode(base_url('Authentication/welcomeSeen')); ?>, user: <?php echo json_encode((string) $this->session->userdata('full_name')); ?> };</script>
 <?php endif; ?>
 <script src="<?php echo base_url('assets/gokatale/tour.js'); ?>" defer></script>
-<?php if ($gk_retail): ?><script src="<?php echo base_url('assets/gokatale/gk-retail.js'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-retail.js'); ?>"></script><?php endif; ?>
+<script>/* No right to give discounts: the boxes take no typing or pasting (promotions still fill them). */
+document.addEventListener('beforeinput', function (e) {
+    var r = document.getElementById('pos_4');
+    if (r && !Number(r.value) && e.target.matches && e.target.matches('#modal_discount, #sub_total_discount1, #sub_total_discount_finalize')) { e.preventDefault(); toastr['error']('Your role does not allow discounts.', ''); }
+}, true);</script>
+<?php if ($gk_retail): ?><script src="<?php echo base_url('assets/gokatale/gk-stock.js'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-stock.js'); ?>"></script>
+<script src="<?php echo base_url('assets/gokatale/gk-retail.js'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-retail.js'); ?>"></script><?php endif; ?>
 <script src="<?php echo base_url('assets/gokatale/gk-wa-pos.js'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-wa-pos.js'); ?>"></script>
 <?php $this->load->helper('gk'); echo gk_ai_tag('edge'); ?>
 </body>

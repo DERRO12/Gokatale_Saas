@@ -85,6 +85,14 @@ class Inventory_adjustment extends Cl_Controller {
         $data['main_content'] = $this->load->view('inventoryAdjustment/inventoryAdjustments', $data, TRUE);
         $this->load->view('userHome', $data);
     }
+    /** Stock taken out by an invoice changes with that invoice, not here. */
+    private function invoiceStays($id) {
+        $row = $this->db->select('gk_doc_id, reference_no')->where('id', (int) $id)->get('tbl_inventory_adjustment')->row();
+        if ($row && $row->gk_doc_id) {
+            $this->session->set_flashdata('exception_er', 'This belongs to invoice ' . $row->reference_no . '. Change or cancel the invoice instead.');
+            redirect('Inventory_adjustment/inventoryAdjustments');
+        }
+    }
      /**
      * delete Inventory Adjustment
      * @access public
@@ -93,6 +101,7 @@ class Inventory_adjustment extends Cl_Controller {
      */
     public function deleteInventoryAdjustment($id) {
         $id = $this->custom->encrypt_decrypt($id, 'decrypt');
+        $this->invoiceStays($id);
         $this->Common_model->deleteStatusChangeWithChild($id, $id, "tbl_inventory_adjustment", "tbl_inventory_adjustment_ingredients", 'id', 'inventory_adjustment_id');
         $this->session->set_flashdata('exception', lang('delete_success'));
         redirect('Inventory_adjustment/inventoryAdjustments');
@@ -106,6 +115,7 @@ class Inventory_adjustment extends Cl_Controller {
     public function addEditInventoryAdjustment($encrypted_id = "") {
 
         $id = $this->custom->encrypt_decrypt($encrypted_id, 'decrypt');
+        if ($id != '') $this->invoiceStays($id);
         $outlet_id = $this->session->userdata('outlet_id');
         $company_id = $this->session->userdata('company_id');
 

@@ -100,7 +100,7 @@ $company = getMainCompany();
 
       <?php echo form_open(base_url() . 'Authentication/loginCheck', array('novalidate' => 'novalidate', 'id' => 'gkl-form', 'class' => 'gkl-form')) ?>
         <div class="gkl-field div_1 display_none_login">
-          <label for="restaurant_code">Restaurant code</label>
+          <label for="restaurant_code">Business code</label>
           <input name="restaurant_code" type="text" id="restaurant_code" autocomplete="organization" placeholder="e.g. quick-start-diner" value="<?php echo escape_output(set_value('restaurant_code')); ?>"/>
         </div>
         <div class="div_1 display_none_login gkl-pin">

@@ -1,5 +1,13 @@
 <link rel="stylesheet" href="<?php echo base_url(); ?>assets/dist/css/custom/report.css">
 
+<?php
+// Gokatale: a shop sees real pieces (also below zero) and what its stock would sell for.
+$gk_retail = gk_is_retail_company(); $gk_price = array(); $gk_sale_total = 0;
+if ($gk_retail) {
+    require_once FCPATH . '../resources/gk/stock.php';
+    foreach ($this->db->query("SELECT i.id, m.sale_price FROM tbl_ingredients i JOIN tbl_food_menus m ON m.id=i.food_id WHERE i.company_id=? AND i.is_direct_food=2", array((int) $this->session->userdata('company_id')))->result() as $r) $gk_price[$r->id] = (float) $r->sale_price;
+}
+?>
 <section class="main-content-wrapper">
 
 <section class="content-header">
@@ -114,6 +122,7 @@
                                 <th class="title" class="ir_w_20"><?php echo lang('category'); ?></th>
                                 <th class="title" class="ir_w_20"><?php echo lang('stock_qty_amount'); ?></th>
                                 <th class="title" class="ir_w_20"><?php echo lang('total_cost'); ?></th>
+                                <?php if ($gk_retail): ?><th class="title">Selling price</th><th class="title">Value at selling price</th><?php endif; ?>
                                 <th class="title" class="ir_w_20"><?php echo lang('alert_qty_amount'); ?></th>
                             </tr>
                         </thead>
@@ -157,11 +166,12 @@
                                         <?php else:
                                             $stock_float = (float)((($total_sale_unit)  && $total_sale_unit>0? ($total_sale_unit) : (0))+(($totalStock) ? ($totalStock%$conversion_rate) : (0)));
                                             ?>
-                                            <td style="<?= ($totalStock <= $value->alert_quantity) ? 'color:red' : '' ?>"><?php echo escape_output(getAmtP($stock_float)) ?> <?= " " . escape_output($value->unit_name)?></span></td>
+                                            <td style="<?= ($totalStock <= $value->alert_quantity) ? 'color:red' : '' ?>"><?php echo $gk_retail ? gk_stock_text($totalStock) : escape_output(getAmtP($stock_float)) ?> <?= " " . escape_output($value->unit_name)?></span></td>
                                             <?php
                                         endif
                                         ?>
-                                        <td><?= escape_output(getAmtP($totalTK)) ?></td>
+                                        <td><?= escape_output(getAmtP($gk_retail ? max(0, $totalTK) : $totalTK)) ?></td>
+                                        <?php if ($gk_retail): $gk_p = isset($gk_price[$value->id]) ? $gk_price[$value->id] : 0; $gk_sale_total += max(0, $totalStock) * $gk_p; ?><td><?= escape_output(getAmtP($gk_p)) ?></td><td><?= escape_output(getAmtP(max(0, $totalStock) * $gk_p)) ?></td><?php endif; ?>
                                         <td><?= escape_output(getAmtP($value->alert_quantity) . " " . $value->unit_name2) ?></td>
 
                                     </tr>
@@ -177,6 +187,7 @@
                                         <th></th>
                                         <th class="pull-right"><?php echo lang('total'); ?> =</th>
                                         <th><?= escape_output(getAmtP($grandTotal)) ?></th>
+                                        <?php if ($gk_retail): ?><th></th><th><?= escape_output(getAmtP($gk_sale_total)) ?></th><?php endif; ?>
                                         <th></th>
                                     </tr>
                         </tbody>

@@ -7,6 +7,11 @@
     <p class="gk-help">Here is how your restaurant is doing. <span id="gk-updated">Updated {{ $updated }}</span>, refreshes every minute.</p>
     @php($gkT = app(\App\Support\Tenant::class))
     @if ($gkT->user->isAdmin())
+    <div class="gk-code" title="Staff type this code and their PIN to sign in to the Windows app">
+      <span>Business code for PIN login in the Windows app</span>
+      <b id="gk-code">{{ $gkT->company->slug }}</b>
+      <button type="button" class="gk-btn gk-btn-ghost gk-btn-sm" id="gk-code-copy">Copy</button>
+    </div>
     <p class="gk-help" style="margin-top:4px">
       <a href="https://wa.me/?text={{ rawurlencode(app(\App\Services\DailySummary::class)->text($gkT->company)) }}" target="_blank" rel="noopener">Send today's summary on WhatsApp</a> ·
       Daily summary by {{ \App\Models\PlatformSetting::read('daily_summary_channels', 'email') === 'off' ? 'message is off for everyone' : 'email at 9:30 pm:' }}
@@ -37,6 +42,17 @@
 @endsection
 
 @push('scripts')
+<style>.gk-code{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 2px;padding:7px 12px;border:1px solid #cfdcd5;border-radius:10px;background:#f3faf6;font-size:13px}.gk-code b{font-size:16px;letter-spacing:.3px;user-select:all}</style>
+<script>
+(function () {
+  var b = document.getElementById('gk-code-copy'), c = document.getElementById('gk-code');
+  if (!b) return;
+  try { if (!localStorage.getItem('gk_restaurant_code')) localStorage.setItem('gk_restaurant_code', c.textContent.trim()); } catch (e) {}   // ready on this device's PIN login
+  function done() { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 2000); }
+  function old() { var r = document.createRange(); r.selectNodeContents(c); var s = getSelection(); s.removeAllRanges(); s.addRange(r); if (document.execCommand('copy')) done(); }
+  b.onclick = function () { if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(c.textContent.trim()).then(done, old); else old(); };
+})();
+</script>
 <script>
 // Live refresh: reload the figures every minute without reloading the page.
 setInterval(function () {

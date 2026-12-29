@@ -7,7 +7,7 @@
     <form method="get" style="display:flex;gap:8px;min-width:280px"><input name="q" value="{{ $q }}" placeholder="Search number, customer or phone"><button class="gk-btn gk-btn-ghost gk-btn-sm">Search</button></form>
     <div class="gkd-acts">
       <a class="gk-btn gk-btn-ghost gk-btn-sm" href="{{ request()->fullUrlWithQuery(['export' => 'xlsx']) }}">Download Excel</a>
-      <a class="gk-btn gk-btn-primary gk-btn-sm" href="{{ route('docs.create', $plural) }}">New {{ ['quote' => 'quotation', 'invoice' => 'invoice', 'lpo' => 'LPO'][$kind] }}</a>
+      @if ($canAdd)<a class="gk-btn gk-btn-primary gk-btn-sm" href="{{ route('docs.create', $plural) }}">New {{ ['quote' => 'quotation', 'invoice' => 'invoice', 'lpo' => 'LPO'][$kind] }}</a>@endif
     </div>
   </div>
   @if ($open !== null)<div class="gk-card" style="padding:14px 18px"><span class="gk-help">Customers still owe on invoices</span><div style="font-size:24px;font-weight:800">{{ $cur }} {{ number_format($open) }}</div></div>@endif

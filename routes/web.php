@@ -189,6 +189,13 @@ Route::controller(\App\Http\Controllers\Site\RoomsController::class)->group(func
     Route::post('rooms/{slug}', 'store')->where('slug', '[a-z0-9-]+')->middleware('throttle:6,10')->name('rooms.request');
 });
 
+// Shops: stock left and its value, the numbers on the POS items, and the zero-stock rule.
+Route::middleware('restaurant')->prefix('stock')->name('stock.')->controller(\App\Http\Controllers\Restaurant\StockController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('left', 'left')->name('left');
+    Route::post('rule', 'rule')->name('rule');
+});
+
 // Sales → Quotations and Invoices.
 Route::middleware('restaurant')->prefix('documents')->name('docs.')->controller(\App\Http\Controllers\Restaurant\DocumentsController::class)->group(function () {
     Route::get('{plural}', 'index')->whereIn('plural', ['quotes', 'invoices', 'lpos'])->name('index');
@@ -201,6 +208,7 @@ Route::middleware('restaurant')->prefix('documents')->name('docs.')->controller(
     Route::post('{id}', 'update')->whereNumber('id')->name('update');
     Route::post('{id}/convert', 'convert')->whereNumber('id')->name('convert');
     Route::post('{id}/status', 'setStatus')->whereNumber('id')->name('status');
+    Route::post('{id}/receive', 'receive')->whereNumber('id')->name('receive');
     Route::post('{id}/pay', 'pay')->whereNumber('id')->name('pay');
     Route::post('{id}/payment/{payment}/delete', 'unpay')->whereNumber('id')->whereNumber('payment')->name('unpay');
     Route::post('{id}/delete', 'destroy')->whereNumber('id')->name('destroy');
@@ -211,9 +219,12 @@ Route::middleware('restaurant')->prefix('documents/receipts')->name('receipts.')
     Route::get('/', 'index')->name('index');
     Route::get('{id}/pdf', 'pdf')->whereNumber('id')->name('pdf');
     Route::post('{id}/email', 'email')->whereNumber('id')->middleware('throttle:20,1')->name('email');
+    Route::get('payments', 'payments')->name('payments');
+    Route::get('payments/{id}/pdf', 'paymentPdf')->whereNumber('id')->name('payments.pdf');
+    Route::post('payments/{id}/email', 'paymentEmail')->whereNumber('id')->middleware('throttle:20,1')->name('payments.email');
 });
 // The private PDF link sent to customers and suppliers on WhatsApp (signed, no login)
-Route::get('paper/{type}/{id}', [\App\Http\Controllers\Site\PaperController::class, 'show'])->whereIn('type', ['doc', 'sale', 'stay'])->whereNumber('id')
+Route::get('paper/{type}/{id}', [\App\Http\Controllers\Site\PaperController::class, 'show'])->whereIn('type', ['doc', 'sale', 'stay', 'due'])->whereNumber('id')
     ->middleware(['signed', 'throttle:60,1'])->name('paper.public');
 
 // Gokatale AI (button on every back-office page)

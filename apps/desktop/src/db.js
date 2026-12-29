@@ -45,6 +45,14 @@ class Db {
   markProblem(uid, err, hard) {
     this.d.prepare('UPDATE sales SET status = ?, error = ?, tries = tries + 1 WHERE uid = ?').run(hard ? 'problem' : 'waiting', String(err).slice(0, 500), uid);
   }
+  // Pieces of each item sold here that a stock count from the website (taken at the time given) does not know yet.
+  soldSince(at) {
+    const n = {};
+    this.d.prepare("SELECT order_json FROM sales WHERE status != 'sent' OR sent_at > ?").all(at).forEach((r) => {
+      JSON.parse(r.order_json).items.forEach((i) => { n[i.food_menu_id] = (n[i.food_menu_id] || 0) + Number(i.qty); });
+    });
+    return n;
+  }
   updateOrder(uid, order) { this.d.prepare('UPDATE sales SET order_json = ? WHERE uid = ?').run(JSON.stringify(order), uid); }
   sales(day) {
     return this.d.prepare("SELECT uid, sale_no, created_at, total, customer, payment, status, error, server_id FROM sales WHERE substr(created_at, 1, 10) = ? ORDER BY created_at DESC").all(day);

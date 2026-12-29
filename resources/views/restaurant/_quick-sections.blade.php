@@ -20,6 +20,7 @@
     @if ($L['can']['add'])
     <form class="gk-q-add" autocomplete="off">
       @foreach ($fields as $col => [$label, $type, $req, $def])
+        @continue($type === 'info')
         @if ($type === 'area' || $type === 'select')
           <select name="{{ $col }}" class="gk-q-in" @if($type === 'area') data-area-select @endif title="{{ $label }}">
             @if ($type === 'select' && ! $req)<option value="">{{ $label }}</option>@endif

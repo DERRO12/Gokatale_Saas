@@ -5,9 +5,11 @@
   <div class="gk-card">
     <h2 style="margin-top:0">E-receipts</h2>
     <p class="gk-help" style="margin-top:-6px">Send any sale's receipt as a PDF: download it, email it, or send the customer a WhatsApp message with a link to the PDF.</p>
+    @include('restaurant.receipts._tabs')
     <form method="get" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
       <div class="gk-field" style="margin:0"><label>Receipt number, customer or phone</label><input name="q" value="{{ $q }}" placeholder="Search"></div>
       <div class="gk-field" style="margin:0"><label>Day</label><input type="date" name="date" value="{{ $day }}"></div>
+      @if ($tab === 'credit')<input type="hidden" name="credit" value="1">@endif
       <button class="gk-btn gk-btn-ghost gk-btn-sm">Find</button>
     </form>
   </div>

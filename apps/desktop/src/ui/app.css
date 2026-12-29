@@ -55,6 +55,7 @@ a { color: var(--g); }
 .item:active { transform: scale(.97); } .item:hover { border-color: var(--g); }
 .item img { width: 100%; height: 74px; object-fit: cover; border-radius: 8px; margin-bottom: 6px; }
 .item b { font-weight: 600; } .item span { color: var(--g); font-weight: 600; margin-top: 4px; }
+.left { display: block; margin-top: 3px; font-style: normal; font-size: 12px; font-weight: 600; color: #166534; } .left.low { color: #92400e; } .left.out { color: #b42318; }
 .empty { color: var(--m); padding: 30px; text-align: center; grid-column: 1 / -1; }
 
 .cart { width: 400px; background: #fff; border-left: 1px solid var(--line); display: flex; flex-direction: column; }

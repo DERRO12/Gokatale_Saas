@@ -11,4 +11,5 @@
 .gkd-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .gkd-acts{display:flex;gap:8px;flex-wrap:wrap}
 .gkd input,.gkd select,.gkd textarea{padding:7px 9px;border:1px solid #cfdcd5;border-radius:8px;font-size:14px;width:100%;box-sizing:border-box}
+.gkd .gk-card input:not([type=checkbox]):not([type=radio]):not(#gkdscan),.gkd .gk-card select{padding:7px 9px;font-size:14px;min-height:36px;height:auto}
 </style>

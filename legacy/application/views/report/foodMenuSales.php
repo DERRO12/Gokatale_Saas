@@ -1,4 +1,12 @@
 <link rel="stylesheet" href="<?php echo base_url(); ?>assets/dist/css/custom/foodMenuSales.css">
+<?php
+// Gokatale: a shop also sees what is left of each item it sold.
+$gk_left = array(); $gk_retail = gk_is_retail_company();
+if ($gk_retail && !empty($outlet_id)) {
+    require_once FCPATH . '../resources/gk/stock.php';
+    foreach ($this->db->query(gk_stock_sql((int) $this->session->userdata('company_id'), (int) $outlet_id))->result() as $r) $gk_left[$r->food_id] = $r;
+}
+?>
 
 <section class="main-content-wrapper">
 
@@ -98,6 +106,7 @@
                                 <th><?php echo lang('food_menu'); ?>(<?php echo lang('code'); ?>)</th>
                                 <th><?php echo lang('category'); ?></th>
                                 <th><?php echo lang('quantity'); ?></th>
+                                <?php if ($gk_retail): ?><th>In stock now</th><?php endif; ?>
                             </tr>
                         </thead>
                         <tbody>
@@ -112,6 +121,7 @@
                                 <td><?php echo escape_output($value->menu_name) ?></td>
                                 <td><?php echo escape_output($value->category_name) ?></td>
                                 <td><?php echo escape_output($value->totalQty) ?></td>
+                                <?php if ($gk_retail): $gk_s = isset($value->food_menu_id, $gk_left[$value->food_menu_id]) ? $gk_left[$value->food_menu_id] : null; ?><td<?php echo $gk_s && $gk_s->stock_left <= $gk_s->alert ? ' style="color:red"' : ''; ?>><?php echo $gk_s ? gk_stock_text($gk_s->stock_left) : ''; ?></td><?php endif; ?>
                             </tr>
                             <?php
                                 }

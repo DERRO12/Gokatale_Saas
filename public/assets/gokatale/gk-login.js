@@ -15,6 +15,11 @@
     else if (email && !email.value && window.innerWidth > 980) email.focus();
     var code = document.getElementById('restaurant_code');
     if (code && !code.value) code.value = localStorage.getItem('gk_restaurant_code') || '';
+    // This device signed in with a PIN last time: open that side again, with the code filled in.
+    var pin = document.querySelector('.btn_pin_trigger'), how = document.getElementById('active_login_button_hidden');
+    if (code && code.value && pin && how && how.value !== '2' && localStorage.getItem('gk_login_tab') === '2')
+      $(function () { pin.click();   // after the page's own script is ready
+        setTimeout(function () { var f = document.querySelector('#loginpin input'); if (f) f.focus(); }, 300); });
   } catch (e) {}
 
   var eye = document.getElementById('gkl-eye');
@@ -37,6 +42,8 @@
       else if (remember && !remember.checked) localStorage.removeItem('gk_login_email');
       var code = document.getElementById('restaurant_code');
       if (code && code.value) localStorage.setItem('gk_restaurant_code', code.value.trim());
+      var how = document.getElementById('active_login_button_hidden');
+      if (how) localStorage.setItem('gk_login_tab', how.value);
     } catch (e) {}
     var b = form.querySelector('.gkl-submit'); if (b) b.classList.add('busy');
   });

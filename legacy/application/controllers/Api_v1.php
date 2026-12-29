@@ -80,6 +80,7 @@ class Api_v1 extends Cl_Controller {
             'post app/session' => 'app_session',
             'get announcements' => 'announcements',
             'get pos/bootstrap' => 'pos_bootstrap',
+            'get pos/stock' => 'pos_stock',
             'get customers' => 'customers',
             'post customers' => 'customer_create',
             'get sales' => 'sales',
@@ -294,9 +295,28 @@ class Api_v1 extends Cl_Controller {
             'payment_methods' => $db->select('id, name, description, order_by')->where('company_id', $cid)->where('del_status', 'Live')->order_by('order_by')->get('tbl_payment_methods')->result(),
             'counters' => $db->select('id, name')->where('outlet_id', $oid)->where('del_status', 'Live')->get('tbl_counters')->result(),
             'denominations' => $db->select('id, amount')->where('company_id', $cid)->where('del_status', 'Live')->order_by('amount')->get('tbl_denominations')->result(),
-            'staff' => $db->select('id, full_name, designation, role, outlets, login_pin')->where('company_id', $cid)->where('del_status', 'Live')->where('active_status', 'Active')->get('tbl_users')->result(),
+            // may_discount: the "give discount" right of the person's role, which the till keeps to.
+            'staff' => $db->query("SELECT u.id, u.full_name, u.designation, u.role, u.outlets, u.login_pin, IF(u.role='Admin' OR EXISTS (SELECT 1 FROM tbl_role_access ra JOIN tbl_access a ON a.id=ra.access_child_id
+                WHERE ra.role_id=u.role_id AND (ra.del_status='Live' OR ra.del_status IS NULL) AND a.parent_id=73 AND a.function_name='pos_4'),1,0) may_discount
+                FROM tbl_users u WHERE u.company_id=? AND u.del_status='Live' AND u.active_status='Active'", array($cid))->result(),
             'customers' => $customers,
+            'stock' => $this->stock_left($cid, $oid),
         ));
+    }
+
+    /** What a shop's till shows on each item and keeps to while selling: {sell_zero, items: {id: [left, warn below]}}. */
+    private function pos_stock() {
+        if (!$this->auth()) return;
+        $this->json(array('ok' => true, 'stock' => $this->stock_left((int) $this->ctx['company']->id, $this->outlet_id())));
+    }
+
+    private function stock_left($cid, $oid) {
+        $c = $this->db->select('gk_business_type, gk_sell_zero')->where('id', $cid)->get('tbl_companies')->row();
+        if (!$oid || $c->gk_business_type !== 'retail') return null;
+        require_once FCPATH . '../resources/gk/stock.php';
+        $items = array();
+        foreach ($this->db->query('SELECT s.* FROM (' . gk_stock_sql($cid, (int) $oid) . ') s JOIN tbl_food_menus m ON m.id=s.food_id AND COALESCE(m.is_variation,0)<>1')->result() as $r) $items[$r->food_id] = array((float) $r->stock_left, (float) $r->alert);
+        return array('sell_zero' => (int) $c->gk_sell_zero === 1, 'items' => (object) $items);
     }
 
     private function customers() {

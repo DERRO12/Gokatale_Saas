@@ -14,7 +14,8 @@
       ."\n\nPDF: ".$pdfLink;
   $plural = \App\Http\Controllers\Restaurant\DocumentsController::PLURAL[$doc->kind];
   $long = $doc->kind === 'lpo' ? 'purchase order' : strtolower($label);
-  $editable = $doc->status !== 'converted' && ! ($doc->kind === 'invoice' && (float) $doc->paid > 0);
+  $changeable = $doc->status !== 'converted' && ! $received && ! ($doc->kind === 'invoice' && (float) $doc->paid > 0);
+  $editable = $changeable && $may('update');
 @endphp
 @section('content')
 @include('restaurant.documents._style')
@@ -29,19 +30,46 @@
       <a class="gk-btn gk-btn-ghost gk-btn-sm" target="_blank" href="{{ route('docs.show', ['id' => $doc->id, 'print' => 1]) }}">Print</a>
       <a class="gk-btn gk-btn-ghost gk-btn-sm" target="_blank" rel="noopener" href="https://wa.me/{{ $phone }}?text={{ rawurlencode($wa) }}">Send on WhatsApp</a>
       @if ($editable)<a class="gk-btn gk-btn-ghost gk-btn-sm" href="{{ route('docs.edit', $doc->id) }}">Edit</a>@endif
-      @if ($doc->kind === 'quote' && $doc->status !== 'converted')
+      @if ($doc->kind === 'quote' && $doc->status !== 'converted' && $may('add'))
         <form method="post" action="{{ route('docs.convert', $doc->id) }}">@csrf<button class="gk-btn gk-btn-primary gk-btn-sm">Turn into invoice</button></form>
+      @endif
+      @if ($doc->kind === 'quote' && $doc->status !== 'converted' && $may('update'))
         @foreach (['accepted' => 'Accepted', 'declined' => 'Declined'] as $s => $l)@if ($doc->status !== $s)<form method="post" action="{{ route('docs.status', $doc->id) }}">@csrf<input type="hidden" name="status" value="{{ $s }}"><button class="gk-btn gk-btn-ghost gk-btn-sm">Mark {{ strtolower($l) }}</button></form>@endif @endforeach
       @endif
-      @if ($doc->kind === 'lpo')
-        @foreach (['received' => 'Mark goods received', 'cancelled' => 'Cancel LPO', 'open' => 'Reopen'] as $st => $l)@if ($doc->status !== $st && ! ($st === 'open' && $doc->status === 'open'))<form method="post" action="{{ route('docs.status', $doc->id) }}">@csrf<input type="hidden" name="status" value="{{ $st }}"><button class="gk-btn gk-btn-ghost gk-btn-sm">{{ $l }}</button></form>@endif @endforeach
-        @if ($doc->status === 'received')<a class="gk-btn gk-btn-ghost gk-btn-sm" href="{{ url('Purchase/addEditPurchase') }}">Enter it as a purchase (adds stock)</a>@endif
+      @if ($doc->kind === 'lpo' && $purchases->isEmpty() && $may('update'))
+        @foreach (['cancelled' => 'Cancel LPO', 'open' => 'Reopen'] as $st => $l)@if ($doc->status !== $st && ! ($st === 'open' && $doc->status === 'open'))<form method="post" action="{{ route('docs.status', $doc->id) }}">@csrf<input type="hidden" name="status" value="{{ $st }}"><button class="gk-btn gk-btn-ghost gk-btn-sm">{{ $l }}</button></form>@endif @endforeach
       @endif
-      @if ($doc->kind === 'invoice' && $doc->status !== 'cancelled' && (float) $doc->paid == 0)
-        <form method="post" action="{{ route('docs.status', $doc->id) }}" onsubmit="return confirm('Cancel this invoice? It will be taken out of the accounts.')">@csrf<input type="hidden" name="status" value="cancelled"><button class="gk-btn gk-btn-ghost gk-btn-sm">Cancel invoice</button></form>
+      @if ($doc->kind === 'invoice' && $doc->status !== 'cancelled' && (float) $doc->paid == 0 && $may('update'))
+        <form method="post" action="{{ route('docs.status', $doc->id) }}" onsubmit="return confirm('Cancel this invoice? It will be taken out of the accounts{{ $doc->takes_stock ? ' and its items go back into stock' : '' }}.')">@csrf<input type="hidden" name="status" value="cancelled"><button class="gk-btn gk-btn-ghost gk-btn-sm">Cancel invoice</button></form>
       @endif
     </div>
   </div>
+
+  @if ($doc->kind === 'lpo' && in_array($doc->status, ['open', 'part received'], true) && $may('receive'))
+  <form class="gk-card" method="post" action="{{ route('docs.receive', $doc->id) }}">@csrf
+    <h2>Goods arrived? Receive them into stock</h2>
+    <p class="gk-help" style="margin-top:0">Change a number if less arrived. The rest stays open on this LPO.</p>
+    <div style="overflow:auto"><table><thead><tr><th>Item</th><th class="n">Ordered</th><th class="n">Received before</th><th class="n">Arrived now</th><th class="n">Buying price</th></tr></thead><tbody>
+      @foreach ($items as $i)@php($rest = max(0, (float) $i->qty - (float) $i->received_qty))
+      <tr><td>{{ $i->name }}@unless ($i->food_menu_id)<br><span class="gk-help">Not in your items, so not counted in stock</span>@endunless</td><td class="n">{{ (float) $i->qty }}</td><td class="n">{{ (float) $i->received_qty }}</td>
+        <td class="n"><input type="number" step="any" min="0" name="got[{{ $i->id }}][qty]" value="{{ old("got.{$i->id}.qty", $rest) }}" style="width:100px;text-align:right"></td>
+        <td class="n"><input type="number" step="any" min="0" name="got[{{ $i->id }}][price]" value="{{ old("got.{$i->id}.price", (float) $i->price) }}" style="width:130px;text-align:right"></td></tr>
+      @endforeach
+    </tbody></table></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:12px">
+      <label style="display:grid;gap:3px;font-size:12px">Paid to the supplier now<input type="number" name="paid" step="any" min="0" value="{{ old('paid', 0) }}" style="width:160px"></label>
+      <label style="display:grid;gap:3px;font-size:12px">Paid by<select name="payment_method_id" required style="width:170px">@foreach ($methods as $m)<option value="{{ $m->id }}">{{ $m->name }}</option>@endforeach</select></label>
+      <button class="gk-btn gk-btn-primary gk-btn-sm">Receive into stock</button>
+      <span class="gk-help">What you do not pay now is kept as owed to the supplier.</span>
+    </div>
+  </form>
+  @endif
+  @if ($purchases->isNotEmpty())
+  <div class="gk-card"><h2>Received into stock</h2>
+    <table><thead><tr><th>Date</th><th>Purchase</th><th class="n">Total</th><th class="n">Still owed</th></tr></thead><tbody>
+      @foreach ($purchases as $p)<tr><td>{{ \Carbon\Carbon::parse($p->date)->format('j M Y') }}</td><td>{{ $p->reference_no }}</td><td class="n">{{ number_format($p->grand_total) }}</td><td class="n">{{ number_format($p->due) }}</td></tr>@endforeach
+    </tbody></table></div>
+  @endif
 
   @if ($doc->kind === 'invoice' && $doc->status !== 'cancelled')
   <div class="gk-card">
@@ -52,7 +80,7 @@
         <td class="n"><form method="post" action="{{ route('docs.unpay', [$doc->id, $p->id]) }}" onsubmit="return confirm('Remove this payment?')">@csrf<button class="gk-btn gk-btn-ghost gk-btn-sm">Remove</button></form></td></tr>@endforeach
     </tbody></table>
     @endif
-    @if ($balance > 0.005)
+    @if ($balance > 0.005 && $may('payment'))
     <form method="post" action="{{ route('docs.pay', $doc->id) }}" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:12px">@csrf
       <label style="display:grid;gap:3px;font-size:12px">Amount<input type="number" name="amount" step="any" min="0" value="{{ $balance }}" required style="width:150px"></label>
       <label style="display:grid;gap:3px;font-size:12px">Date<input type="date" name="pay_date" value="{{ now()->toDateString() }}" required style="width:160px"></label>
@@ -60,7 +88,7 @@
       <label style="display:grid;gap:3px;font-size:12px">Note<input name="note" maxlength="190" style="width:200px" placeholder="Receipt or transaction id"></label>
       <button class="gk-btn gk-btn-primary gk-btn-sm">Record payment</button>
     </form>
-    @else<p class="gk-help" style="margin:8px 0 0">Fully paid.</p>@endif
+    @elseif ($balance <= 0.005)<p class="gk-help" style="margin:8px 0 0">Fully paid.</p>@endif
   </div>
   @endif
 
@@ -76,7 +104,7 @@
 
   @include('restaurant.documents._paper')
 
-  @if ($editable && (float) $doc->paid == 0)
+  @if ($changeable && (float) $doc->paid == 0 && $may('delete'))
   <form method="post" action="{{ route('docs.destroy', $doc->id) }}" onsubmit="return confirm('Delete {{ $doc->number }}?')">@csrf<button class="gk-btn gk-btn-ghost gk-btn-sm" style="color:#b42318">Delete {{ strtolower($label) }}</button></form>
   @endif
 </div>

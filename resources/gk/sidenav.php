@@ -28,7 +28,7 @@ if (!function_exists('gk_sidenav_items')) {
                     ['Kitchen and bar screens', 'Kitchen/kitchens', 'view-98'], ['Waiter screen', 'Waiter/panel', 'view-104'],
                 ]],
                 ['Sales', 'Sale/sales', 'view-123', 'M3 3v18h18M7 15l4-4 3 3 5-6', ['sale', 'customer_due_receive', 'promotion', 'documents'], [
-                    ['All sales', 'Sale/sales', 'view-123'], ['Customer payments', 'Customer_due_receive/customerDueReceives', 'view-151'], ['Take a customer payment', 'Customer_due_receive/addCustomerDueReceive', 'add-151'], ['E-receipts (PDF, email, WhatsApp)', 'documents/receipts', 'view-123'], ['Quotations', 'documents/quotes', 'view-123'], ['Invoices', 'documents/invoices', 'view-123'], ['Promotions and discounts', 'Promotion/promotions', 'view-118'],
+                    ['All sales', 'Sale/sales', 'view-123'], ['Customer payments', 'Customer_due_receive/customerDueReceives', 'view-151'], ['Take a customer payment', 'Customer_due_receive/addCustomerDueReceive', 'add-151'], ['E-receipts (PDF, email, WhatsApp)', 'documents/receipts', 'view-123'], ['Quotations', 'documents/quotes', 'view-920'], ['Invoices', 'documents/invoices', 'view-920'], ['Promotions and discounts', 'Promotion/promotions', 'view-118'],
                 ]],
                 ['Customers', 'manage/customers', 'view-249', 'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8z', ['customer'], [
                     ['All customers', 'manage/customers', 'view-249'], ['Birthdays and discounts', 'customer/customers', 'view-249'], ['Import customers', 'customer/uploadCustomer', 'upload_customer-249'],
@@ -38,11 +38,11 @@ if (!function_exists('gk_sidenav_items')) {
                 ['Menu', 'manage/menu-items', 'view-234', 'M4 6h16M4 12h16M4 18h10', ['foodmenu', 'foodmenucategory', 'modifier', 'premadefood'], [
                     ['Items and prices', 'manage/menu-items', 'view-234'], ['Categories', 'manage/menu-categories', 'view-229'], ['Item details (photos, recipes)', 'foodMenu/foodMenus', 'view-234'], ['Barcode labels', 'foodMenu/foodMenuBarcode', 'view-234'], ['Modifiers (extras)', 'modifier/modifiers', 'view-223'], ['Pre-made food', 'PreMadeFood/preMadeFoods', 'view-325'],
                 ]],
-                ['Stock', 'Inventory/index', 'view-129', 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8', ['inventory', 'inventory_adjustment', 'waste', 'ingredient', 'ingredientcategory', 'unit', 'transfer', 'production'], [
-                    ['Stock levels', 'Inventory/index', 'view-129'], ['Running low', 'Inventory/getInventoryAlertList', 'view-173'], ['Stock by menu item', 'Inventory/inventoryFoodMenu', 'view-346'], ['Ingredients', 'manage/ingredients', 'view-217'], ['Ingredient categories', 'manage/ingredient-categories', 'view-207'], ['Units', 'manage/units', 'view-212'], ['Stock corrections', 'Inventory_adjustment/inventoryAdjustments', 'view-131'], ['Waste', 'Waste/wastes', 'view-137'], ['Transfers between outlets', 'Transfer/transfers', 'view-112'], ['Production', 'Production/productions', 'view-340'],
+                ['Stock', 'Inventory/index', 'view-129', 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8', ['stock', 'inventory', 'inventory_adjustment', 'waste', 'ingredient', 'ingredientcategory', 'unit', 'transfer', 'production'], [
+                    ['Stock and value', 'stock', 'view-129'], ['Stock levels', 'Inventory/index', 'view-129'], ['Running low', 'Inventory/getInventoryAlertList', 'view-173'], ['Stock by menu item', 'Inventory/inventoryFoodMenu', 'view-346'], ['Ingredients', 'manage/ingredients', 'view-217'], ['Ingredient categories', 'manage/ingredient-categories', 'view-207'], ['Units', 'manage/units', 'view-212'], ['Stock corrections', 'Inventory_adjustment/inventoryAdjustments', 'view-131'], ['Waste', 'Waste/wastes', 'view-137'], ['Transfers between outlets', 'Transfer/transfers', 'view-112'], ['Production', 'Production/productions', 'view-340'],
                 ]],
                 ['Purchases', 'Purchase/purchases', 'view-106', 'M6 6h15l-2 9H8zM6 6L5 3H2m6 18a1 1 0 100-2 1 1 0 000 2zm10 0a1 1 0 100-2 1 1 0 000 2z', ['purchase', 'supplier', 'supplierpayment'], [
-                    ['Purchases', 'Purchase/purchases', 'view-106'], ['New purchase', 'Purchase/addEditPurchase', 'add-106'], ['Purchase orders (LPO)', 'documents/lpos', 'view-106'], ['Suppliers', 'manage/suppliers', 'view-244'], ['Pay a supplier', 'SupplierPayment/addSupplierPayment', 'add-147'], ['Supplier payments', 'SupplierPayment/supplierPayments', 'view-147'],
+                    ['Purchases', 'Purchase/purchases', 'view-106'], ['New purchase', 'Purchase/addEditPurchase', 'add-106'], ['Purchase orders (LPO)', 'documents/lpos', 'view-910'], ['Suppliers', 'manage/suppliers', 'view-244'], ['Pay a supplier', 'SupplierPayment/addSupplierPayment', 'add-147'], ['Supplier payments', 'SupplierPayment/supplierPayments', 'view-147'],
                 ]],
                 ['Expenses', 'Expense/expenses', 'view-142', 'M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6', ['expense', 'expenseitems'], [
                     ['Expenses', 'Expense/expenses', 'view-142'], ['Add expense', 'Expense/addEditExpense', 'add-142'], ['Expense types', 'manage/expense-types', 'view-255'],
@@ -102,6 +102,7 @@ if (!function_exists('gk_sidenav_items')) {
                     fn ($k) => !in_array($k[1], $hide, true)));
                 // The Stock in group keeps its own list page first.
                 if ($it[0] === 'Purchases' && isset($it[5][0])) $it[5][0][0] = 'Stock received';
+                if ($it[0] === 'Stock') { $it[1] = 'stock'; $it[5] = array_values(array_filter($it[5], fn ($k) => $k[1] !== 'Inventory/index')); }
                 if ($it[0] === 'Online and messages') $it[1] = $it[5][0][1] ?? $it[1];   // its own link is one of the hidden pages
                 $it[0] = $rename[$it[0]] ?? $it[0];
                 $rows[] = $it;
@@ -131,6 +132,10 @@ if (!function_exists('gk_sidenav_items')) {
         $groups = gk_sidenav_items();
         if (!empty($c['retail'])) $groups = gk_sidenav_retail($groups);
         elseif (!empty($c['no_tables'])) $groups = gk_sidenav_no_tables($groups);
+        if (empty($c['retail'])) {   // the shop's stock page counts whole items; kitchens count ingredients
+            foreach ($groups as &$items) foreach ($items as &$it) $it[5] = array_values(array_filter($it[5], fn ($k) => $k[1] !== 'stock'));
+            unset($items, $it);
+        }
         if (empty($c['hotel'])) $groups['Sell'] = array_values(array_filter($groups['Sell'], fn ($i) => $i[0] !== 'Rooms'));
         if (($c['goal'] ?? '') === 'online') {
             usort($groups['Sell'], fn ($a, $b) => ($b[0] === 'Online orders') <=> ($a[0] === 'Online orders'));
@@ -176,9 +181,14 @@ if (!function_exists('gk_sidenav_items')) {
         foreach (gk_sidenav_groups($c) as $group => $items) {
             $rows = '';
             foreach ($items as [$label, $href, $key, $d, $match, $kids]) {
-                if (!$can($key)) continue;
                 $kids = array_values(array_filter($kids, fn ($k) => $can($k[2]) && !(!empty($c['no_apps']) && $k[1] === 'download')));
-                $on = in_array($seg, $match, true) || strtolower($href) === $path || (bool) array_filter($kids, fn ($k) => strtolower($k[1]) === $path);
+                if (!$can($key)) {   // a role with one page of a group, such as Invoices without All sales, still gets that page
+                    if (!$kids) continue;
+                    $href = $kids[0][1];
+                    if (count($kids) === 1) $label = $kids[0][0];
+                }
+                $lpo = strpos($path, 'documents/lpos') === 0;   // LPOs sit under Stock in, the other documents under Sales
+                $on = (in_array($seg, $match, true) && !$lpo) || ($lpo && in_array('purchase', $match, true)) || strtolower($href) === $path || (bool) array_filter($kids, fn ($k) => strtolower($k[1]) === $path);
                 $badge = $label === 'Help and support' && !empty($c['support_new']) ? '<em class="gk-sn-badge" title="New replies from support">' . (int) $c['support_new'] . '</em>' : ($label === 'POS' ? '<em class="gk-sn-badge" data-gk-pulse="open" hidden title="Open orders"></em>' : ($label === 'Online orders' ? '<em class="gk-sn-badge" data-gk-pulse="wa" hidden title="New online orders"></em>' : ($label === 'Rooms' ? '<em class="gk-sn-badge" data-gk-pulse="rooms" hidden title="New room requests"></em>' : '')));
                 $rows .= '<div class="gk-sn-item' . ($on ? ' open' : '') . '">';
                 $rows .= '<a href="' . $e($url($href)) . '" class="gk-sn-link' . ($on ? ' on' : '') . '" data-label="' . $e($label) . '">' . $icon($d) . '<span>' . $e($label) . '</span>' . $badge . '</a>';

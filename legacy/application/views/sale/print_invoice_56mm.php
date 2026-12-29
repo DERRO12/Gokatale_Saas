@@ -63,6 +63,7 @@
                     </p>
                 </div>
 
+                <?php if ((float) $sale_object->due_amount > 0): ?><h4 style="text-align:center;margin:4px 0;font-weight:bold">CREDIT RECEIPT</h4><?php endif; ?>
                 <table style="width:100%">
                     <tr>
                         <td style="text-align:left;font-size:12px;"><b><?php echo $sale_object->sale_no; ?></b></td>
@@ -274,18 +275,6 @@
                             endif;
                         endforeach;?>
 
-<?php
-                        if($sale_object->due_amount && $sale_object->due_amount!="0.00"):
-                        ?>
-                        <tr>
-                           <th><?php echo lang('due_amount'); ?></th>
-                            <th class="text-right">
-                                <?php echo escape_output(getAmtCustom($sale_object->due_amount)); ?>
-                            </th>
-                        </tr>
-                        <?php
-                        endif;
-                        ?>
                   </tbody>
                         </table>
                         <hr style="border-bottom:1px solid black;margin: 0px;">
@@ -326,6 +315,7 @@
                     endif;
                    
                 ?>
+                <?php $this->load->view('sale/gk_credit', array('sale_object' => $sale_object, 'salePaymentDetails' => $salePaymentDetails)); ?>
                 <p style="text-align:center"><?php echo escape_output(($sale_object->paid_date_time)); ?></p>
                 <p class="text-center"> <?php echo escape_output(getCompanyInfo()->invoice_footer) ?></p>
                 <p class="text-center" style="font-size:10px;margin-top:4px">Powered by Gokatale POS · <?php echo htmlspecialchars(parse_url(base_url(), PHP_URL_HOST) ?: "gokatale.tech"); ?></p>

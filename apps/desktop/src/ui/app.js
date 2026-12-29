@@ -36,7 +36,7 @@
     if (S.signedIn && S.catalog) showTill(); else showLogin();
   }
 
-  gk.on('status', (st) => { if (!S) return; Object.assign(S, st); renderStatus(); });
+  gk.on('status', (st) => { if (!S) return; const before = JSON.stringify(S.stock); Object.assign(S, st); renderStatus(); if (cat && !$('till').hidden && JSON.stringify(S.stock) !== before) renderItems(); });
   gk.on('catalog', (c) => { if (!S) return; S.catalog = c; cat = c; prepareCatalog(); renderCats(); renderItems(); renderTypes(); renderCart(); });
   gk.on('toast', (t) => toast(t.text, t.kind));
 
@@ -45,6 +45,10 @@
   let loginTab = 'email';
   function showLogin() {
     $('till').hidden = true; $('login').hidden = false;
+    // The business code used last on this computer stays, so staff type only their PIN.
+    const code = localStorage.getItem('gk_code');
+    if (code) document.querySelector('[name=code]').value = code;
+    if (code && localStorage.getItem('gk_login_tab') === 'code') { document.querySelector('.tab[data-tab=code]').click(); setTimeout(() => document.querySelector('[name=pin]').focus(), 60); return; }
     setTimeout(() => (loginTab === 'email' ? document.querySelector('[name=email]') : document.querySelector('[name=code]')).focus(), 50);
   }
   document.querySelectorAll('.tab').forEach((b) => b.onclick = () => {
@@ -61,7 +65,10 @@
     $('loginBtn').disabled = false; $('loginBtn').textContent = 'Sign in';
     if (!r.ok) { $('loginErr').textContent = r.error; $('loginErr').hidden = false; return; }
     e.target.reset();
-    S = r.state; showTill();
+    S = r.state;
+    if (S.profile.restaurant.code) localStorage.setItem('gk_code', S.profile.restaurant.code);
+    localStorage.setItem('gk_login_tab', loginTab);
+    showTill();
   };
   $('signupLink').onclick = (e) => { e.preventDefault(); gk.call('site:signup'); };
   $('loginSettings').onclick = (e) => { e.preventDefault(); gk.call('settings:open'); };
@@ -170,6 +177,25 @@
 
   function orderType() { return retail() ? 2 : (cart.order_type || Number(co().default_order_type) || 1); }
 
+  /* Shops: what is left of an item, and the owner's rule about selling at zero stock. */
+  const stockOf = (id) => (S.stock && S.stock.items ? S.stock.items[id] : null);
+  const num = (n) => String(Math.round(n * 100) / 100).replace(/\B(?=(\d{3})+(?!\d)(?!\.))/g, ',');
+  function leftTag(id) {
+    const s = stockOf(id);
+    if (!s) return '';
+    return `<i class="left ${s[0] <= 0 ? 'out' : s[0] <= s[1] ? 'low' : ''}">${s[0] === 0 ? 'Out of stock' : num(s[0]) + (s[0] < 0 ? ' (out of stock)' : ' in stock')}</i>`;
+  }
+  // May the cart hold this many of an item? `line` is the cart line being changed, left out of the count.
+  function room(id, qty, line) {
+    const s = stockOf(id);
+    if (!s || S.stock.sell_zero) return true;
+    const other = cart.items.reduce((a, l) => a + (l !== line && String(l.id) === String(id) ? Number(l.qty) : 0), 0);
+    if (other + qty <= s[0] + 0.0005) return true;
+    const m = allMenus.find((x) => String(x.id) === String(id));
+    toast((m ? m.name : 'This item') + (s[0] > 0 ? ': only ' + num(s[0]) + ' in stock' : ' is out of stock'), 'error');
+    return false;
+  }
+
   function renderItems() {
     const q = $('search').value.trim().toLowerCase();
     const list = menus.filter((m) => (catFilter === 'all' || String(m.category_id) === String(catFilter))
@@ -177,7 +203,7 @@
     const base = S.server.replace(/\/$/, '') + '/images/';
     $('items').innerHTML = list.length ? list.map((m) => `<button class="item" data-id="${esc(m.id)}">
         ${m.photo && S.online ? `<img src="${esc(base + m.photo)}" alt="" onerror="this.remove()">` : ''}
-        <b>${esc(m.name)}</b><span>${money(GkCalc.price(m, cat.outlet, orderType()))}</span></button>`).join('')
+        <b>${esc(m.name)}</b><span>${money(GkCalc.price(m, cat.outlet, orderType()))}</span>${leftTag(m.id)}</button>`).join('')
       : `<div class="empty">${q ? 'No item matches “' + esc(q) + '”.' : 'No items yet. Add items in the back office, then Refresh items and prices.'}</div>`;
     $('items').querySelectorAll('.item').forEach((b) => b.onclick = () => add(b.dataset.id));
   }
@@ -209,7 +235,7 @@
     if (!m) return;
     const vars = variationsOf(m);
     if (vars.length) {
-      return modal(m.name + ': choose', `<div class="methods">${vars.map((v) => `<button data-v="${esc(v.id)}">${esc(v.name.replace(m.name, '').trim() || v.name)}<br><span class="muted small">${money(GkCalc.price(v, cat.outlet, orderType()))}</span></button>`).join('')}</div>`, (b) => {
+      return modal(m.name + ': choose', `<div class="methods">${vars.map((v) => `<button data-v="${esc(v.id)}">${esc(v.name.replace(m.name, '').trim() || v.name)}<br><span class="muted small">${money(GkCalc.price(v, cat.outlet, orderType()))}</span>${leftTag(v.id)}</button>`).join('')}</div>`, (b) => {
         b.querySelectorAll('[data-v]').forEach((x) => x.onclick = () => { closeModal(); add(x.dataset.v); });
       });
     }
@@ -228,6 +254,7 @@
   }
 
   function addLine(m, mods) {
+    if (!room(m.id, 1)) return;
     const key = mods.map((x) => x.id).sort().join(',');
     const parent = Number(m.parent_id) ? allMenus.find((p) => String(p.id) === String(m.parent_id)) : null;
     const name = parent && !m.name.includes(parent.name) ? parent.name + ' ' + m.name : m.name;
@@ -256,9 +283,9 @@
         <div class="qty"><button data-dec="${i}">−</button><input data-qty="${i}" value="${esc(l.qty)}"><button data-inc="${i}">+</button></div>
         <div class="am">${money(l.amount)}</div></div>`).join('')
       : '<div class="empty">Tap an item to start a sale.</div>';
-    $('lines').querySelectorAll('[data-inc]').forEach((b) => b.onclick = () => { cart.items[b.dataset.inc].qty = Number(cart.items[b.dataset.inc].qty) + 1; renderCart(); });
+    $('lines').querySelectorAll('[data-inc]').forEach((b) => b.onclick = () => { const l = cart.items[b.dataset.inc]; if (room(l.id, Number(l.qty) + 1, l)) l.qty = Number(l.qty) + 1; renderCart(); });
     $('lines').querySelectorAll('[data-dec]').forEach((b) => b.onclick = () => { const l = cart.items[b.dataset.dec]; l.qty = Number(l.qty) - 1; if (l.qty <= 0) cart.items.splice(b.dataset.dec, 1); renderCart(); });
-    $('lines').querySelectorAll('[data-qty]').forEach((inp) => inp.onchange = () => { const v = Number(inp.value); if (v > 0) cart.items[inp.dataset.qty].qty = Math.round(v * 1000) / 1000; else cart.items.splice(inp.dataset.qty, 1); renderCart(); });
+    $('lines').querySelectorAll('[data-qty]').forEach((inp) => inp.onchange = () => { const v = Number(inp.value); const l = cart.items[inp.dataset.qty]; if (v > 0) { if (room(l.id, v, l)) l.qty = Math.round(v * 1000) / 1000; } else cart.items.splice(inp.dataset.qty, 1); renderCart(); });
     $('lines').querySelectorAll('[data-note]').forEach((d) => d.onclick = () => noteDialog(Number(d.dataset.note)));
     $('tSub').textContent = money(t.sub);
     $('tDisc').textContent = t.discount ? '−' + money(t.discount) : money(0);
@@ -290,8 +317,14 @@
     });
   }
 
+  // The person selling (PIN) or signed in needs the "give discount" right of their role.
+  function mayDiscount() {
+    const u = (cat.staff || []).find((x) => String(x.id) === String(staff ? staff.id : S.profile.user.id));
+    return !u || u.may_discount === undefined || Number(u.may_discount) === 1;
+  }
   $('discBtn').onclick = (e) => {
     e.preventDefault();
+    if (!mayDiscount()) return toast('Your role does not allow discounts. Ask the owner.', 'error');
     const d = cart.discount;
     modal('Discount', `<div class="row"><select id="dType"><option value="percentage">Percent (%)</option><option value="fixed">Amount (${esc(co().currency)})</option></select>
       <input id="dVal" type="number" min="0" value="${esc(d.value || '')}" placeholder="0"></div><div class="split"><button class="btn" id="dNone">No discount</button><button class="btn primary" id="dOk">Apply</button></div>`, (b) => {

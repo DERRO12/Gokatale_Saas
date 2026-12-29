@@ -86,6 +86,21 @@ class Purchase extends Cl_Controller {
         $data['main_content'] = $this->load->view('purchase/purchases', $data, TRUE);
         $this->load->view('userHome', $data);
     }
+    /** Goods received on an LPO and now removed: the LPO waits for them again. */
+    private function reopenLpo($id) {
+        $p = $this->db->query("SELECT gk_doc_id, outlet_id FROM tbl_purchase WHERE id=? AND del_status='Live' AND gk_doc_id IS NOT NULL", array($id))->row();
+        if (!$p) return;
+        $doc = (int) $p->gk_doc_id;   // an LPO line keeps the stock line it is for (tbl_ingredients) in food_menu_id
+        foreach ($this->db->query("SELECT ingredient_id, SUM(quantity_amount) q FROM tbl_purchase_ingredients WHERE purchase_id=? AND del_status='Live' GROUP BY ingredient_id", array($id))->result() as $l) {
+            $left = (float) $l->q;
+            foreach ($this->db->query('SELECT id, received_qty FROM gk_doc_items WHERE doc_id=? AND food_menu_id=? AND received_qty>0', array($doc, (int) $l->ingredient_id))->result() as $it) {
+                $take = min($left, (float) $it->received_qty); $left -= $take;
+                $this->db->query('UPDATE gk_doc_items SET received_qty=received_qty-? WHERE id=?', array($take, (int) $it->id));
+            }
+        }
+        $some = $this->db->query('SELECT 1 FROM gk_doc_items WHERE doc_id=? AND received_qty>0 LIMIT 1', array($doc))->num_rows() > 0;
+        $this->db->query("UPDATE gk_docs SET status=? WHERE id=? AND kind='lpo'", array($some ? 'part received' : 'open', $doc));
+    }
      /**
      * delete Purchase
      * @access public
@@ -130,6 +145,7 @@ class Purchase extends Cl_Controller {
     }
     public function deletePurchase($id) {
         $id = $this->custom->encrypt_decrypt($id, 'decrypt');
+        $this->reopenLpo((int) $id);
         $this->Common_model->deleteStatusChangeWithChild($id, $id, "tbl_purchase", "tbl_purchase_ingredients", 'id', 'purchase_id');
         $this->session->set_flashdata('exception', lang('delete_success'));
         redirect('Purchase/purchases');

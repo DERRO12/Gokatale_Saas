@@ -87,18 +87,37 @@ function profile() { return db.get('profile'); }
 function state() {
   return {
     signedIn: !!token() && !!profile(), profile: profile(), catalog: db.catalog(), counts: db.counts(), online, needsLogin, blocked,
-    version: app.getVersion(), server: server(), lastSync: db.get('last_sync'), printKot: cfg.printKot,
+    version: app.getVersion(), server: server(), lastSync: db.get('last_sync'), stock: stockNow(), printKot: cfg.printKot,
   };
 }
-function push() { if (win && !win.isDestroyed()) win.webContents.send('status', { counts: db.counts(), online, needsLogin, blocked, lastSync: db.get('last_sync') }); }
+function push() { if (win && !win.isDestroyed()) win.webContents.send('status', { counts: db.counts(), online, needsLogin, blocked, lastSync: db.get('last_sync'), stock: stockNow() }); }
+
+/* Shops: what is left of each item. The website counts it; sales made here since that count are taken off. */
+function stockNow() {
+  const s = db.get('stock');
+  if (!s || !s.items) return null;
+  const items = { ...s.items };
+  Object.entries(db.soldSince(s.at)).forEach(([id, n]) => { if (items[id]) items[id] = [Math.round((items[id][0] - n) * 1000) / 1000, items[id][1]]; });
+  return { sell_zero: s.sell_zero, items };
+}
+async function pullStock() {
+  const cat = db.catalog();
+  if (!token() || needsLogin || !cat || cat.company.gk_business_type !== 'retail') return;
+  const at = new Date().toISOString();
+  const { j } = await api('GET', 'pos/stock?outlet_id=' + profile().outlet_id);
+  if (j.ok) { db.set('stock', j.stock ? { ...j.stock, at } : null); push(); }
+}
 
 async function pullCatalog() {
+  const at = new Date().toISOString();
   const { status, j } = await api('GET', 'pos/bootstrap?outlet_id=' + (profile() ? profile().outlet_id : ''));
   if (status === 401) { needsLogin = true; push(); throw new Error('Please sign in again.'); }
   if (status === 402 || status === 403) { blocked = j.error || 'Your plan does not include the app.'; push(); throw new Error(blocked); }
   if (!j.ok) throw new Error(j.error || 'Could not load items.');
   blocked = '';
   db.saveCatalog(j);
+  db.set('stock', j.stock ? { ...j.stock, at } : null);
+  push();
   if (win && !win.isDestroyed()) win.webContents.send('catalog', db.catalog());
   return j;
 }
@@ -125,6 +144,13 @@ function saveSale(cart) {
   if (!cat || !pr) throw new Error('Not signed in.');
   if (!cart.items || !cart.items.length) throw new Error('The cart is empty.');
   const t = Calc.totals(cart, cat.company);
+  const st = stockNow();
+  if (st && !st.sell_zero) {   // the owner's rule: nothing is sold beyond what is left
+    const want = {};
+    cart.items.forEach((l) => { want[l.id] = (want[l.id] || 0) + Number(l.qty); });
+    const short = cart.items.find((l) => st.items[l.id] && want[l.id] > st.items[l.id][0] + 0.0005);
+    if (short) throw new Error(short.name + ': only ' + Math.max(0, st.items[short.id][0]) + ' in stock.');
+  }
   const uid = crypto.randomUUID();
   const counter = (cat.counters || [])[0] || {};
   const o = Calc.order(cart, t, { company: cat.company, uid, sale_no: nextSaleNo(), date_time: nowLocal(), user_id: pr.user.id, user_name: pr.user.name,
@@ -669,6 +695,7 @@ if (!app.requestSingleInstanceLock()) {
     createWindow();
     // Send waiting sales every 20 seconds; refresh items and prices every 10 minutes.
     setInterval(syncNow, 20000);
+    setInterval(() => pullStock().catch(() => {}), 45000);
     setInterval(() => { if (token() && !needsLogin) pullCatalog().catch(() => {}); }, 10 * 60000);
     setTimeout(() => { if (token()) { pullCatalog().catch(() => {}); syncNow(); } }, 3000);
     setTimeout(() => checkUpdate(false), 20000);

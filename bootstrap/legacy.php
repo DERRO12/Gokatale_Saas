@@ -35,6 +35,7 @@ return new class
         'rooms',
         'accounts',
         'documents',
+        'stock',
         'paper',
         'manage',
         'welcome',
