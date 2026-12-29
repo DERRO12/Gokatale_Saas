@@ -1295,6 +1295,23 @@ class Sale extends Cl_Controller {
      * @return int
      * @param no
      */
+    /** The kitchen line an order line was sent as (and takes it off the list), or null for a new line. */
+    private function gk_match_kitchen_row(array &$rows, $item, array $reserved) {
+        $prev = isset($item->item_previous_id) ? (int)$item->item_previous_id : 0;
+        $found = null;
+        foreach($rows as $row){
+            if($prev && (int)$row->previous_id === $prev){ $found = $row; break; }
+        }
+        if(!$found){
+            foreach($rows as $row){
+                if((int)$row->food_menu_id !== (int)$item->food_menu_id || isset($reserved[(int)$row->previous_id])) continue;
+                if(!$found || (float)$row->qty == (float)$item->qty) $found = $row;
+                if((float)$row->qty == (float)$item->qty) break;
+            }
+        }
+        if($found) unset($rows[$found->id]);
+        return $found;
+    }
     public function add_kitchen_sale_by_ajax(){
         //check creating invoice
         $status_creating_invocie = true;
@@ -1462,7 +1479,15 @@ class Sale extends Cl_Controller {
             }
             if($sale_id>0 && count($order_details->items)>0){
                 $previous_food_id = 0;
-                $arr_item_id = array();
+                // The lines already sent to the kitchen. A changed order updates them; only new lines are added.
+                $gk_rows = array();
+                foreach($this->db->where('sales_id', $sale_id)->where('del_status', 'Live')->order_by('id', 'ASC')->get('tbl_kitchen_sales_details')->result() as $gk_row){
+                    $gk_rows[$gk_row->id] = $gk_row;
+                }
+                $gk_reserved = array();
+                foreach($order_details->items as $gk_item){
+                    if(isset($gk_item->item_previous_id) && (int)$gk_item->item_previous_id) $gk_reserved[(int)$gk_item->item_previous_id] = true;
+                }
                 foreach($order_details->items as $key_counter=>$item){
                     $tmp_var_111 = isset($item->p_qty) && $item->p_qty && $item->p_qty!='undefined'?$item->p_qty:0;
                     $tmp = $item->qty-$tmp_var_111;
@@ -1512,22 +1537,7 @@ class Sale extends Cl_Controller {
 
                     $holds_details_id = '';
                     if($sale_id){
-                        $check_exist_item = null;
-                        if(isset($item->item_previous_id) && $item->item_previous_id){
-                            $this->db->select('*');
-                            $this->db->from('tbl_kitchen_sales_details');
-                            $this->db->where('sales_id', $sale_id);
-                            $this->db->where('previous_id', $item->item_previous_id);
-                            $this->db->where('del_status', 'Live');
-                            $check_exist_item = $this->db->get()->row();
-                        }
-                        if(!$check_exist_item){
-                            $preview_id_counter_value = isset($arr_item_id[$item->food_menu_id]) && $arr_item_id[$item->food_menu_id]?$arr_item_id[$item->food_menu_id]:0;
-                            $arr_item_id[$item->food_menu_id] = $preview_id_counter_value + 1;
-                            if(isset($item->item_previous_id) && $item->item_previous_id){
-                                $check_exist_item = checkExistItem($sale_id,$item->food_menu_id,$preview_id_counter_value);
-                            }
-                        }
+                        $check_exist_item = $this->gk_match_kitchen_row($gk_rows, $item, $gk_reserved);
                         if(isset($check_exist_item) && $check_exist_item){
                             $holds_details_id = $check_exist_item->id;
                             if($item->qty!=$check_exist_item->qty){
@@ -1594,6 +1604,11 @@ class Sale extends Cl_Controller {
                             $i++;
                         }
                     }
+                }
+                // Lines of the order that are no longer in it.
+                foreach($gk_rows as $gk_row){
+                    $this->db->delete('tbl_kitchen_sales_details', array('id' => $gk_row->id));
+                    $this->db->delete('tbl_kitchen_sales_details_modifiers', array('sales_details_id' => $gk_row->id));
                 }
             }
             $this->db->trans_complete();

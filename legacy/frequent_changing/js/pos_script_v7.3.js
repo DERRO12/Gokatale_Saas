@@ -1984,7 +1984,7 @@
                         let content_data_popup_print = Array.isArray(data.content_data_popup_print) ? data.content_data_popup_print : [];
                         let network_print_data = content_data_direct_print.length
                             ? content_data_direct_print
-                            : buildKotRelayPayloadFromPopupRecords(content_data_popup_print, 1);
+                            : [];   // browser pop-up printers have no print server
                         let hasDirectPrint = false;
                         let hasPopupPrint = content_data_popup_print.length > 0;
 
@@ -12223,6 +12223,15 @@
       });
     }
 
+    // The order (JSON text, as the local store keeps it) with only the items these kitchens cook.
+    function kot_order_for_kitchens(order_json, kitchen_ids) {
+      let order = typeof order_json === "string" ? JSON.parse(order_json) : order_json;
+      if (kitchen_ids && kitchen_ids.length && Array.isArray(order.items)) {
+        order.items = order.items.filter(function (item) { return kitchen_ids.indexOf(String(normalizeKotPrintItem(item).kitchen_id)) > -1; });
+      }
+      return JSON.stringify(order);
+    }
+
     function handle_kot_print_request(selected_order_no, kitchen_id, kot_print, selected_sales_detail_ids) {
       $.ajax({
         url: base_url + "Authentication/selectedKitchenPrinting",
@@ -12246,7 +12255,7 @@
           let content_data_popup_print = Array.isArray(data.content_data_popup_print) ? data.content_data_popup_print : [];
           let network_print_data = content_data_direct_print.length
               ? content_data_direct_print
-              : buildKotRelayPayloadFromPopupRecords(content_data_popup_print, Number($("#kot_print").val()));
+              : [];   // browser pop-up printers have no print server
           let printed_to_network = false;
           if(!popup_only_mode){
             for (let key in (network_print_data || {})) {
@@ -12262,17 +12271,17 @@
               }
             }
           }
-          if (!popup_only_mode && !printed_to_network) {
-            console.warn("[PRINT][KOT] No ipvfour_address found for direct print", data);
-            toastr['error']("No network printer address found for selected kitchen.", '');
+          // Every selected kitchen that no print server took prints from this device.
+          if (!printed_to_network || content_data_popup_print.length) {
+            let done = printed_to_network ? content_data_direct_print.map(function (d) { return String(d.kitchen_id); }) : [];
+            let wanted = String(kitchen_id).split(",").filter(function (k) { return k && done.indexOf(k) < 0; });
+            getSelectedOrderDetails(selected_order_no).then(function (order_data) {
+              print_kot_print(kot_order_for_kitchens(order_data, wanted), kot_print);
+            }).catch(function () {
+              if (content_data_popup_print.length) print_kot_popup_print(content_data_popup_print, 0);
+              else toastr['error']("Unable to load KOT items.", '');
+            });
           }
-          getSelectedOrderDetails(selected_order_no).then(function (order_data) {
-            if (order_data && order_data.order !== null) {
-              print_kot_print(order_data.order, kot_print);
-            } else if (content_data_popup_print.length) {
-              print_kot_popup_print(content_data_popup_print || [],0);
-            }
-          });
         },
         error: function (xhr, textStatus, errorThrown) {
           console.error("[PRINT][KOT] selectedKitchenPrinting ajax error", {
@@ -12366,8 +12375,8 @@
           let kot_print = $("#kot_print").val();
           let sale_no = $(".print_kot_button").attr("data-sale_no");
             getSelectedOrderDetails(sale_no).then(function(data){
-              if(data.order !== null) {
-                  print_kot_print(data.order,kot_print);
+              if(data) {
+                  print_kot_print(data,kot_print);
               }
           });
         }
@@ -12448,8 +12457,8 @@
         }else{
             let sale_no = $(".print_kot_button").attr("data-sale_id");
             getSelectedOrderDetails(sale_no).then(function(data){
-                if(data.order !== null) {
-                    print_kot_print(data.order,kot_print);
+                if(data) {
+                    print_kot_print(data,kot_print);
                 }
             });
         }
@@ -12507,8 +12516,8 @@
                   let sale_no = $(".holder .order_details .single_order[data-selected=selected]").find(".running_order_order_number").text();
                   if (sale_no) {
                       getSelectedOrderDetails(sale_no).then(function(data){
-                          if(data.order !== null) {
-                              print_kot_print(data.order, 1);
+                          if(data) {
+                              print_kot_print(data, 1);
                           }
                       });
                   }
@@ -17453,7 +17462,7 @@
           let content_data_popup_print = Array.isArray(data.content_data_popup_print) ? data.content_data_popup_print : [];
           let network_print_data = content_data_direct_print.length
               ? content_data_direct_print
-              : buildKotRelayPayloadFromPopupRecords(content_data_popup_print, 1);
+              : [];   // browser pop-up printers have no print server
                                     for (let key in network_print_data) {
                                         if(network_print_data[key].ipvfour_address){
                                             let target_server_url = network_print_data[key].ipvfour_address || data.printer_server_url;
@@ -17466,8 +17475,8 @@
                                         }
                                     }
                                     getSelectedOrderDetails(selected_order_no).then(function (order_data) {
-                                    if (order_data && order_data.order !== null) {
-                                        print_kot_print(order_data.order, 1);
+                                    if (order_data) {
+                                        print_kot_print(order_data, 1);
                                     } else {
                                         print_kot_popup_print(content_data_popup_print,0);
                                     }
