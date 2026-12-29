@@ -40,3 +40,4 @@ legacy/assets/cart_data_*.json
 /legacy/qr_code/*.png
 
 marketing/*.mp4
+*.gkbackup

@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\BusinessBackup;
 use App\Services\BusinessEraser;
 use App\Services\Messaging\AutoMessages;
 use App\Services\SubscriptionService;
@@ -30,6 +31,7 @@ Artisan::command('gk:erase-businesses', function (BusinessEraser $eraser) {
 })->purpose('Erase the data of deleted businesses whose waiting time is over');
 
 Artisan::command('gk:shrink-tables', function (BusinessEraser $eraser) {
+    app(BusinessBackup::class)->dropOldCopies();
     foreach ($eraser->shrink() as $line) {
         $this->info($line);
     }

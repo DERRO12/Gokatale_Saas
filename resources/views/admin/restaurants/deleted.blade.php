@@ -46,6 +46,16 @@
   </table>
 </div>
 
+<div class="gk-card" style="max-width:760px;margin-bottom:24px">
+  <h3 style="font-size:16px">Bring back an erased business from its backup</h3>
+  <form method="post" action="{{ route('admin.restaurants.data.import-erased') }}" enctype="multipart/form-data" autocomplete="off" onsubmit="this.querySelector('button').disabled = true">@csrf
+    <div class="gk-row">
+      <div class="gk-field"><label>Backup file (up to 100 MB)</label><input type="file" name="file" accept=".gkbackup" required></div>
+      <div class="gk-field"><label>Your password</label><input type="password" name="password" required autocomplete="current-password"></div>
+    </div>
+    <button class="gk-btn gk-btn-primary">Import backup</button></form>
+</div>
+
 @if ($erased->isNotEmpty())
 <h3 style="font-size:16px">Erased</h3>
 <div class="gk-table-wrap">

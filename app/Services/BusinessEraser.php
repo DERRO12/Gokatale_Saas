@@ -47,7 +47,7 @@ class BusinessEraser
         'cache', 'cache_locks', 'failed_jobs', 'job_batches', 'jobs', 'migrations', 'password_reset_tokens', 'sessions', 'users'];
 
     /** Pictures by table and column, with the folder they are in (under legacy/). */
-    private const PICTURES = [
+    public const PICTURES = [
         'tbl_food_menus' => ['photo', 'images'],
         'tbl_delivery_partners' => ['logo', 'images'],
         'tbl_companies' => ['invoice_logo', 'images'],
@@ -58,6 +58,9 @@ class BusinessEraser
     private int $files = 0;
 
     private int $fileBytes = 0;
+
+    /** @var list<string> files whose records are gone; flushFiles() removes them, after the database change is certain */
+    private array $pending = [];
 
     /** @var array<int, list<string>>|null invoice PDFs made for a sale, by sale id */
     private ?array $invoicePdfs = null;
@@ -154,6 +157,7 @@ class BusinessEraser
             }
             Storage::disk('public')->deleteDirectory($dir.$id);
         }
+        Storage::disk('local')->deleteDirectory(BusinessBackup::DIR.'/'.$id);
         // Kept rows lose what is personal. The device sign-ins stay so that a till can say what happened.
         DB::table('gk_api_tokens')->where('company_id', $id)->update(['device_name' => null, 'ip_address' => null]);
         DB::table('gk_leads')->where('company_id', $id)->update(['contact_name' => null, 'contact_phone' => null]);
@@ -247,7 +251,7 @@ class BusinessEraser
     }
 
     /** @param  callable(): Builder  $scope */
-    private function wipe(string $table, callable $scope): int
+    public function wipe(string $table, callable $scope): int
     {
         $n = 0;
         if (! isset($this->columns()[$table]['id'])) {
@@ -287,7 +291,7 @@ class BusinessEraser
                 return;
             }
         }
-        $this->unlink(base_path("legacy/$folder/$name"));
+        $this->pending[] = base_path("legacy/$folder/$name");
     }
 
     /** The QR code picture and the PDFs that were made for a sale. */
@@ -303,35 +307,41 @@ class BusinessEraser
         }
         foreach ($ids as $id) {
             foreach (array_merge([base_path("legacy/qr_code/$id.png")], $this->invoicePdfs[$id] ?? []) as $f) {
-                $this->unlink($f);
+                if (is_file($f)) {
+                    $this->pending[] = $f;
+                }
             }
         }
     }
 
-    private function unlink(string $file): void
+    public function flushFiles(): void
     {
-        if (is_file($file) && ($size = File::size($file)) !== false && @unlink($file)) {
-            $this->files++;
-            $this->fileBytes += $size;
+        foreach (array_unique($this->pending) as $file) {
+            if (is_file($file) && ($size = File::size($file)) !== false && @unlink($file)) {
+                $this->files++;
+                $this->fileBytes += $size;
+            }
         }
+        $this->pending = [];
     }
 
     private function count(int $id, int $rows, int $bytes): void
     {
+        $this->flushFiles();
         if ($rows || $this->files) {
             DB::table('gk_deleted_businesses')->where('company_id', $id)->incrementEach(['rows_erased' => $rows, 'files_erased' => $this->files, 'bytes_freed' => $bytes + $this->fileBytes]);
             $this->files = $this->fileBytes = 0;
         }
     }
 
-    private function event(int $id, string $action, ?string $reason, ?int $adminId): void
+    public function event(int $id, string $action, ?string $reason, ?int $adminId): void
     {
         DB::table('gk_account_events')->insert(['company_id' => $id, 'action' => $action, 'reason' => $reason ? mb_substr($reason, 0, 255) : null,
             'admin_user_id' => $adminId, 'created_at' => now()]);
     }
 
     /** @return array<string, array<string, true>> */
-    private function columns(): array
+    public function columns(): array
     {
         static $cols = null;
         if ($cols === null) {
