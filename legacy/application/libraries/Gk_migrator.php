@@ -1025,4 +1025,28 @@ class Gk_migrator {
             }
         }
     }
+
+    /** Free AI: one key and one model for each service, not one for all. Models that were withdrawn in 2026 are dropped. */
+    public function m20261229_1_free_ai_keys() {
+        $get = function ($k) {
+            $r = $this->db->where('setting_key', $k)->get('gk_platform_settings')->row();
+            return $r ? (string) $r->setting_value : '';
+        };
+        $set = function ($k, $v) {
+            $this->db->query("REPLACE INTO gk_platform_settings (setting_key, setting_value, updated_at) VALUES (?, ?, ?)", array($k, $v, date('Y-m-d H:i:s')));
+        };
+        $key = $get('ai_free_key');
+        if ($key === '') {
+            $set('ai_free_provider', 'gemini');   // nothing in use yet: start with the one the guide recommends
+        } else {
+            $p = $get('ai_free_provider');
+            if (!in_array($p, array('groq', 'openrouter', 'gemini', 'custom'), true)) $p = 'groq';
+            $set('ai_free_provider', $p);
+            $set('ai_key_' . $p, $key);
+            $model = $get('ai_free_model');
+            $gone = array('llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'meta-llama/llama-3.3-70b-instruct:free', 'gemini-2.5-flash');
+            if ($model !== '' && !in_array($model, $gone, true)) $set('ai_model_' . $p, $model);
+        }
+        $this->db->where_in('setting_key', array('ai_free_key', 'ai_free_model'))->delete('gk_platform_settings');
+    }
 }

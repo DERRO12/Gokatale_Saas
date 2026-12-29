@@ -39,7 +39,24 @@ class AssistantLocal
     /** Short how-to answers. k: words that point to it; a: the answer; pages: menu words for the links under it. */
     private function howTos(): array
     {
+        $shop = $this->t?->isRetail();
+        $more = [];
+        if ($this->t?->isHotel()) {
+            $more[] = ['k' => ['room', 'rooms', 'booking', 'reservation', 'reserve', 'check in', 'check out', 'guest', 'front desk', 'put on room', 'room bill'],
+                'a' => "Set your rooms and prices in **Rooms → Rooms and prices**, then make a booking in **New booking**. The **Front desk** shows who arrives and leaves; check guests in and out there. To put food on a room, check the guest in, pick the guest as the customer on the POS and press **Put on room**.",
+                'pages' => ['Front desk', 'New booking', 'Rooms and prices']];
+        }
+        if ($shop) {
+            $more[] = ['k' => ['barcode', 'scan', 'scanner', 'price tag', 'print label'],
+                'a' => "On the POS, scan a product's barcode to add it to the sale. Print barcode labels in **Barcode labels**.",
+                'pages' => ['Barcode labels', 'Items and prices', 'POS']];
+            $more[] = ['k' => ['make sale', 'sell', 'pos', 'till', 'print receipt'],
+                'a' => "To sell: open **POS**, scan the barcode or search the product, then take the payment (cash, mobile money or card) and print the receipt.",
+                'pages' => ['POS', 'All sales']];
+        }
+
         return [
+            ...$more,
             ['k' => ['make sale', 'sell', 'take order', 'new order', 'take an order', 'pos', 'till', 'close bill', 'split bill', 'print receipt'],
                 'a' => "To sell: open **POS**, choose dine in (pick the table), take away or delivery, tap the items, then **Place order** to send it to the kitchen. When the customer pays, open the order, tap **Pay**, choose cash, mobile money or card, and print the receipt.",
                 'pages' => ['POS', 'All sales']],
@@ -196,6 +213,7 @@ class AssistantLocal
             ['/\b(report|profit|account|books|accountant|tax|vat)/', 'More than 30 reports (Z report, best sellers, profit), plus books of accounts: cash book, profit and loss, balance sheet and Excel downloads.'],
             ['/\b(online|whatsapp|order|qr|delivery)/', 'Every business gets its own order page with its logo, photos and menu, a QR code to print, and orders that arrive on WhatsApp.'],
             ['/\b(staff|waiter|cashier|employee|role)/', 'Each staff member has their own login and role, and you see who sold what, voids and discounts.'],
+            ['/\b(hotel|lodge|guest ?house|room|rooms|booking|reservation|check ?in)/', 'Hotels and lodges get rooms with prices, a booking calendar, check-in and check-out, and one bill for the room, food and drinks.'],
             ['/\b(shop|supermarket|retail|barcode|boutique|pharmacy)/', 'It works for shops and supermarkets too: barcodes, stock, suppliers and fast checkout.'],
             ['/\b(branch|branches|outlet|outlets)/', 'Run several branches from one account, each with its own stock and sales.'],
         ];

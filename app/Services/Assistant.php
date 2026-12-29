@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  */
 class Assistant
 {
-    public const MODEL = 'claude-opus-5-5';
+    public const MODEL = 'claude-opus-5-6';
 
     /** $t is null on the public website: then it only answers questions about Gokatale (no business data). */
     public function __construct(private ?Tenant $t, private string $visitor = '') {}
@@ -38,25 +38,6 @@ class Assistant
         return self::visible() && PlatformSetting::read('ai_site', '1') === '1' && self::siteLimits()[0] > 0;
     }
 
-    /** Free AI services with an OpenAI-style API: base address and default model. The model can be changed in Super admin. */
-    public const FREE_PROVIDERS = [
-        'groq' => ['Groq', 'https://api.groq.com/openai/v1', 'llama-3.3-70b-versatile'],
-        'openrouter' => ['OpenRouter', 'https://openrouter.ai/api/v1', 'meta-llama/llama-3.3-70b-instruct:free'],
-        'gemini' => ['Google Gemini', 'https://generativelanguage.googleapis.com/v1beta/openai', 'gemini-2.5-flash'],
-        'custom' => ['Other (OpenAI-style API)', '', ''],
-    ];
-
-    /** The free AI service set in Super admin: [base address, model, key], or null when none is set. */
-    public static function freeAi(): ?array
-    {
-        $key = (string) PlatformSetting::readSecret('ai_free_key');
-        $p = self::FREE_PROVIDERS[PlatformSetting::read('ai_free_provider', 'groq')] ?? self::FREE_PROVIDERS['groq'];
-        $base = rtrim(PlatformSetting::read('ai_free_base_url', '') ?: $p[1], '/');
-        $model = PlatformSetting::read('ai_free_model', '') ?: $p[2];
-
-        return $key !== '' && $base !== '' && $model !== '' ? [$base, $model, $key] : null;
-    }
-
     /** Which AI answers, chosen in Super admin: auto (Claude, then free AI, then built-in), claude, free or basic (built-in only). */
     public static function engine(): string
     {
@@ -72,7 +53,7 @@ class Assistant
 
     private static function useFree(): bool
     {
-        return in_array(self::engine(), ['auto', 'free'], true) && self::freeAi() !== null;
+        return in_array(self::engine(), ['auto', 'free'], true) && FreeAi::ready() !== [];
     }
 
     /** Full AI answers with the chosen service. Otherwise (or when it fails), the built-in answers reply. */
@@ -213,61 +194,19 @@ class Assistant
         }
     }
 
-    /**
-     * A free AI service with an OpenAI-style chat API (Groq, OpenRouter, Gemini...), with the same read-only tools.
-     * Null when it could not answer (no free quota left, model gone, network), so the built-in answers reply.
-     */
+    /** The free AI services, with the same read-only tools. Null when none could answer, so the built-in answers reply. */
     private function freeAnswer(array $messages): ?array
     {
-        [$base, $model, $key] = self::freeAi();
-        $msgs = [['role' => 'system', 'content' => $this->system()."\n\nWrite links as markdown with the path, for example [Add expense](/Expense/addEditExpense). Keep answers short."]];
-        foreach ($messages as $m) $msgs[] = ['role' => $m['role'], 'content' => (string) $m['content']];
-        $tools = array_map(fn ($t) => ['type' => 'function', 'function' => ['name' => $t['name'], 'description' => $t['description'], 'parameters' => $t['inputSchema']]],
-            $this->seesFigures() ? $this->tools() : []);
-        $http = fn (array $body) => \Illuminate\Support\Facades\Http::withToken($key)->acceptJson()->timeout(60)
-            ->withHeaders(['HTTP-Referer' => url('/'), 'X-Title' => PlatformSetting::read('platform_name') ?: 'Gokatale POS'])
-            ->post($base.'/chat/completions', $body);
-        try {
-            for ($round = 0; $round < 5; $round++) {
-                $body = ['model' => $model, 'messages' => $msgs, 'max_tokens' => 1500, 'temperature' => 0.3];
-                if ($tools) $body['tools'] = $tools;
-                $res = $http($body);
-                if ($res->status() === 400 && $tools) {   // some free models cannot use tools: answer without figures
-                    $tools = [];
-                    unset($body['tools']);
-                    $res = $http($body);
-                }
-                if (! $res->successful()) {
-                    if (in_array($res->status(), [401, 403], true)) report(new \RuntimeException('Gokatale AI: the free AI key was refused ('.$res->status().')'));
-                    elseif ($res->status() !== 429) report(new \RuntimeException('Gokatale AI: free AI service answered '.$res->status().': '.mb_substr($res->body(), 0, 300)));
-
-                    return null;
-                }
-                $msg = $res->json('choices.0.message') ?? [];
-                $calls = $msg['tool_calls'] ?? [];
-                if (! $calls) {
-                    $text = trim((string) ($msg['content'] ?? ''));
-
-                    return $text === '' ? null : ['ok' => true, 'reply' => $text, 'left' => $this->left()];
-                }
-                $msgs[] = ['role' => 'assistant', 'content' => $msg['content'] ?? null, 'tool_calls' => $calls];
-                foreach ($calls as $c) {
-                    try {
-                        $args = json_decode((string) ($c['function']['arguments'] ?? '{}'), true) ?: [];
-                        $out = json_encode($this->run((string) ($c['function']['name'] ?? ''), $args), JSON_UNESCAPED_UNICODE);
-                    } catch (\Throwable $e) {
-                        $out = 'Error: '.$e->getMessage();
-                    }
-                    $msgs[] = ['role' => 'tool', 'tool_call_id' => (string) ($c['id'] ?? ''), 'content' => $out];
-                }
+        $system = $this->system()."\n\nWrite links as markdown with the path, for example [Add expense](/Expense/addEditExpense). Keep answers short.";
+        $text = FreeAi::answer($system, $messages, $this->seesFigures() ? $this->tools() : [], function (string $name, array $in): string {
+            try {
+                return (string) json_encode($this->run($name, $in), JSON_UNESCAPED_UNICODE);
+            } catch (\Throwable $e) {
+                return 'Error: '.$e->getMessage();
             }
+        });
 
-            return null;
-        } catch (\Throwable $e) {
-            report($e);
-
-            return null;
-        }
+        return $text === null ? null : ['ok' => true, 'reply' => $text, 'left' => $this->left()];
     }
 
     /** The built-in answers (see AssistantLocal): pages, how-tos, plans and quick figures, without the Claude API. */
@@ -352,11 +291,7 @@ How you write:
 - Only talk about this business and Gokatale. You never see other businesses' data.
 
 Useful to know:
-- Selling happens on the POS screen (/POSChecker/posAndWaiterMiddleman). Orders sent to the kitchen print a KOT (kitchen ticket) on the kitchen's printer and show on the kitchen screen.
-- Menu items are added under Menu > Items and prices; each item's category decides which kitchen gets it (set kitchens under Settings > Kitchens).
-- Printers are set per kitchen; the Windows and Android apps can also print each kitchen's tickets on that kitchen's own printers (Printers and settings in the app).
-- The Windows app keeps selling without internet and sends sales when it is back online.
-{$this->hotelHelp()}- Books (accounts), quotations and invoices are under Accounts and Sales.
+{$this->howItWorks($retail)}
 
 This business's account and limits:
 {$this->account()}
@@ -428,6 +363,9 @@ TXT;
 You are Gokatale AI on the website of {$name}, a point of sale (POS) and back office system for restaurants, bars, cafes, hotels, fast food and shops in Uganda and East Africa. You talk to visitors who are deciding whether to use it.
 
 What Gokatale does: a POS that works on any phone, tablet or computer in the browser, plus Windows and Android apps (the Windows app keeps selling without internet); kitchen and bar screens and kitchen ticket (KOT) printing to each kitchen's own printer; waiter screen and tables; menu with modifiers, recipes and stock that goes down as you sell; purchases, suppliers and expenses; customers, customer credit and loyalty points; mobile money, cash and card payments; more than 30 reports including the Z report, best sellers and profit; books of accounts (cash book, profit and loss, balance sheet, cash flow); quotations and invoices; WhatsApp ordering page for customers; several outlets (branches) and staff roles; daily sales summary to the owner; a built-in AI assistant.
+For shops, supermarkets, pharmacies and hardware stores: barcode sales, product stock and suppliers, without the restaurant parts.
+For hotels, lodges and guest houses (paid plans and the free trial): rooms with prices, bookings on a room calendar, check-in and check-out, a page where guests ask for a room, and one bill for the room, food, drinks and extras.
+Visitors who are not sure what they need can answer a few short questions at /start.
 
 Plans (prices per month in UGX):
 {$this->plans()}
@@ -454,12 +392,34 @@ TXT;
         return now()->format('l j F Y, H:i');
     }
 
+    /** How the main things work, for this kind of business only. */
+    private function howItWorks(bool $retail): string
+    {
+        $l = $retail ? [
+            'Selling happens on the POS screen (/POSChecker/posAndWaiterMiddleman): scan the barcode or search the product, then take the payment.',
+            'Products are added under Items > Items and prices (/manage/menu-items). Print barcode labels at /foodMenu/foodMenuBarcode.',
+            'Stock goes up with purchases (/Purchase/addEditPurchase) and down with sales. See Stock levels and Running low.',
+        ] : [
+            'Selling happens on the POS screen (/POSChecker/posAndWaiterMiddleman). Orders sent to the kitchen print a KOT (kitchen ticket) on the kitchen\'s printer and show on the kitchen screen.',
+            'Menu items are added under Menu > Items and prices; each item\'s category decides which kitchen gets it (set kitchens under Settings > Kitchens).',
+            'Printers are set per kitchen; the Windows and Android apps can also print each kitchen\'s tickets on that kitchen\'s own printers (Printers and settings in the app).',
+            'Stock goes down with sales when items have a recipe (Item details).',
+        ];
+        $l[] = 'The Windows app keeps selling without internet and sends sales when it is back online.';
+        $l[] = 'Online orders (/whatsapp-orders): the business has its own order page with a link and a QR code. Orders arrive there and on WhatsApp.';
+        $l[] = 'Receipts can be sent as PDF, by email or on WhatsApp (/documents/receipts). Quotations, invoices and purchase orders (LPO) are under Sales and Purchases.';
+        $l[] = 'Customers who buy on credit: the debt shows in Customer balances, and money they bring is recorded with Take a customer payment.';
+        $l[] = 'Books (cash book, profit and loss, balance sheet) are under Accounts.';
+
+        return '- '.implode("\n- ", $l).$this->hotelHelp();
+    }
+
     private function hotelHelp(): string
     {
-        return ! $this->t->isHotel() ? '' : <<<'TXT'
+        return ! $this->t->isHotel() ? '' : "\n".<<<'TXT'
 - Hotel: rooms and prices are set under Rooms > Rooms and prices (/hotel/rooms). The front desk (/hotel) shows every room, who arrives and who leaves. Make bookings at /hotel/bookings/new; the system does not allow the same room twice for the same nights.
 - To charge food or drinks to a room: check the guest in first, then on the POS pick the guest as the customer (their name shows the room number) and press "Put on room" instead of taking payment. It appears on their room bill, and they pay everything at check-out.
-
+- Guests can ask for a room themselves on the hotel's own page once the owner switches it on in Rooms and prices. A room is held only after the hotel confirms.
 TXT;
     }
 
@@ -485,7 +445,7 @@ TXT;
             if ($lines) $out[] = (is_string($group) ? $group : 'Main').":\n".implode("\n", $lines);
         }
 
-        return implode("\n", $out)."\n- Help & support /support";
+        return implode("\n", $out);
     }
 
     /* ------------------------------------------------------------------ tools (read only) */

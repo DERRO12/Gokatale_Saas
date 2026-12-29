@@ -87,6 +87,9 @@ Route::middleware(['auth', 'super-admin'])->group(function () {
         Route::delete('slides/{slide}', 'destroy')->name('slides.destroy');
     });
 
+    Route::get('ai', [\App\Http\Controllers\Admin\AiController::class, 'edit'])->name('ai.edit');
+    Route::put('ai', [\App\Http\Controllers\Admin\AiController::class, 'update'])->middleware('throttle:30,1')->name('ai.update');
+
     Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::post('settings/test-email', [SettingsController::class, 'testEmail'])->name('settings.test-email');
     Route::post('settings/sms-balance', [SettingsController::class, 'smsBalance'])->name('settings.sms-balance');

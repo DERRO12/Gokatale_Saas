@@ -27,6 +27,7 @@
         'App releases' => ['admin.releases.index', 'admin.releases.*'],
         'Website (logo, banner, slides)' => ['admin.website.index', 'admin.website.*'],
         'Logs (visits and activity)' => ['admin.logs.index', 'admin.logs.*'],
+        'Gokatale AI' => ['admin.ai.edit', 'admin.ai.*'],
         'Platform settings' => ['admin.settings.edit', 'admin.settings.*'],
     ] as $label => [$route, $pattern])
       <a class="{{ request()->routeIs($pattern) ? 'on' : '' }}" href="{{ route($route) }}">{{ $label }}</a>
@@ -43,7 +44,7 @@
     @if (session('ok'))<div class="gk-alert gk-alert-ok">{{ session('ok') }}</div>@endif
     @if (session('error'))<div class="gk-alert gk-alert-error">{{ session('error') }}</div>@endif
     @if ($errors->any())<div class="gk-alert gk-alert-error">{{ $errors->first() }}</div>@endif
-    @if (request()->routeIs('admin.dashboard', 'admin.settings.*') && \App\Services\Assistant::visible() && \App\Services\Assistant::engine() !== 'basic' && ! \App\Services\Assistant::enabled())<div class="gk-alert gk-alert-ok">Gokatale AI is answering with its built-in answers (pages, how-tos, plans and quick figures). For full AI answers, add an Anthropic API key or a free AI key (Groq, OpenRouter or Gemini) in <a href="{{ route('admin.settings.edit') }}#ai">Platform settings</a>.</div>@endif
+    @if (request()->routeIs('admin.dashboard') && \App\Services\Assistant::visible() && \App\Services\Assistant::engine() !== 'basic' && ! \App\Services\Assistant::enabled())<div class="gk-alert gk-alert-ok">Gokatale AI is answering with its built-in answers (pages, how-tos, plans and quick figures). For full AI answers, add a free AI key. <a href="{{ route('admin.ai.edit') }}">See how to get one and where to put it</a>.</div>@endif
     @yield('content')
   </main>
 </div>
