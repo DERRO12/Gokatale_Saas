@@ -255,8 +255,11 @@ cat > /usr/local/bin/gokatale-update <<'UPD'
 # Pulls the latest Gokatale code from GitHub and applies it (runs a copy, since the update replaces the script).
 set -e
 [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
-tmp=$(mktemp); curl -4 -fsSL --max-time 60 "https://raw.githubusercontent.com/DERRO12/Gokatale_Saas/${GK_BRANCH:-laravel}/deploy/install.sh" -o "$tmp" \
-  || cp /var/www/gokatale/deploy/install.sh "$tmp"
+app=/var/www/gokatale; branch=${GK_BRANCH:-laravel}; tmp=$(mktemp)
+# Taken with git, so it also works with a private repository and the server's own read-only key.
+if git -C "$app" fetch --ipv4 --depth 50 origin "$branch" && git -C "$app" show "FETCH_HEAD:deploy/install.sh" > "$tmp" && [ -s "$tmp" ]; then :; else
+  rm -f "$tmp"; echo "!! GitHub could not be reached, so nothing was changed. Try again in a few minutes."; exit 1
+fi
 bash "$tmp" "$@"; rm -f "$tmp"
 UPD
 chmod 755 /usr/local/bin/gokatale-update
