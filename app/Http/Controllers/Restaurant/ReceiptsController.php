@@ -82,9 +82,10 @@ class ReceiptsController extends Controller
 
     private function payment(Tenant $t, int $id): object
     {
-        $this->needPayments($t);
+        $p = DB::table('tbl_customer_due_receives')->where('company_id', $t->company->id)->where('id', $id)->where('del_status', 'Live')->first() ?? abort(404);
+        if (! $p->gk_doc_id || ! $t->can('view', 920)) $this->needPayments($t);   // staff who see the invoice may print its receipts
 
-        return DB::table('tbl_customer_due_receives')->where('company_id', $t->company->id)->where('id', $id)->where('del_status', 'Live')->first() ?? abort(404);
+        return $p;
     }
 
     public function pdf(Request $r, Tenant $t, int $id)

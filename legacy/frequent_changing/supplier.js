@@ -1,6 +1,21 @@
 $(document).ready(function(){
 	"use strict";
 	let baseURL = $("#base_url").val();
+	// A name typed here that is not in the list is saved as a new supplier together with the purchase.
+	setTimeout(function () {
+		let box = $('#supplier_id');
+		if (!box.length || !$.fn.select2) return;
+		if (box.data('select2')) box.select2('destroy');
+		box.select2({
+			tags: true, width: '100%', placeholder: 'Pick a supplier or type a new name',
+			createTag: function (p) {
+				let t = $.trim(p.term).slice(0, 50), same = false;
+				box.find('option').each(function () { if ($.trim($(this).text()).toLowerCase() === t.toLowerCase()) same = true; });
+				return t === '' || same ? null : { id: 'new:' + t, text: t, isNew: true };
+			},
+			templateResult: function (d) { return d.isNew ? $('<b>').text('+ New supplier: ' + d.text) : d.text; }
+		});
+	}, 0);
     $('#supplierModal').on('hidden.bs.modal', function() {
         $(this).find('form').trigger('reset');
     });
@@ -21,26 +36,6 @@ $(document).ready(function(){
             });
 		} else {
 			$('input[name=name]').css('border', '1px solid #ccc');
-		}
-		if(contact_person == '') {
-			error = 1;
-            let cl1 = ".customer_err_msg";
-            let cl2 = ".customer_err_msg_contnr";
-            $(cl1).text("The Contact Person field is required!");
-            $(cl2).show(200).delay(6000).hide(200,function(){
-            });
-		} else {
-			$('input[name=contact_person]').css('border', '1px solid #ccc');
-		}
-		if(phone == '') {
-            error = 1;
-            let cl1 = ".customer_phone_err_msg";
-            let cl2 = ".customer_phone_err_msg_contnr";
-            $(cl1).text("The phone No field is required!");
-            $(cl2).show(200).delay(6000).hide(200,function(){
-            });
-		} else {
-			$('input[name=phone]').css('border', '1px solid #ccc');
 		}
 		if(error == 0) {
 			$.ajax({

@@ -170,6 +170,7 @@ function calculateAll() {
 
 
     $("#subtotal").val(subtotal);
+    if (window.gkLpoRate) $("#other").val((subtotal * window.gkLpoRate).toFixed(2));
 
     let other = parseFloat($.trim($("#other").val()));
 

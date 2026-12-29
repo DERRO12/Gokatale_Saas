@@ -14,7 +14,8 @@
       <div class="gk-field"><label>{{ $kind === 'lpo' ? 'Supplier' : 'Customer' }}</label>
         <input name="customer_name" list="gkdcust" value="{{ old('customer_name', $doc->customer_name ?? '') }}" required placeholder="Type or pick a {{ $kind === 'lpo' ? 'supplier' : 'customer' }}" autocomplete="off">
         <datalist id="gkdcust">@foreach ($customers as $c)<option value="{{ $c->name }}" data-id="{{ $c->id }}" data-phone="{{ $c->phone }}" data-address="{{ $c->address }}" data-email="{{ $c->email }}">{{ $c->phone }}</option>@endforeach</datalist>
-        <input type="hidden" name="customer_id" value="{{ old('customer_id', $kind === 'lpo' ? ($doc->supplier_id ?? '') : ($doc->customer_id ?? '')) }}"></div>
+        <input type="hidden" name="customer_id" value="{{ old('customer_id', $kind === 'lpo' ? ($doc->supplier_id ?? '') : ($doc->customer_id ?? '')) }}">
+        @if ($kind !== 'quote')<p class="gk-help" id="gkdnew" hidden style="margin:4px 0 0;color:#0b7a4b">New {{ $kind === 'lpo' ? 'supplier' : 'customer' }}: saved to your {{ $kind === 'lpo' ? 'suppliers' : 'customers' }} when you press Save.</p>@endif</div>
       <div class="gk-field"><label>Phone</label><input name="customer_phone" value="{{ old('customer_phone', $doc->customer_phone ?? '') }}"></div>
       <div class="gk-field"><label>Email (to send the PDF)</label><input type="email" name="customer_email" value="{{ old('customer_email', $doc->customer_email ?? '') }}"></div>
       <div class="gk-field"><label>Address (optional)</label><input name="customer_address" value="{{ old('customer_address', $doc->customer_address ?? '') }}"></div>
@@ -56,6 +57,13 @@
   @if ($kind === 'invoice' && $retail)
   <label class="gk-card" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" name="takes_stock" value="1" style="width:auto;margin-top:3px" @checked($errors->any() ? old('takes_stock') : (! $doc || $doc->takes_stock))>
     <span><b>Take these items out of stock</b><br><span class="gk-help">Untick it if the goods were already sold on the POS or taken out of stock another way.</span></span></label>
+  @endif
+  @if ($kind === 'invoice' && $methods->isNotEmpty())
+  <div class="gk-card" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+    <label style="display:grid;gap:3px;font-size:13px">Paid now<input type="number" name="paid_now" step="any" min="0" value="{{ old('paid_now', 0) }}" style="width:170px"></label>
+    <label style="display:grid;gap:3px;font-size:13px">Paid by<select name="payment_method_id" style="width:170px">@foreach ($methods as $m)<option value="{{ $m->id }}" @selected(old('payment_method_id') == $m->id)>{{ $m->name }}</option>@endforeach</select></label>
+    <span class="gk-help">Leave 0 if the customer takes it on credit. What is not paid is added to what they owe.</span>
+  </div>
   @endif
   <div class="gkd-acts"><button class="gk-btn gk-btn-primary">Save</button><a class="gk-btn gk-btn-ghost" href="{{ $doc ? route('docs.show', $doc->id) : route('docs.index', $plural) }}">Cancel</a></div>
 </form>
@@ -108,8 +116,10 @@
       f.customer_id.value = c ? c.dataset.id : '';
       if (c) { if (!f.customer_phone.value) f.customer_phone.value = c.dataset.phone || ''; if (!f.customer_address.value) f.customer_address.value = c.dataset.address || ''; if (!f.customer_email.value) f.customer_email.value = c.dataset.email || ''; }
     }
+    if (n === 'customer_name') fresh();
     calc();
   });
+  function fresh() { var h = document.getElementById('gkdnew'); if (h) h.hidden = !f.customer_name.value.trim() || !!f.customer_id.value; }
   body.addEventListener('click', function (e) {
     if (!e.target.classList.contains('gkd-x')) return;
     var tr = e.target.closest('tr');

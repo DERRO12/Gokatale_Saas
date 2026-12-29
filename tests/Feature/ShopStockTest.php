@@ -79,7 +79,7 @@ class ShopStockTest extends TestCase
 
     private function save(string $plural, array $items, array $more = []): int
     {
-        $this->post("/documents/$plural", ['doc_date' => today()->toDateString(), 'customer_name' => 'Kampala Traders', 'item' => $items] + $more)->assertSessionHasNoErrors()->assertRedirect();
+        $this->post("/documents/$plural", $more + ['doc_date' => today()->toDateString(), 'customer_name' => 'Kampala Traders', 'item' => $items])->assertSessionHasNoErrors()->assertRedirect();
 
         return (int) DB::table('gk_docs')->where('company_id', $this->shop->id)->max('id');
     }
@@ -238,5 +238,104 @@ class ShopStockTest extends TestCase
         $this->get('/overview')->assertOk()->assertSee('Business code for PIN login')->assertSee($this->shop->slug);
         $this->as(['view-1']);
         $this->get('/overview')->assertDontSee('Business code for PIN login');
+    }
+
+    private function pay(int $doc, float $amount): \Illuminate\Testing\TestResponse
+    {
+        return $this->post("/documents/$doc/pay", ['amount' => $amount, 'pay_date' => today()->toDateString(), 'payment_method_id' => $this->cash]);
+    }
+
+    /** A document as its page shows it. */
+    private function money(int $id): object
+    {
+        $d = DB::table('gk_docs')->find($id);
+        \App\Services\Dues::settle([$d]);
+
+        return $d;
+    }
+
+    private function books(string $key): float
+    {
+        $b = new \App\Services\Accounting\Books($this->shop->fresh(), [$this->outlet]);
+        [$dr, $cr] = ($b->totals(null, today()->toDateString())[$b->key($key)] ?? []) + [0, 0];
+
+        return round($dr - $cr, 2);
+    }
+
+    public function test_an_lpo_is_followed_from_order_to_payment(): void
+    {
+        // The supplier is new: saving the LPO saves them. Discount and tax of the LPO are owed too.
+        $id = $this->save('lpos', [['name' => 'Keyboard', 'menu' => $this->line('Keyboard'), 'qty' => 10, 'price' => 30000]], ['customer_name' => 'New Supplier', 'customer_phone' => '0772000111', 'tax_percent' => 10]);
+        $supplier = (int) DB::table('tbl_suppliers')->where('company_id', $this->shop->id)->where('name', 'New Supplier')->value('id');
+        $this->assertDatabaseHas('gk_docs', ['id' => $id, 'supplier_id' => $supplier]);
+        $this->get("/documents/$id")->assertOk()->assertSee('Not in stock yet')->assertDontSee('Pay the supplier');
+        $it = DB::table('gk_doc_items')->where('doc_id', $id)->value('id');
+        $this->post("/documents/$id/receive", ['got' => [$it => ['qty' => 10, 'price' => 30000]], 'paid' => 30000, 'payment_method_id' => $this->cash])->assertSessionHasNoErrors();
+        $this->assertEquals(300000, \App\Services\Dues::supplier($supplier, $this->outlet));
+        $this->get("/documents/$id")->assertOk()->assertSee('Added to stock')->assertSee('Part paid')->assertSee('300,000 still owed');
+        $this->pay($id, 300001)->assertSessionHasErrors('amount');
+        $this->pay($id, 100000)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('tbl_supplier_payments', ['supplier_id' => $supplier, 'gk_doc_id' => $id, 'amount' => 100000]);
+        $this->assertEquals(200000, $this->money($id)->owed);
+        // Paying on "Pay a supplier" clears it as well.
+        DB::table('tbl_supplier_payments')->insert(['date' => today()->toDateString(), 'supplier_id' => $supplier, 'amount' => 200000, 'outlet_id' => $this->outlet, 'user_id' => $this->owner->id, 'payment_id' => $this->cash, 'del_status' => 'Live']);
+        $this->assertEquals(0, $this->money($id)->owed);
+        $this->assertEquals(0, \App\Services\Dues::supplier($supplier, $this->outlet));
+        $this->get("/documents/$id")->assertOk()->assertSee('came from other payments to this supplier');
+        $this->get('/documents/lpos')->assertOk()->assertSee('Received')->assertSee('Paid');
+        $this->assertEquals(0.0, $this->books('ap'));
+        // The owner can take a payment back; another role cannot.
+        $pay = DB::table('tbl_supplier_payments')->where('gk_doc_id', $id)->value('id');
+        $this->as(['view-910', 'receive-910']);
+        $this->post("/documents/$id/payment/$pay/delete")->assertForbidden();
+        $this->as();
+        $this->post("/documents/$id/payment/$pay/delete");
+        $this->assertEquals(100000, $this->money($id)->owed);
+    }
+
+    public function test_a_quotation_is_followed_to_the_invoice_stock_and_payment(): void
+    {
+        $q = $this->save('quotes', [['name' => 'Mouse', 'menu' => $this->item['Mouse'], 'qty' => 4, 'price' => 25000]], ['customer_name' => 'Clinic', 'customer_phone' => '0701000222']);
+        $this->assertDatabaseMissing('tbl_customers', ['company_id' => $this->shop->id, 'name' => 'Clinic']);
+        $this->get("/documents/$q")->assertOk()->assertSee('Not made yet');
+        $this->post("/documents/$q/convert")->assertRedirect();
+        $i = (int) DB::table('gk_docs')->where('from_doc_id', $q)->value('id');
+        $c = (int) DB::table('tbl_customers')->where('company_id', $this->shop->id)->where('name', 'Clinic')->value('id');
+        $this->assertSame(6.0, $this->left('Mouse'));
+        foreach ([$q, $i] as $page) {   // both pages show the whole way
+            $this->get("/documents/$page")->assertOk()->assertSee('Items taken out')->assertSee('On credit')->assertSee('100,000 owed');
+        }
+        $this->assertEquals(100000, Paperwork::balance($c, $this->outlet));
+        $this->pay($i, 40000)->assertSessionHasNoErrors();
+        $p = DB::table('tbl_customer_due_receives')->where('gk_doc_id', $i)->first();
+        $this->assertEquals([$c, 40000], [$p->customer_id, $p->amount]);
+        $this->get("/documents/receipts/payments/{$p->id}/pdf")->assertOk();
+        $this->assertEquals(60000, Paperwork::balance($c, $this->outlet));
+        $this->assertEquals(60000, $this->books('ar'));
+        $this->get("/documents/$i/edit")->assertForbidden();
+        $this->post("/documents/$i/status", ['status' => 'cancelled'])->assertForbidden();
+        // The rest through "Take a customer payment", 5,000 too much: that is kept for the next invoice.
+        DB::table('tbl_customer_due_receives')->insert(['reference_no' => 'X', 'customer_id' => $c, 'amount' => 65000, 'date' => now(), 'only_date' => today(), 'payment_id' => $this->cash, 'outlet_id' => $this->outlet, 'company_id' => $this->shop->id, 'del_status' => 'Live']);
+        $this->get("/documents/$i")->assertOk()->assertSee('Paid')->assertDontSee('Record payment');
+        $n = $this->save('invoices', [['name' => 'Repair', 'qty' => 1, 'price' => 20000]], ['customer_name' => 'Clinic', 'paid_now' => 10000, 'payment_method_id' => $this->cash]);
+        $this->assertEquals([15000, 5000, 10000], [$this->money($n)->paid, $this->money($n)->owed, $this->money($n)->paid_here]);
+        $this->assertSame(1, DB::table('tbl_customers')->where('company_id', $this->shop->id)->where('name', 'Clinic')->count());
+        $this->get('/documents/invoices')->assertOk()->assertSee('Part paid');
+        $this->get('/documents/invoices?export=xlsx')->assertOk();
+    }
+
+    public function test_credit_sales_and_invoices_share_payments_oldest_first(): void
+    {
+        $i = $this->save('invoices', [['name' => 'Repair', 'qty' => 1, 'price' => 50000]], ['customer_name' => 'Mixed']);
+        $c = (int) DB::table('gk_docs')->where('id', $i)->value('customer_id');
+        DB::statement("SET SESSION sql_mode = ''");   // the till writes only some columns, as here
+        $old = now()->subDays(3)->toDateTimeString();
+        DB::table('tbl_sales')->insert(['company_id' => $this->shop->id, 'outlet_id' => $this->outlet, 'customer_id' => $c, 'user_id' => $this->owner->id, 'sale_no' => uniqid(), 'sale_date' => substr($old, 0, 10), 'date_time' => $old,
+            'sub_total' => 30000, 'total_payable' => 30000, 'paid_amount' => 0, 'due_amount' => 30000, 'order_status' => 3, 'del_status' => 'Live']);
+        $this->assertEquals(80000, Paperwork::balance($c, $this->outlet));
+        DB::table('tbl_customer_due_receives')->insert(['reference_no' => 'Y', 'customer_id' => $c, 'amount' => 45000, 'date' => now(), 'only_date' => today(), 'payment_id' => $this->cash, 'outlet_id' => $this->outlet, 'company_id' => $this->shop->id, 'del_status' => 'Live']);
+        $this->assertEquals([15000, 35000], [$this->money($i)->paid, $this->money($i)->owed]);   // the older sale first
+        $this->assertEquals(35000, Paperwork::balance($c, $this->outlet));
+        $this->pay($i, 35001)->assertSessionHasErrors('amount');
     }
 }

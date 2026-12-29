@@ -250,20 +250,14 @@ class Dashboard_model extends CI_Model {
      * @param int
      */
     public function customer_receivable($outlet_id) {
-        $this->db->select('sum(due_amount) as due_amount, customer_id, name,tbl_customers.phone');
-        $this->db->from('tbl_sales');
-        $this->db->join('tbl_customers', 'tbl_customers.id = tbl_sales.customer_id', 'left');
-        $this->db->order_by('due_amount desc');
-        $this->db->where('tbl_sales.outlet_id', $outlet_id);
-        $this->db->where('tbl_sales.del_status', 'Live');
-        $this->db->group_by('tbl_sales.customer_id');
-        $result = $this->db->get();   
-        
-        if($result != false){  
-            return $result->result();
-        }else{
-            return false;
-        }
+        // Gokatale: credit sales and invoices, less what the customer paid later.
+        require_once FCPATH . '../resources/gk/dues.php';
+        $outlet_id = (int) $outlet_id;
+        return $this->db->query("SELECT x.customer_id, c.name, c.phone, SUM(x.amount) as due_amount FROM (
+                SELECT customer_id, due_amount as amount FROM tbl_sales WHERE outlet_id=$outlet_id AND del_status='Live' AND order_status=3 AND due_amount<>0
+                UNION ALL SELECT customer_id, total FROM gk_docs WHERE " . gk_invoiced_where($outlet_id) . "
+                UNION ALL SELECT customer_id, -amount FROM tbl_customer_due_receives WHERE outlet_id=$outlet_id AND del_status='Live'
+            ) x LEFT JOIN tbl_customers c ON c.id=x.customer_id GROUP BY x.customer_id, c.name, c.phone HAVING due_amount>0.01 ORDER BY due_amount DESC")->result();
     }
      /**
      * supplier payable
@@ -272,20 +266,11 @@ class Dashboard_model extends CI_Model {
      * @param int
      */
     public function supplier_payable($outlet_id) {
-        $this->db->select('sum(due) as due, supplier_id, name,phone');
-        $this->db->from('tbl_purchase');
-        $this->db->join('tbl_suppliers', 'tbl_suppliers.id = tbl_purchase.supplier_id', 'left');
-        $this->db->order_by('due desc');
-        $this->db->where('tbl_purchase.outlet_id', $outlet_id);
-        $this->db->where('tbl_purchase.del_status', 'Live');
-        $this->db->group_by('tbl_purchase.supplier_id');
-        $result = $this->db->get();   
-        
-        if($result != false){  
-            return $result->result();
-        }else{
-            return false;
-        }
+        $outlet_id = (int) $outlet_id;
+        return $this->db->query("SELECT x.supplier_id, s.name, s.phone, SUM(x.amount) as due FROM (
+                SELECT supplier_id, due as amount FROM tbl_purchase WHERE outlet_id=$outlet_id AND del_status='Live'
+                UNION ALL SELECT supplier_id, -amount FROM tbl_supplier_payments WHERE outlet_id=$outlet_id AND del_status='Live'
+            ) x LEFT JOIN tbl_suppliers s ON s.id=x.supplier_id GROUP BY x.supplier_id, s.name, s.phone HAVING due>0.01 ORDER BY due DESC")->result();
     }
      /**
      * dinein count

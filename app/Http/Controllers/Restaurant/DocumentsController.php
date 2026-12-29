@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Restaurant;
 
 use App\Http\Controllers\Controller;
+use App\Services\Dues;
 use App\Services\Stock;
 use App\Support\Tenant;
 use App\Support\Xlsx;
@@ -13,8 +14,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * Sales → Quotations and Invoices: documents for customers outside the till (catering, events,
- * wholesale orders). A quote turns into an invoice; invoices take payments. Invoices and their
- * payments go into Accounts by themselves (see Books).
+ * wholesale orders). A quote turns into an invoice; invoices take payments. LPOs bring goods into stock.
+ * Each document is followed from the first step to the money (steps, Dues); Accounts reads the same records (Books).
  */
 class DocumentsController extends Controller
 {
@@ -54,6 +55,49 @@ class DocumentsController extends Controller
         return (float) $d->paid > 0 ? 'part paid' : (($d->due_date && $d->due_date < now()->toDateString()) ? 'overdue' : 'unpaid');
     }
 
+    /** A status in the words the pages and Excel lists use. */
+    public static function say(string $status, string $kind): string
+    {
+        return ['unpaid' => 'On credit', 'converted' => 'Invoice made', 'open' => $kind === 'lpo' ? 'Waiting for goods' : 'Waiting for answer'][$status] ?? ucfirst($status);
+    }
+
+    /**
+     * Where a document stands, from the first step to the money, for the line on top of its page.
+     *
+     * @return list<array{0: string, 1: string, 2: string, 3?: int}> title, detail, state (done, part, wait, off), document to open
+     */
+    private function steps(Tenant $t, object $d, ?object $linked): array
+    {
+        $cur = $t->company->currency ?: 'UGX';
+        $m = fn ($v) => $cur.' '.number_format((float) $v);
+        $day = fn ($v) => \Carbon\Carbon::parse($v)->format('j M');
+        $money = fn (object $x, float $all) => $x->owed <= 0.005 ? ['Paid', $m($all), 'done'] : ($x->paid > 0.005 ? ['Part paid', $m($x->owed).' still owed', 'part'] : ['On credit', $m($x->owed).' owed', 'part']);
+        if ($d->kind === 'lpo') {
+            if ($d->status === 'cancelled') return [['Ordered', $day($d->doc_date), 'done'], ['Cancelled', 'No goods expected', 'off']];
+            $q = DB::table('gk_doc_items')->where('doc_id', $d->id)->selectRaw('SUM(qty) q, SUM(LEAST(received_qty, qty)) got')->first();
+
+            return [['Ordered', $day($d->doc_date).' · '.$m($d->total), 'done'],
+                $d->status === 'received' ? ['Received', 'Added to stock', 'done'] : ((float) $q->got > 0 ? ['Part received', (float) $q->got.' of '.(float) $q->q.' in stock', 'part'] : ['Receive goods', 'Not in stock yet', 'wait']),
+                $d->got > 0 ? $money($d, $d->got) : ['Pay', 'After the goods arrive', 'wait']];
+        }
+        $quote = $d->kind === 'quote' ? $d : ($linked && $linked->kind === 'quote' ? $linked : null);
+        $inv = $d->kind === 'invoice' ? $d : ($linked && $linked->kind === 'invoice' ? $linked : null);
+        $s = $quote ? [['Quotation', $quote->number.' · '.$day($quote->doc_date), 'done', $quote->id]] : [];
+        if (! $inv) {
+            $s[] = $d->status === 'declined' ? ['Declined', 'The customer said no', 'off'] : ['Invoice', 'Not made yet', 'wait'];
+            if ($d->status === 'declined') return $s;
+
+            return array_merge($s, $t->isRetail() ? [['Stock', 'Goes out with the invoice', 'wait']] : [], [['Payment', $m($d->total), 'wait']]);
+        }
+        $s[] = ['Invoice', $inv->number.' · '.$day($inv->doc_date), 'done', $inv->id];
+        if ($inv->status === 'cancelled') return array_merge($s, [['Cancelled', $inv->takes_stock ? 'Items are back in stock' : 'Nothing is owed', 'off']]);
+        if ($inv->takes_stock) $s[] = ['Out of stock', 'Items taken out', 'done'];
+        elseif ($t->isRetail()) $s[] = ['Stock', 'Not changed by this invoice', 'off'];
+        $s[] = $money($inv, (float) $inv->total);
+
+        return $s;
+    }
+
     public function index(Request $r, Tenant $t, string $plural)
     {
         $kind = self::KINDS[$plural] ?? abort(404);
@@ -62,16 +106,17 @@ class DocumentsController extends Controller
         $rows = DB::table('gk_docs')->where('company_id', $t->company->id)->where('kind', $kind)->where('del_status', 'Live')
             ->when($q !== '', fn ($w) => $w->where(fn ($s) => $s->where('number', 'like', "%$q%")->orWhere('customer_name', 'like', "%$q%")->orWhere('customer_phone', 'like', "%$q%")))
             ->orderByDesc('doc_date')->orderByDesc('id')->limit(500)->get();
+        Dues::settle($rows);
         if ($r->query('export') === 'xlsx') {
             $x = [[self::LABEL[$kind], 'Date', ['quote' => 'Valid until', 'invoice' => 'Due', 'lpo' => 'Deliver by'][$kind], $kind === 'lpo' ? 'Supplier' : 'Customer', 'Phone', 'Subtotal', 'Discount', 'Tax', 'Total', 'Paid', 'Balance', 'Status']];
             foreach ($rows as $d) {
                 $x[] = [$d->number, $d->doc_date, $d->due_date, $d->customer_name, $d->customer_phone, (float) $d->subtotal, (float) $d->discount, (float) $d->tax, (float) $d->total,
-                    (float) $d->paid, (float) $d->total - (float) $d->paid, self::status($d)];
+                    $d->paid, $d->owed, self::say(self::status($d), $kind)];
             }
 
             return Xlsx::download($plural.'-'.now()->toDateString().'.xlsx', [ucfirst($plural) => $x]);
         }
-        $open = $kind === 'invoice' ? $rows->filter(fn ($d) => ! in_array(self::status($d), ['paid', 'cancelled'], true))->sum(fn ($d) => $d->total - $d->paid) : null;
+        $open = $kind === 'quote' ? null : $rows->sum('owed');
 
         return view('restaurant.documents.index', ['kind' => $kind, 'plural' => $plural, 'rows' => $rows, 'q' => $q, 'open' => $open, 'company' => $t->company, 'canAdd' => self::allowed($t, $kind, 'add')]);
     }
@@ -88,7 +133,7 @@ class DocumentsController extends Controller
     {
         $d = $this->doc($t, $id, 'update');
         abort_if($this->received($d), 403, 'Goods on this LPO were already received, so it cannot be changed.');
-        abort_if($d->kind === 'invoice' && (float) $d->paid > 0, 403, 'This invoice has payments, so it cannot be changed. Cancel it and make a new one.');
+        abort_if($this->hasPayments($d), 403, 'This invoice has payments, so it cannot be changed. Cancel it and make a new one.');
         abort_if($d->status === 'converted', 403, 'This quotation is already an invoice.');
 
         return $this->form($t, $d->kind, $d);
@@ -120,6 +165,7 @@ class DocumentsController extends Controller
             'items' => $d ? DB::table('gk_doc_items')->where('doc_id', $d->id)->orderBy('id')->get()
                 // Suggested amount: enough to reach twice the "warn below" level.
                 : $menu->whereIn('id', $order)->map(fn ($m) => (object) ['food_menu_id' => $m['id'], 'name' => $m['name'], 'qty' => max(1, ceil(2 * $m['alert'] - $m['left'])), 'price' => $m['price']])->values(),
+            'methods' => ! $d && $kind === 'invoice' && self::allowed($t, $kind, 'payment') ? $this->methods($t) : collect(),
             'menu' => $menu, 'mayDiscount' => $kind === 'lpo' || $t->can('pos_4', 73), 'retail' => $t->isRetail(),
             'customers' => DB::table($kind === 'lpo' ? 'tbl_suppliers' : 'tbl_customers')->where('company_id', $c)->where('del_status', 'Live')->orderBy('name')->limit(2000)->get(['id', 'name', 'phone', 'address', 'email']),
         ]);
@@ -132,7 +178,7 @@ class DocumentsController extends Controller
         $this->guard($t, $kind, $old ? 'update' : 'add');
         if ($old) {
             abort_if($this->received($old), 403, 'Goods on this LPO were already received, so it cannot be changed.');
-            abort_if(($old->kind === 'invoice' && (float) $old->paid > 0) || $old->status === 'converted', 403);
+            abort_if($this->hasPayments($old) || $old->status === 'converted', 403);
         }
         $d = $r->validate([
             'doc_date' => ['required', 'date'],
@@ -146,6 +192,8 @@ class DocumentsController extends Controller
             'discount' => ['nullable', 'numeric', 'min:0'],
             'tax_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'takes_stock' => ['nullable', 'boolean'],
+            'paid_now' => ['nullable', 'numeric', 'min:0'],
+            'payment_method_id' => ['nullable', Rule::exists('tbl_payment_methods', 'id')->where('company_id', $t->company->id)],
             'item' => ['required', 'array'],
             'item.*.name' => ['nullable', 'string', 'max:190'],
             'item.*.menu' => ['nullable', 'integer'],
@@ -167,23 +215,29 @@ class DocumentsController extends Controller
         $disc = min($sub, round((float) ($d['discount'] ?? 0), 2));
         $tax = round(($sub - $disc) * (float) ($d['tax_percent'] ?? 0) / 100, 2);
         $customerId = ! empty($d['customer_id']) && DB::table($kind === 'lpo' ? 'tbl_suppliers' : 'tbl_customers')->where('company_id', $t->company->id)->where('id', $d['customer_id'])->exists() ? (int) $d['customer_id'] : null;
+        // Someone new is saved as a supplier or customer by this, so what is owed can stand against them.
+        if ($kind !== 'quote') $customerId ??= Dues::person($t, $kind, $d['customer_name'], (string) ($d['customer_phone'] ?? ''), (string) ($d['customer_email'] ?? ''), (string) ($d['customer_address'] ?? ''));
+        $paidNow = $kind === 'invoice' && ! $old && self::allowed($t, $kind, 'payment') ? round((float) ($d['paid_now'] ?? 0), 2) : 0.0;
+        if ($paidNow > $sub - $disc + $tax + 0.005) return back()->withInput()->withErrors(['paid_now' => 'You typed more money than the invoice is for ('.number_format($sub - $disc + $tax).').']);
+        if ($paidNow > 0 && empty($d['payment_method_id'])) return back()->withInput()->withErrors(['payment_method_id' => 'Choose how the customer paid.']);
         $values = [
             'doc_date' => $d['doc_date'], 'due_date' => $d['due_date'] ?? null, 'customer_id' => $kind === 'lpo' ? null : $customerId, 'supplier_id' => $kind === 'lpo' ? $customerId : null,
             'customer_name' => $d['customer_name'], 'customer_phone' => (string) ($d['customer_phone'] ?? ''), 'customer_email' => (string) ($d['customer_email'] ?? ''), 'customer_address' => (string) ($d['customer_address'] ?? ''), 'notes' => $d['notes'] ?? null,
             'subtotal' => $sub, 'discount' => $disc, 'tax_percent' => (float) ($d['tax_percent'] ?? 0), 'tax' => $tax, 'total' => $sub - $disc + $tax, 'updated_at' => now(),
         ];
         if ($kind === 'invoice') $values['takes_stock'] = (int) ! empty($d['takes_stock']);
-        $docId = DB::transaction(function () use ($old, $values, $lines, $kind, $t) {
+        $docId = DB::transaction(function () use ($old, $values, $lines, $kind, $t, $paidNow, $d) {
             if ($old) {
                 DB::table('gk_docs')->where('id', $old->id)->update($values);
                 DB::table('gk_doc_items')->where('doc_id', $old->id)->delete();
                 $id = $old->id;
             } else {
-                $id = DB::table('gk_docs')->insertGetId($values + ['company_id' => $t->company->id, 'outlet_id' => $t->outletId, 'kind' => $kind,
+                $id = DB::table('gk_docs')->insertGetId($values + ['company_id' => $t->company->id, 'outlet_id' => $this->outlet($t), 'kind' => $kind,
                     'number' => $this->nextNumber($t->company->id, $kind), 'status' => $kind === 'invoice' ? 'unpaid' : 'open', 'user_id' => $t->user->id, 'created_at' => now()]);
             }
             foreach ($lines as $l) DB::table('gk_doc_items')->insert($l + ['doc_id' => $id]);
             $this->moveStock($t, $id);
+            if ($paidNow > 0) Dues::pay($t, DB::table('gk_docs')->find($id), $paidNow, $d['doc_date'], (int) $d['payment_method_id']);
 
             return $id;
         });
@@ -208,6 +262,16 @@ class DocumentsController extends Controller
         }
 
         return null;
+    }
+
+    private function outlet(Tenant $t): int
+    {
+        return (int) ($t->outletId ?: DB::table('tbl_outlets')->where('company_id', $t->company->id)->where('del_status', 'Live')->min('id'));
+    }
+
+    private function methods(Tenant $t): \Illuminate\Support\Collection
+    {
+        return DB::table('tbl_payment_methods')->where('company_id', $t->company->id)->where('del_status', 'Live')->orderBy('order_by')->orderBy('id')->get(['id', 'name']);
     }
 
     /** Makes the stock match an invoice: its items are taken out once, and put back when it is cancelled or deleted. */
@@ -252,15 +316,17 @@ class DocumentsController extends Controller
             }
             if (! $lines && ! $loose) throw \Illuminate\Validation\ValidationException::withMessages(['got' => 'Type how many of at least one item you received.']);
             $total = $other + array_sum(array_map(fn ($l) => $l['qty'] * $l['price'], $lines));
+            // The LPO's own discount and tax are part of what the supplier is owed.
+            if ((float) $d->subtotal > 0 && ($extra = round($total * ((float) $d->total / (float) $d->subtotal - 1), 2))) { $other += $extra; $total += $extra; }
             if ((float) ($v['paid'] ?? 0) > $total + 0.005) throw \Illuminate\Validation\ValidationException::withMessages(['paid' => 'You typed more money than these goods cost ('.number_format($total).').']);
-            $supplier = $d->supplier_id ?: DB::table('tbl_suppliers')->where('company_id', $t->company->id)->where('del_status', 'Live')->where('name', $d->customer_name)->value('id');
-            $supplier = (int) ($supplier ?: DB::table('tbl_suppliers')->insertGetId(['name' => mb_substr($d->customer_name, 0, 50), 'contact_person' => '', 'phone' => mb_substr($d->customer_phone, 0, 15), 'email' => mb_substr($d->customer_email, 0, 50),
-                'address' => mb_substr($d->customer_address, 0, 200), 'description' => '', 'user_id' => $t->user->id, 'company_id' => $t->company->id, 'del_status' => 'Live']));
+            $supplier = (int) ($d->supplier_id ?: Dues::person($t, 'lpo', $d->customer_name, (string) $d->customer_phone, (string) $d->customer_email, (string) $d->customer_address));
             (new Stock($t->company->id, $outlet))->receive($d, $supplier, $lines, $other, (float) ($v['paid'] ?? 0), (int) $v['payment_method_id'], $t->user->id);
             $open = DB::table('gk_doc_items')->where('doc_id', $id)->whereRaw('received_qty < qty - 0.0005')->exists();
             DB::table('gk_docs')->where('id', $id)->update(['status' => $open ? 'part received' : 'received', 'supplier_id' => $supplier, 'updated_at' => now()]);
 
-            return count($lines).' item(s) added to stock.'.($loose ? ' Not counted in stock, because they are not in your items: '.implode(', ', $loose).'.' : '').($open ? ' The rest can be received later.' : '');
+            $owe = $total - (float) ($v['paid'] ?? 0);
+
+            return count($lines).' item(s) added to stock.'.($owe > 0.005 ? ' '.number_format($owe).' was added to what you owe '.$d->customer_name.'.' : ' Fully paid.').($loose ? ' Not counted in stock, because they are not in your items: '.implode(', ', $loose).'.' : '').($open ? ' The rest can be received later.' : '');
         });
 
         return back()->with('ok', $msg);
@@ -284,15 +350,20 @@ class DocumentsController extends Controller
     {
         $d = $this->doc($t, $id);
         $outlet = DB::table('tbl_outlets')->where('id', $d->outlet_id ?: $t->outletId)->first();
+        $linked = DB::table('gk_docs')->where('company_id', $t->company->id)->where('del_status', 'Live')
+            ->where(fn ($q) => $q->where('from_doc_id', $d->id)->orWhere('id', $d->from_doc_id ?: 0))->orderByDesc('id')->first();
+        Dues::settle(array_filter([$d, $linked]));
+        $lpo = $d->kind === 'lpo';
+        $whose = $lpo ? $d->supplier_id : $d->customer_id;
 
         return view($r->query('print') ? 'restaurant.documents.print' : 'restaurant.documents.show', [
             'doc' => $d, 'company' => $t->company, 'outlet' => $outlet, 'status' => self::status($d),
             'items' => DB::table('gk_doc_items')->where('doc_id', $d->id)->orderBy('id')->get(),
-            'payments' => DB::table('gk_doc_payments as p')->leftJoin('tbl_payment_methods as m', 'm.id', '=', 'p.payment_method_id')
-                ->where('p.doc_id', $d->id)->where('p.del_status', 'Live')->orderBy('p.pay_date')->get(['p.*', 'm.name as method']),
-            'methods' => DB::table('tbl_payment_methods')->where('company_id', $t->company->id)->where('del_status', 'Live')->orderBy('order_by')->orderBy('id')->get(['id', 'name']),
-            'linked' => DB::table('gk_docs')->where('company_id', $t->company->id)->where('del_status', 'Live')
-                ->where(fn ($q) => $q->where('from_doc_id', $d->id)->orWhere('id', $d->from_doc_id ?: 0))->first(),
+            'steps' => $this->steps($t, $d, $linked), 'linked' => $linked,
+            'payments' => DB::table($lpo ? 'tbl_supplier_payments as p' : 'tbl_customer_due_receives as p')->leftJoin('tbl_payment_methods as m', 'm.id', '=', 'p.payment_id')
+                ->where('p.gk_doc_id', $d->id)->where('p.del_status', 'Live')->orderBy('p.id')->get(['p.id', ($lpo ? 'p.date' : 'p.only_date').' as pay_date', 'p.amount', 'p.note', 'm.name as method']),
+            'methods' => $this->methods($t), 'mayPay' => $this->mayPay($t, $d->kind),
+            'theirBalance' => ! $whose ? null : ($lpo ? Dues::supplier((int) $whose, (int) $d->outlet_id) : \App\Services\Paperwork::balance((int) $whose, (int) $d->outlet_id)),
             'may' => fn (string $right) => self::allowed($t, $d->kind, $right),
             'purchases' => $d->kind === 'lpo' ? DB::table('tbl_purchase')->where('gk_doc_id', $d->id)->where('del_status', 'Live')->orderBy('id')->get() : collect(),
             'received' => $this->received($d),
@@ -333,7 +404,8 @@ class DocumentsController extends Controller
             $row = (array) $q;
             unset($row['id']);
             $new = DB::table('gk_docs')->insertGetId(array_merge($row, ['kind' => 'invoice', 'number' => $this->nextNumber($t->company->id, 'invoice'), 'doc_date' => now()->toDateString(),
-                'due_date' => now()->addDays(14)->toDateString(), 'status' => 'unpaid', 'paid' => 0, 'from_doc_id' => $q->id, 'takes_stock' => (int) $t->isRetail(), 'user_id' => $t->user->id, 'created_at' => now(), 'updated_at' => now()]));
+                'due_date' => now()->addDays(14)->toDateString(), 'status' => 'unpaid', 'paid' => 0, 'sent_at' => null, 'outlet_id' => $q->outlet_id ?: $this->outlet($t),
+                'customer_id' => $q->customer_id ?: Dues::person($t, 'invoice', $q->customer_name, (string) $q->customer_phone, (string) $q->customer_email, (string) $q->customer_address), 'from_doc_id' => $q->id, 'takes_stock' => (int) $t->isRetail(), 'user_id' => $t->user->id, 'created_at' => now(), 'updated_at' => now()]));
             foreach (DB::table('gk_doc_items')->where('doc_id', $q->id)->get() as $it) {
                 $it = (array) $it;
                 unset($it['id']);
@@ -353,7 +425,7 @@ class DocumentsController extends Controller
         $d = $this->doc($t, $id, 'update');
         $allowed = ['quote' => ['open', 'accepted', 'declined'], 'invoice' => ['cancelled', 'unpaid'], 'lpo' => ['open', 'cancelled']][$d->kind];
         $s = $r->validate(['status' => ['required', Rule::in($allowed)]])['status'];
-        abort_if($d->kind === 'invoice' && $s === 'cancelled' && (float) $d->paid > 0, 403, 'Remove the payments before cancelling this invoice.');
+        abort_if($s === 'cancelled' && $this->hasPayments($d), 403, 'Remove the payments before cancelling this invoice.');
         abort_if($d->status === 'converted', 403);
         if ($d->kind === 'lpo' && $this->received($d)) {
             abort_if(DB::table('tbl_purchase')->where('gk_doc_id', $d->id)->where('del_status', 'Live')->exists(), 403, 'Goods on this LPO are in stock. Delete the purchase under Stock received first.');
@@ -369,21 +441,24 @@ class DocumentsController extends Controller
 
     public function pay(Request $r, Tenant $t, int $id): RedirectResponse
     {
-        $d = $this->doc($t, $id, 'payment');
-        abort_unless($d->kind === 'invoice' && $d->status !== 'cancelled', 403);
+        $d = $this->doc($t, $id);
+        abort_unless($d->kind !== 'quote' && $d->status !== 'cancelled' && $this->mayPay($t, $d->kind), 403, 'Your role does not allow payments. Ask the owner.');
         $p = $r->validate([
             'amount' => ['required', 'numeric', 'gt:0'],
             'pay_date' => ['required', 'date'],
             'payment_method_id' => ['required', Rule::exists('tbl_payment_methods', 'id')->where('company_id', $t->company->id)],
             'note' => ['nullable', 'string', 'max:190'],
         ]);
-        $left = round((float) $d->total - (float) $d->paid, 2);
-        if ($p['amount'] > $left + 0.005) return back()->withErrors(['amount' => 'That is more than the balance of '.number_format($left).'.']);
-        DB::transaction(function () use ($d, $p, $t) {
-            DB::table('gk_doc_payments')->insert(['doc_id' => $d->id, 'company_id' => $t->company->id, 'pay_date' => $p['pay_date'], 'amount' => round($p['amount'], 2),
-                'payment_method_id' => $p['payment_method_id'], 'note' => (string) ($p['note'] ?? ''), 'user_id' => $t->user->id, 'created_at' => now()]);
-            $this->refreshPaid($d->id);
+        $over = DB::transaction(function () use ($id, $p, $t) {
+            $d = DB::table('gk_docs')->where('id', $id)->lockForUpdate()->first();   // two people paying at once count once
+            $d->supplier_id ??= DB::table('tbl_purchase')->where('gk_doc_id', $id)->where('del_status', 'Live')->value('supplier_id');
+            Dues::settle([$d]);
+            if ($p['amount'] > $d->owed + 0.005) return $d->owed;
+            Dues::pay($t, $d, (float) $p['amount'], $p['pay_date'], (int) $p['payment_method_id'], (string) ($p['note'] ?? ''));
+
+            return null;
         });
+        if ($over !== null) return back()->withErrors(['amount' => 'That is more than the balance of '.number_format($over).'.']);
 
         return back()->with('ok', 'Payment recorded.');
     }
@@ -392,24 +467,27 @@ class DocumentsController extends Controller
     {
         abort_unless($t->user->isAdmin(), 403, 'Only the owner can remove payments.');
         $d = $this->doc($t, $id);
-        DB::table('gk_doc_payments')->where('doc_id', $d->id)->where('id', $payment)->update(['del_status' => 'Deleted']);
-        $this->refreshPaid($d->id);
+        DB::table($d->kind === 'lpo' ? 'tbl_supplier_payments' : 'tbl_customer_due_receives')->where('gk_doc_id', $d->id)->where('id', $payment)->update(['del_status' => 'Deleted']);
 
         return back()->with('ok', 'Payment removed.');
     }
 
-    private function refreshPaid(int $docId): void
+    private function mayPay(Tenant $t, string $kind): bool
     {
-        $paid = (float) DB::table('gk_doc_payments')->where('doc_id', $docId)->where('del_status', 'Live')->sum('amount');
-        $d = DB::table('gk_docs')->where('id', $docId)->first();
-        DB::table('gk_docs')->where('id', $docId)->update(['paid' => $paid, 'status' => $d->status === 'cancelled' ? 'cancelled' : ($paid >= (float) $d->total - 0.005 ? 'paid' : ($paid > 0 ? 'part paid' : 'unpaid')), 'updated_at' => now()]);
+        return $kind === 'lpo' ? self::allowed($t, 'lpo', 'receive') || $t->can('add', 147) : self::allowed($t, 'invoice', 'payment');
+    }
+
+    /** Payments made on this very document: it can no longer be changed or removed. */
+    private function hasPayments(object $d): bool
+    {
+        return $d->kind === 'invoice' && DB::table('tbl_customer_due_receives')->where('gk_doc_id', $d->id)->where('del_status', 'Live')->exists();
     }
 
     public function destroy(Tenant $t, int $id): RedirectResponse
     {
         $d = $this->doc($t, $id, 'delete');
         abort_if($this->received($d), 403, 'Goods on this LPO are in stock, so it stays as the record of them.');
-        abort_if((float) $d->paid > 0, 403, 'This invoice has payments. Remove them first.');
+        abort_if($this->hasPayments($d), 403, 'This invoice has payments. Remove them first.');
         DB::transaction(function () use ($t, $d) {
             DB::table('gk_docs')->where('id', $d->id)->update(['del_status' => 'Deleted']);
             $this->moveStock($t, $d->id);

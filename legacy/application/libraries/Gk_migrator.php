@@ -1086,4 +1086,34 @@ class Gk_migrator {
             $this->db->where('id', $p->id)->update('tbl_pricing_plans', array('gk_features' => json_encode(array_values(array_unique($keys)))));
         }
     }
+
+    /**
+     * Money follows the documents: payments made on an invoice or LPO are ordinary customer and supplier payments that
+     * name the document, and an invoice always has a customer, so that unpaid invoices count in what customers owe.
+     */
+    public function m20261229_3_document_money() {
+        $this->addColumn('tbl_customer_due_receives', 'gk_doc_id', "INT NULL");
+        $this->addColumn('tbl_supplier_payments', 'gk_doc_id', "INT NULL");
+        if (!$this->db->table_exists('gk_docs')) return;
+        $this->db->query("UPDATE gk_docs d SET d.outlet_id=(SELECT MIN(o.id) FROM tbl_outlets o WHERE o.company_id=d.company_id AND o.del_status='Live') WHERE d.outlet_id IS NULL");
+        foreach ($this->db->query("SELECT * FROM gk_docs WHERE kind='invoice' AND del_status='Live' AND customer_id IS NULL AND customer_name<>''")->result() as $d) {
+            $name = mb_substr(trim($d->customer_name), 0, 50);
+            $c = $this->db->query("SELECT id FROM tbl_customers WHERE company_id=? AND del_status='Live' AND name=? ORDER BY (phone=?) DESC, id LIMIT 1", array($d->company_id, $name, $d->customer_phone))->row();
+            if (!$c) {
+                $this->db->insert('tbl_customers', array('name' => $name, 'phone' => mb_substr($d->customer_phone, 0, 50), 'email' => mb_substr($d->customer_email, 0, 100),
+                    'address' => $d->customer_address, 'user_id' => $d->user_id, 'company_id' => $d->company_id, 'del_status' => 'Live'));
+            }
+            $this->db->query('UPDATE gk_docs SET customer_id=? WHERE id=?', array($c ? $c->id : $this->db->insert_id(), $d->id));
+        }
+        foreach ($this->db->query("SELECT p.*, d.number, d.customer_id, d.outlet_id FROM gk_doc_payments p JOIN gk_docs d ON d.id=p.doc_id
+            WHERE p.del_status='Live' AND d.del_status='Live' AND d.status<>'cancelled' AND d.customer_id IS NOT NULL AND d.outlet_id IS NOT NULL ORDER BY p.id")->result() as $p) {
+            $n = $this->db->where('outlet_id', $p->outlet_id)->count_all_results('tbl_customer_due_receives') + 1;
+            $this->db->trans_start();
+            $this->db->insert('tbl_customer_due_receives', array('reference_no' => str_pad((string) $n, 6, '0', STR_PAD_LEFT), 'payment_id' => $p->payment_method_id, 'only_date' => $p->pay_date,
+                'date' => $p->created_at ?: $p->pay_date . ' 12:00:00', 'customer_id' => $p->customer_id, 'amount' => $p->amount, 'note' => mb_substr('Payment on ' . $p->number . ($p->note !== '' ? ': ' . $p->note : ''), 0, 200),
+                'user_id' => $p->user_id, 'outlet_id' => $p->outlet_id, 'company_id' => $p->company_id, 'counter_id' => 0, 'gk_doc_id' => $p->doc_id, 'del_status' => 'Live'));
+            $this->db->query("UPDATE gk_doc_payments SET del_status='Moved' WHERE id=?", array($p->id));
+            $this->db->trans_complete();
+        }
+    }
 }

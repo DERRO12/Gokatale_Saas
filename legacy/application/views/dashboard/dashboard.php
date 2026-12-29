@@ -540,7 +540,7 @@
                 foreach ($customer_receivable as $key => $value) { 
                   $key++;
                   if($value->due_amount != '0.00' && $value->due_amount != ''){
-                      $current_due = $value->due_amount - getCustomerDueReceive($value->customer_id);
+                      $current_due = $value->due_amount;
                       $total_payable_cust+=$current_due;
                     ?>
                         <li>
@@ -593,7 +593,7 @@
                 foreach ($supplier_payable as $key => $value) { 
                   $key++;
                   if($value->due != '0.00' && $value->due != ''){
-                      $current_due = $value->due - getSupplierDuePayment($value->supplier_id);
+                      $current_due = $value->due;
                       $total_payable_sup+=$current_due;
                     ?>
                         <li>

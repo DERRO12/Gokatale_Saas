@@ -29,6 +29,7 @@
             <div class="table-box">
                 <?php echo form_open_multipart(base_url() . 'Purchase/addEditPurchase', $arrayName = array('id' => 'purchase_form')) ?>
                 <div class="box-body">
+                    <?php if (isset($lpos)) { $this->load->view('purchase/gk_from_lpo', array('lpos' => $lpos)); } ?>
                     <div class="row">
                         <div class="col-sm-12 col-md-6 mb-2 col-lg-4">
                             <div class="form-group">
@@ -171,6 +172,9 @@
                         </div>
                         <div class="col-md-1"></div>
                         <div class="clearfix"></div>
+                        <div class="col-md-12 gk-other" style="display:none"><div class="row"><div class="col-md-8"></div><div class="col-md-3">
+                            <div class="form-group"><label>Discount and tax on the LPO</label><input class="form-control" readonly type="text" name="other" id="other" value=""></div>
+                        </div></div></div>
                         <div class="col-md-8"></div>
                         <div class="col-md-3">
                             <div class="form-group">
@@ -281,8 +285,7 @@
                             </div>
                             <div class="col-sm-12 col-md-6 mb-2">
                                 <div class="form-group">
-                                    <label class="control-label"><?php echo lang('contact_person'); ?><span
-                                            class="ir_color_red"> *</span></label>
+                                    <label class="control-label"><?php echo lang('contact_person'); ?></label>
                                     <div>
                                         <input type="text" class="form-control" name="contact_person" id="contact_person"
                                             placeholder="<?php echo lang('contact_person'); ?>" value="">
@@ -294,9 +297,7 @@
                             </div>
                             <div class="col-sm-12 col-md-6 mb-2">
                                 <div class="form-group">
-                                    <label class="control-label"><?php echo lang('phone'); ?> <span
-                                            class="ir_color_red">
-                                            *</span></label>
+                                    <label class="control-label"><?php echo lang('phone'); ?></label>
                                     <div>
                                         <input type="text" class="form-control integerchk" id="phone" name="phone"
                                             placeholder="<?php echo lang('phone'); ?>" value="">

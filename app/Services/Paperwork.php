@@ -52,6 +52,7 @@ class Paperwork
         $label = DocumentsController::LABEL[$d->kind];
         $items = DB::table('gk_doc_items')->where('doc_id', $d->id)->orderBy('id')->get()
             ->map(fn ($i) => [$i->name, self::qty($i->qty), $fmt($i->price), $fmt($i->total)])->all();
+        Dues::settle([$d]);
         $totals = [['Subtotal', $fmt($d->subtotal)]];
         if ((float) $d->discount) $totals[] = ['Discount', '-'.$fmt($d->discount)];
         if ((float) $d->tax) $totals[] = ['Tax ('.self::qty($d->tax_percent).'%)', $fmt($d->tax)];
@@ -119,14 +120,16 @@ class Paperwork
         return [$bytes, 'Receipt-'.$sale->sale_no.'.pdf'];
     }
 
-    /** What a customer owes an outlet: sales on credit less what they paid later. With $upTo, as it was right after that payment. */
+    /** What a customer owes an outlet: sales on credit and invoices less what they paid later. With $upTo, as it was right after that payment. */
     public static function balance(int $customer, int $outlet, ?object $upTo = null): float
     {
         $when = $upTo ? ($upTo->date ?: $upTo->only_date.' 23:59:59') : null;
         $sales = DB::table('tbl_sales')->where('customer_id', $customer)->where('outlet_id', $outlet)->where('del_status', 'Live')->where('order_status', 3)
             ->when($when, fn ($q) => $q->whereRaw('COALESCE(date_time, sale_date) <= ?', [$when]))->sum('due_amount');
+        require_once resource_path('gk/dues.php');
+        $sales += DB::table('gk_docs')->whereRaw(gk_invoiced_where($outlet))->where('customer_id', $customer)->when($when, fn ($q) => $q->where('created_at', '<=', $when))->sum('total');
         $paid = DB::table('tbl_customer_due_receives')->where('customer_id', $customer)->where('outlet_id', $outlet)->where('del_status', 'Live')
-            ->when($upTo, fn ($q) => $q->where('id', '<=', $upTo->id))->sum('amount');
+            ->when($upTo, fn ($q) => $q->where(fn ($w) => $w->whereRaw("COALESCE(NULLIF(date, ''), only_date) < ?", [$upTo->date ?: $upTo->only_date])->orWhere(fn ($x) => $x->whereRaw("COALESCE(NULLIF(date, ''), only_date) = ?", [$upTo->date ?: $upTo->only_date])->where('id', '<=', $upTo->id))))->sum('amount');
 
         return round((float) $sales - (float) $paid, 2);
     }

@@ -929,6 +929,10 @@
             foreach ($due_rows as $row) {
                 $due_by_customer[$row->customer_id] = (float)$row->due;
             }
+            require_once FCPATH . '../resources/gk/dues.php';   // Gokatale: invoices are owed too
+            foreach ($CI->db->query("SELECT customer_id, SUM(total) as due FROM gk_docs WHERE " . gk_invoiced_where($outlet_id) . " GROUP BY customer_id")->result() as $row) {
+                $due_by_customer[$row->customer_id] = (isset($due_by_customer[$row->customer_id]) ? $due_by_customer[$row->customer_id] : 0) + (float)$row->due;
+            }
             $payment_by_customer = array();
             foreach ($payment_rows as $row) {
                 $payment_by_customer[$row->customer_id] = (float)$row->amount;
@@ -3906,17 +3910,6 @@
         }
     }
     /**
-     * get Customer Due Receive
-     * @access public
-     * @return float
-     * @param int
-     */
-    function getCustomerDueReceive($customer_id){
-        $CI = & get_instance();
-        $information = $CI->db->query("SELECT sum(amount) as amount FROM tbl_customer_due_receives where `customer_id`='$customer_id' and del_status='Live'")->row();
-        return ($information ? $information->amount : '');
-    }
-    /**
      * getSupplierDuePayment
      * @access public
      * @return float
@@ -3931,11 +3924,6 @@
         }else{
             return false;
         }
-    }
-    function getSupplierDuePayment($supplier_id){
-        $CI = & get_instance();
-        $information = $CI->db->query("SELECT sum(amount) as amount FROM tbl_supplier_payments where `supplier_id`='$supplier_id' and del_status='Live'")->row();
-        return ($information ? $information->amount : '');
     }
 
     function checkAvailableLang($lang){

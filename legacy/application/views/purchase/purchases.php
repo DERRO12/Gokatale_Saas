@@ -56,7 +56,7 @@
                                  <td><?php echo escape_output($prchs->reference_no) ?></td>
                                  <td> <?php echo escape_output(getPaymentName($prchs->payment_id)) ; ?></td>
                                  <td><?php echo escape_output(date($this->session->userdata('date_format'), strtotime($prchs->date))); ?> </td>
-                                 <td><?php echo getSupplierNameById($prchs->supplier_id); ?></td>
+                                 <td><?php echo getSupplierNameById($prchs->supplier_id); ?><?php if (!empty($prchs->gk_doc_id)) { ?><br><a href="<?php echo base_url('documents/' . (int) $prchs->gk_doc_id); ?>"><small><?php echo gk_e(str_replace('Goods received on ', '', $prchs->note)); ?></small></a><?php } ?></td>
                                  <td><?php echo escape_output(getAmtPCustom($prchs->grand_total)) ?></td>
                                  <td><?php echo escape_output(getAmtPCustom($prchs->paid)) ?></td>
                                  <td><?php echo escape_output(getAmtPCustom($prchs->due)) ?></td>
