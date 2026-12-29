@@ -124,7 +124,7 @@ class Short_message_service extends Cl_Controller {
                 }
 
                 if ($type == 'birthday' || $type == 'anniversary') {
-                    $data['message'] = "Wishing you Happy $day from $outlet_name. Please come to our restaurant and enjoy discount in your special day.";
+                    $data['message'] = "Wishing you Happy $day from $outlet_name. Please visit us and enjoy a discount on your special day.";
                 }else{
                     $data['message'] = "";
                 }
@@ -159,7 +159,7 @@ class Short_message_service extends Cl_Controller {
             }  
 
             if ($type == 'birthday' || $type == 'anniversary') {
-                $data['message'] = "Wishing you Happy $day from $outlet_name. Please come to our restaurant and enjoy discount in your special day.";
+                $data['message'] = "Wishing you Happy $day from $outlet_name. Please visit us and enjoy a discount on your special day.";
             }else{
                 $data['message'] = "";
             } 

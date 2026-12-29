@@ -16,7 +16,7 @@
   $tenant = app(\App\Support\Tenant::class);
 @endphp
 @if ($tenant->supportSession)
-  <div class="gk-support-bar">Support mode: signed in as {{ $tenant->user->full_name }} of this {{ $tenant->isRetail() ? 'business' : 'restaurant' }}. Changes you make are real. <a href="{{ url('Authentication/logOut') }}">End support session</a></div>
+  <div class="gk-support-bar">Support mode: signed in as {{ $tenant->user->full_name }} of this business. Changes you make are real. <a href="{{ url('Authentication/logOut') }}">End support session</a></div>
 @endif
 <div class="gk-shell">
   @php

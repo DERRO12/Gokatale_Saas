@@ -126,7 +126,7 @@
 
   <div class="gk-card" style="background:linear-gradient(135deg,#ecfdf5,#fff)">
     <h2 style="margin-bottom:4px">Invite a business, get a free month</h2>
-    <p class="gk-help" style="margin:0 0 10px">Send your link to another restaurant or shop owner. When they start paying, you get one month free. There's no limit.</p>
+    <p class="gk-help" style="margin:0 0 10px">Send your link to another business owner. When they start paying, you get one month free. There's no limit.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <code id="gk-invite" style="background:#fff;border:1px solid #d6e4dc;border-radius:10px;padding:8px 10px;word-break:break-all">{{ $invite }}</code>
       <button type="button" class="gk-btn gk-btn-ghost gk-btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('gk-invite').textContent);this.textContent='Copied'">Copy</button>

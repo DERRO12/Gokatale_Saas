@@ -4,7 +4,7 @@
 <div class="gk-dash-head">
   <div>
     <h1>{{ $greeting }}, {{ $name }}</h1>
-    <p class="gk-help">Here is how your restaurant is doing. <span id="gk-updated">Updated {{ $updated }}</span>, refreshes every minute.</p>
+    <p class="gk-help">Here is how your business is doing. <span id="gk-updated">Updated {{ $updated }}</span>, refreshes every minute.</p>
     @php($gkT = app(\App\Support\Tenant::class))
     @if ($gkT->user->isAdmin())
     <div class="gk-code" title="Staff type this code and their PIN to sign in to the Windows app">

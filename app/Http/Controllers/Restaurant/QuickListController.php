@@ -119,7 +119,7 @@ class QuickListController extends Controller
         $cfg = QuickLists::get($list);
         abort_unless($cfg, 404);
         $t = app(Tenant::class);
-        abort_unless($t->can($right, $cfg['module']), 403, 'Your role does not allow this. Ask the restaurant owner to give you access.');
+        abort_unless($t->can($right, $cfg['module']), 403, 'Your role does not allow this. Ask the business owner to give you access.');
 
         if ($list === 'menu-items' && $t->isRetail()) {   // a shop finds items by barcode and wants to see what is left
             $cfg['fields'] += ['code' => ['Barcode', 'text', false, '']];
@@ -191,7 +191,7 @@ class QuickListController extends Controller
                 }
             }
         }
-        abort_unless($tabs, 403, 'Your role does not allow this. Ask the restaurant owner to give you access.');
+        abort_unless($tabs, 403, 'Your role does not allow this. Ask the business owner to give you access.');
 
         return view('restaurant.quick-hub', ['title' => 'Quick edit', 'tabs' => $tabs]);
     }
