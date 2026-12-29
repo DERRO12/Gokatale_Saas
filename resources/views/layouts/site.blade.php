@@ -82,6 +82,7 @@
       <a href="{{ route('home') }}#features">Features</a>
       <a href="{{ route('download') }}">Download</a>
       <a href="{{ route('home') }}#pricing">Pricing</a>
+      <a href="{{ route('custom') }}">Custom software</a>
       <a href="{{ route('blog.index') }}">Blog</a>
       <a href="{{ route('home') }}#faq">FAQ</a>
       <a href="{{ $platform['login_url'] }}">Log in</a>
@@ -100,7 +101,7 @@
       @foreach (config('gokatale_seo.pages') as $s => $p)<a href="{{ url($s) }}">{{ $p['title'] }}</a>@endforeach
     </nav>
     <nav aria-label="{{ $platform['name'] }}"><b>{{ $platform['name'] }}</b>
-      <a href="{{ route('home') }}#features">Features</a><a href="{{ route('home') }}#pricing">Pricing</a><a href="{{ route('download') }}">Download the apps</a><a href="{{ route('blog.index') }}">Blog</a><a href="{{ route('start') }}">Find the right setup</a><a href="{{ route('signup') }}">Start a free trial</a><a href="{{ $platform['login_url'] }}">Log in</a>
+      <a href="{{ route('home') }}#features">Features</a><a href="{{ route('home') }}#pricing">Pricing</a><a href="{{ route('download') }}">Download the apps</a><a href="{{ route('blog.index') }}">Blog</a><a href="{{ route('start') }}">Find the right setup</a><a href="{{ route('custom') }}">Custom software</a><a href="{{ route('signup') }}">Start a free trial</a><a href="{{ $platform['login_url'] }}">Log in</a>
       @foreach ($platform['social'] as $link)<a href="{{ $link }}" rel="noopener me" target="_blank">{{ ucfirst(preg_replace('/^(www\.)?([^.]+).*/', '$2', parse_url($link, PHP_URL_HOST) ?: $link)) }}</a>@endforeach
     </nav>
   </div>

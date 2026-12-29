@@ -1,14 +1,16 @@
-@extends('admin.layout', ['title' => 'Restaurants'])
+@extends('admin.layout', ['title' => 'Businesses'])
 
 @section('content')
 <div class="gk-tabs">
   @foreach (['' => 'All', 'trial' => 'Trial', 'free' => 'Free plan', 'active' => 'Active', 'expired' => 'Expired', 'suspended' => 'Deactivated'] as $k => $label)
-    <a href="{{ route('admin.restaurants.index', array_filter(['status' => $k, 'q' => $q])) }}" @class(['on' => $status === $k])>{{ $label }} <em>{{ number_format($counts[$k] ?? 0) }}</em></a>
+    <a href="{{ route('admin.restaurants.index', array_filter(['status' => $k, 'q' => $q, 'kind' => $kind])) }}" @class(['on' => $status === $k])>{{ $label }} <em>{{ number_format($counts[$k] ?? 0) }}</em></a>
   @endforeach
 </div>
 <form class="gk-filters" method="get" action="{{ route('admin.restaurants.index') }}">
   <input type="hidden" name="status" value="{{ $status }}">
-  <input type="text" name="q" value="{{ $q }}" placeholder="Search name, code, email or phone">
+  <input type="text" name="q" value="{{ $q }}" placeholder="Search name, code, email or phone" style="flex:1;width:auto;min-width:200px">
+  <select name="kind" style="width:auto" onchange="this.form.submit()" aria-label="Kind of business"><option value="">Every kind of business</option>
+    @foreach (\App\Support\BusinessKind::groups() as $group => $types)<optgroup label="{{ $group }}">@foreach ($types as $k => $label)<option value="{{ $k }}" @selected($kind === $k)>{{ $label }}</option>@endforeach</optgroup>@endforeach</select>
   <button class="gk-btn gk-btn-ghost gk-btn-sm" type="submit">Search</button>
 </form>
 
@@ -25,13 +27,14 @@
   <div class="gk-table-wrap">
     <table class="gk-table">
       <thead><tr><th style="width:34px"><input type="checkbox" onclick="document.querySelectorAll('.gk-pick').forEach(c => c.checked = this.checked); gkBulk()" aria-label="Select all"></th>
-        <th>Restaurant</th><th>Owner</th><th>Plan</th><th>Status</th><th>Paid until</th><th>Joined</th><th style="text-align:right">Account</th></tr></thead>
+        <th>Business</th><th>Kind</th><th>Owner</th><th>Plan</th><th>Status</th><th>Paid until</th><th>Joined</th><th style="text-align:right">Account</th></tr></thead>
       <tbody>
       @forelse ($rows as $r)
         @php $off = $r->subscription_status === 'suspended'; @endphp
         <tr @class(['gk-row-off' => $off])>
           <td><input type="checkbox" class="gk-pick" name="ids[]" value="{{ $r->id }}" form="gk-bulk" onchange="gkBulk()"></td>
           <td><a href="{{ route('admin.restaurants.show', $r) }}"><b>{{ $r->business_name }}</b></a><br><small class="gk-help">{{ $r->slug }}</small></td>
+          <td>{{ \App\Support\BusinessKind::label(\App\Support\BusinessKind::of($r)) }}</td>
           <td>{{ $r->owner_name }}<br><small class="gk-help">{{ $r->owner_phone }}</small></td>
           <td>{{ $r->plan?->plan_name ?? '-' }}</td>
           <td><span class="gk-badge {{ $r->subscription_status }}">{{ $off ? 'Deactivated' : ucfirst($r->subscription_status) }}</span>
@@ -43,7 +46,7 @@
           </td>
         </tr>
       @empty
-        <tr><td colspan="8" class="gk-help">No restaurants match.</td></tr>
+        <tr><td colspan="9" class="gk-help">No businesses match.</td></tr>
       @endforelse
       </tbody>
     </table>
@@ -56,6 +59,7 @@
 @endforeach
 @include('admin.partials.pager', ['paginator' => $rows])
 
+<style>.gk-bulkbar[hidden]{display:none}</style>
 <script>
 function gkBulk() {
   var n = document.querySelectorAll('.gk-pick:checked').length;
@@ -64,7 +68,7 @@ function gkBulk() {
 }
 function gkBulkConfirm(e) {
   var act = e.submitter && e.submitter.value, n = document.querySelectorAll('.gk-pick:checked').length;
-  return confirm((act === 'deactivate' ? 'Deactivate ' : 'Activate ') + n + ' restaurant(s)?' + (act === 'deactivate' ? ' Their staff and devices will be logged out.' : ''));
+  return confirm((act === 'deactivate' ? 'Deactivate ' : 'Activate ') + n + (n === 1 ? ' business?' : ' businesses?') + (act === 'deactivate' ? ' Their staff and devices will be logged out.' : ''));
 }
 </script>
 @endsection

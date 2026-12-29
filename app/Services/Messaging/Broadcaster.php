@@ -9,20 +9,20 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Sends a message to a group of restaurants by email, SMS or both, fills in each restaurant's
+ * Sends a message to a group of businesses by email, SMS or both, fills in each business's
  * details, and logs every recipient in gk_messages. SMS goes to EgoSMS in batches of 1000.
  */
 class Broadcaster
 {
     public const AUDIENCES = [
-        'all' => 'All restaurants',
-        'active' => 'Paying restaurants',
-        'trial' => 'Restaurants on trial',
-        'free' => 'Restaurants on the free plan',
+        'all' => 'All businesses',
+        'active' => 'Paying businesses',
+        'trial' => 'Businesses on trial',
+        'free' => 'Businesses on the free plan',
         'expiring' => 'Renewal due in the next 7 days',
-        'expired' => 'Expired restaurants',
-        'suspended' => 'Suspended restaurants',
-        'one' => 'One restaurant',
+        'expired' => 'Expired businesses',
+        'suspended' => 'Deactivated businesses',
+        'one' => 'One business',
     ];
 
     public const PLACEHOLDERS = ['{owner}', '{business}', '{code}', '{ends}', '{days_left}', '{plan}', '{support_phone}'];

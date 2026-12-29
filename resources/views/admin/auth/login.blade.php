@@ -4,8 +4,8 @@
 <div class="gk-auth">
   <aside class="gk-auth-side">
     <a class="gk-logo" href="{{ route('home') }}">{!! gk_brand_logo($platform['icons'], $platform['logo_white_url'], $platform['name'], 40) !!}</a>
-    <div><h2>Platform administration</h2><p>Restaurants, subscriptions, support and updates.</p></div>
-    <p style="font-size:13px">Restaurant staff log in <a style="color:#fde68a" href="{{ $platform['login_url'] }}">here</a>.</p>
+    <div><h2>Platform administration</h2><p>Businesses, subscriptions, support and updates.</p></div>
+    <p style="font-size:13px">Business staff log in <a style="color:#fde68a" href="{{ $platform['login_url'] }}">here</a>.</p>
   </aside>
   <main class="gk-auth-main">
     <div class="gk-auth-box">

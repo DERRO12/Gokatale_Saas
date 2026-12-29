@@ -4,7 +4,7 @@
   <a class="gk-btn gk-btn-ghost gk-btn-sm" href="{{ route('admin.messages.index', ['restaurant' => $c->id]) }}">Email or SMS</a>
   <form method="post" action="{{ route('admin.restaurants.impersonate', $c) }}" target="_blank" style="display:inline">
     @csrf
-    <button class="gk-btn gk-btn-primary gk-btn-sm" type="submit" title="Opens the restaurant's back office as its owner, in a new tab">Log in as owner</button>
+    <button class="gk-btn gk-btn-primary gk-btn-sm" type="submit" title="Opens the business's back office as its owner, in a new tab">Log in as owner</button>
   </form>
 @endsection
 
@@ -21,12 +21,13 @@
         @if ($wa)<a class="gk-btn gk-btn-sm" style="background:#25d366;color:#fff!important" target="_blank" rel="noopener" href="https://wa.me/{{ $wa }}">WhatsApp owner</a>@endif
       </div>
       <dl class="gk-dl" style="margin-top:16px">
-        <dt>Restaurant code</dt><dd><b>{{ $c->slug }}</b></dd>
+        <dt>Business code</dt><dd><b>{{ $c->slug }}</b></dd>
+        <dt>Kind</dt><dd>{{ \App\Support\BusinessKind::label(\App\Support\BusinessKind::of($c)) }}</dd>
         <dt>Owner</dt><dd>{{ $c->owner_name }} &middot; {{ $c->owner_email }} &middot; {{ $c->owner_phone }}</dd>
         <dt>Country</dt><dd>{{ $c->country }}</dd>
         <dt>Joined</dt><dd>{{ $c->created_date }}</dd>
         <dt>Billing</dt><dd>{{ ucfirst((string) $c->billing_interval) }}</dd>
-        <dt>Last 30 days</dt><dd>{{ number_format($stats->orders) }} orders, {{ number_format($stats->amount) }} in sales{{ $stats->last_sale ? ', last sale ' . $stats->last_sale : '' }}</dd>
+        <dt>Last 30 days</dt><dd>{{ number_format($stats->orders) }} sales, {{ number_format($stats->amount) }} {{ $c->currency }} in total{{ $stats->last_sale ? ', last sale ' . $stats->last_sale : '' }}</dd>
       </dl>
     </div>
 
@@ -114,11 +115,11 @@
       @if ($state['status'] === 'suspended')
         <p class="gk-acct off"><b>Deactivated</b>{{ $c->gk_suspended_at ? ' on '.\Carbon\Carbon::parse($c->gk_suspended_at)->format('j M Y, H:i') : '' }}.
           @if ($c->gk_suspend_reason)<br>Reason: {{ $c->gk_suspend_reason }}@endif
-          <br><small>Nobody at this restaurant can log in. You can still use "Log in as owner".</small></p>
+          <br><small>Nobody at this business can log in. You can still use "Log in as owner".</small></p>
         <form method="post" action="{{ route('admin.restaurants.reactivate', $c) }}">@csrf
           <label class="gk-check"><input type="checkbox" name="notify[]" value="sms" checked> Tell the owner by SMS</label>
           <label class="gk-check"><input type="checkbox" name="notify[]" value="email" checked> Tell the owner by email</label>
-          <button class="gk-btn gk-btn-primary gk-btn-block">Activate restaurant</button></form>
+          <button class="gk-btn gk-btn-primary gk-btn-block">Activate business</button></form>
       @else
         <p class="gk-acct on"><b>Active.</b> <small>Staff can log in and sell.</small></p>
         <form method="post" action="{{ route('admin.restaurants.suspend', $c) }}" onsubmit="return confirm('Deactivate {{ addslashes($c->business_name) }}? All its staff and devices will be logged out until you activate it again.')">@csrf
@@ -134,7 +135,7 @@
           </div>
           <label class="gk-check"><input type="checkbox" name="notify[]" value="sms"> Tell the owner by SMS</label>
           <label class="gk-check"><input type="checkbox" name="notify[]" value="email"> Tell the owner by email</label>
-          <button class="gk-btn gk-btn-danger gk-btn-block">Deactivate restaurant</button></form>
+          <button class="gk-btn gk-btn-danger gk-btn-block">Deactivate business</button></form>
       @endif
       @php $events = \App\Http\Controllers\Admin\RestaurantController::events($c); @endphp
       @if ($events->isNotEmpty())

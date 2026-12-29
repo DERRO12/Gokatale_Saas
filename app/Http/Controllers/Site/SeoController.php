@@ -80,7 +80,7 @@ class SeoController extends Controller
         // Each page lists its screenshots, so they can show in Google Images.
         $home = array_values(array_filter(array_merge([asset('assets/gokatale/og-image.png')],
             \App\Models\SiteSlide::query()->where('is_active', 1)->get()->map(fn ($s) => $s->imageUrl())->all())));
-        $urls = [[url('/'), '1.0', 'weekly', 'all', null, $home], [route('download'), '0.7', 'monthly', null], [route('start'), '0.8', 'monthly', null], [route('signup'), '0.8', 'monthly', null]];
+        $urls = [[url('/'), '1.0', 'weekly', 'all', null, $home], [route('download'), '0.7', 'monthly', null], [route('start'), '0.8', 'monthly', null], [route('custom'), '0.7', 'monthly', null], [route('signup'), '0.8', 'monthly', null]];
         foreach (config('gokatale_seo.pages') as $slug => $page) {
             $urls[] = [url($slug), '0.9', 'monthly', $page['shots'] ?? (\App\Support\BusinessKind::isRetail($page['type'] ?? null) ? 'retail' : 'food')];
         }
@@ -164,7 +164,7 @@ class SeoController extends Controller
             foreach ($p['customers'] as $c) $t .= '- '.$c['name'].($c['town'] ? ', '.$c['town'] : '').($c['kind'] ? ' ('.$c['kind'].')' : '')."\n";
             $t .= "\n";
         }
-        $t .= "## Pages\n\n- [Home]( ".url('/')." ): overview, features, prices and FAQ\n- [Find the right setup](".route('start')."): answer three questions and get the setup for your business\n- [Start free](".route('signup')."): create an account in about a minute\n- [Download the apps](".route('download')."): Windows till (offline) and Android\n";
+        $t .= "## Pages\n\n- [Home]( ".url('/')." ): overview, features, prices and FAQ\n- [Find the right setup](".route('start')."): answer three questions and get the setup for your business\n- [Custom software](".route('custom')."): ask for a website, mobile app or system made for you\n- [Start free](".route('signup')."): create an account in about a minute\n- [Download the apps](".route('download')."): Windows till (offline) and Android\n";
         foreach (config('gokatale_seo.pages') as $slug => $pg) $t .= '- ['.$pg['title'].']('.url($slug).'): '.$pg['description']."\n";
         $posts = \App\Models\BlogPost::live()->orderByDesc('published_at')->limit(30)->get(['slug', 'title', 'excerpt']);
         if ($posts->isNotEmpty()) {

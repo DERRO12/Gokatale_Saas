@@ -25,7 +25,7 @@
   </div>
   <div class="gk-card">
     <span class="gk-badge {{ $t->status }}">{{ ucfirst($t->status) }}</span>
-    <p style="margin-top:14px"><a href="{{ route('admin.restaurants.show', $t->company_id) }}">Open restaurant</a></p>
+    <p style="margin-top:14px"><a href="{{ route('admin.restaurants.show', $t->company_id) }}">Open business</a></p>
     @if ($wa)<a class="gk-btn gk-btn-sm" style="background:#25d366;color:#fff!important" target="_blank" rel="noopener" href="https://wa.me/{{ $wa }}?text={{ rawurlencode('Hello from ' . $platform['name'] . ' support about ticket #' . $t->id . ': ' . $t->subject) }}">Continue on WhatsApp</a>@endif
   </div>
 </div>

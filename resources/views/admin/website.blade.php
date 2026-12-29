@@ -75,7 +75,7 @@
   <form class="gk-card gkw-sec" method="post" action="{{ route('admin.website.slides.store') }}" enctype="multipart/form-data">@csrf
     <h2>Add a hero slide</h2>
     <p class="gk-help">Slides rotate at the top of the home page. With no slides, the standard hero shows. Links can be a page here (<code>signup</code>, <code>download</code>, <code>bar-pos</code>, <code>#pricing</code>) or a full https link.</p>
-    <div class="gk-field"><label>Heading</label><input type="text" name="title" maxlength="160" required value="{{ old('title') }}" placeholder="Run your restaurant from one place"></div>
+    <div class="gk-field"><label>Heading</label><input type="text" name="title" maxlength="160" required value="{{ old('title') }}" placeholder="Run your business from one place"></div>
     <div class="gk-field"><label>Text under the heading</label><textarea name="subtitle" rows="2" maxlength="400">{{ old('subtitle') }}</textarea></div>
     <div class="gk-field"><label>Background picture (wide, about 1920 × 900; JPG, PNG or WebP up to 5 MB)</label><input type="file" name="image" accept=".jpg,.jpeg,.png,.webp"></div>
     <div class="gkw-two">

@@ -15,7 +15,7 @@
           <td>@if ($r->is_active)<form method="post" action="{{ route('admin.announcements.hide', $r) }}">@csrf @method('DELETE')<button class="gk-btn gk-btn-ghost gk-btn-sm">Hide</button></form>@endif</td>
         </tr>
       @empty
-        <tr><td colspan="5" class="gk-help">No news yet. Posts show inside every restaurant's back office and apps.</td></tr>
+        <tr><td colspan="5" class="gk-help">No news yet. Posts show inside every business's back office and apps.</td></tr>
       @endforelse
       </tbody>
     </table>

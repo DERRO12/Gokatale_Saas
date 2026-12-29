@@ -1116,4 +1116,26 @@ class Gk_migrator {
             $this->db->trans_complete();
         }
     }
+
+    /** Requests for custom software from the website (/custom-software), shown in Super admin > Custom software. */
+    public function m20261229_5_custom_requests() {
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_custom_requests (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            kind VARCHAR(20) NOT NULL,
+            details TEXT NOT NULL,
+            wanted VARCHAR(20) NULL,
+            budget VARCHAR(100) NULL,
+            name VARCHAR(80) NOT NULL,
+            business VARCHAR(120) NULL,
+            phone VARCHAR(20) NOT NULL,
+            email VARCHAR(120) NULL,
+            source VARCHAR(120) NULL,
+            country CHAR(2) NULL,
+            status VARCHAR(12) NOT NULL DEFAULT 'new',
+            note TEXT NULL,
+            created_at DATETIME NOT NULL,
+            updated_at DATETIME NOT NULL,
+            KEY idx_custom_status (status, id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
 }

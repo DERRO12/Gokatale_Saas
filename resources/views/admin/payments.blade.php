@@ -3,7 +3,7 @@
 @section('content')
 <div class="gk-table-wrap">
   <table class="gk-table">
-    <thead><tr><th>Recorded</th><th>Restaurant</th><th>Plan</th><th>Period</th><th>Amount</th><th>Method</th><th>Reference</th></tr></thead>
+    <thead><tr><th>Recorded</th><th>Business</th><th>Plan</th><th>Period</th><th>Amount</th><th>Method</th><th>Reference</th></tr></thead>
     <tbody>
     @forelse ($rows as $r)
       <tr>
@@ -16,7 +16,7 @@
         <td>{{ $r->trans_id }}</td>
       </tr>
     @empty
-      <tr><td colspan="7" class="gk-help">No payments yet. Record one from a restaurant's page.</td></tr>
+      <tr><td colspan="7" class="gk-help">No payments yet. Record one from a business's page.</td></tr>
     @endforelse
     </tbody>
   </table>

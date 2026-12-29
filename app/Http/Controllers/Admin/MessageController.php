@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/** Email and SMS to restaurant owners: compose, send to a group, and see what was sent. */
+/** Email and SMS to business owners: compose, send to a group, and see what was sent. */
 class MessageController extends Controller
 {
     public function index(Request $request, PlatformMailer $mailer, EgoSms $sms): View
@@ -47,7 +47,7 @@ class MessageController extends Controller
 
         $companies = $broadcaster->audience($d['audience'], $d['company_id'] ?? null)->get();
         if ($companies->isEmpty()) {
-            return back()->withInput()->withErrors(['audience' => 'No restaurants in that group.']);
+            return back()->withInput()->withErrors(['audience' => 'No businesses in that group.']);
         }
         @set_time_limit(0);   // large groups: email goes one by one
         $r = $broadcaster->send($companies, $d['channels'], (string) ($d['subject'] ?? ''), $d['body'], 'broadcast', $request->user()->id);

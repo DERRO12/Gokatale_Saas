@@ -23,7 +23,7 @@ class AutoMessages
         $login = url('Authentication/index');
         $this->broadcaster->send([$company], $channels, "Welcome to $name, {business} is ready",
             "Hello {owner},\n\nWelcome to $name! {business} is set up and your free trial runs until {ends}.\n\n".
-            "Log in: $login\nRestaurant code: {code} (staff use it with their PIN, and the apps ask for it).\n\n".
+            "Log in: $login\nBusiness code: {code} (staff use it with their PIN, and the apps ask for it).\n\n".
             'Need help? Call or WhatsApp {support_phone}.', 'welcome');
     }
 
