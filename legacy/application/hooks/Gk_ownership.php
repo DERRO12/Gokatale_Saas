@@ -62,6 +62,8 @@ class Gk_ownership {
         'kitchen/notification_id' => 'tbl_notification_bar_kitchen_panel', 'kitchen/notifications' => 'tbl_notification_bar_kitchen_panel',
         'waiter/notification_id' => 'tbl_notifications', 'waiter/notifications' => 'tbl_notifications',
         'sale/notification_id' => 'tbl_notifications', 'sale/notifications' => 'tbl_notifications',
+        'sale/setorderpulled/sale_id' => 'tbl_kitchen_sales', 'sale/setorderinvoicepulled/sale_id' => 'tbl_kitchen_sales',
+        'sale/setorderinvoiceupdated/sale_id' => 'tbl_kitchen_sales',
         'sale/setorderinvoicedeleted/sale_id' => 'tbl_kitchen_sales', 'sale/removepulleddata/id' => 'tbl_running_orders',
         'authentication/changereservation/id' => 'tbl_reservations', 'authentication/removereservation/id' => 'tbl_reservations',
         'authentication/sale_id' => '',
