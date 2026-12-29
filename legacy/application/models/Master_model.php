@@ -25,7 +25,7 @@ class Master_model extends CI_Model {
     public function generateIngredientCode() {
         $company_id = $this->session->userdata('company_id');
         $ingredient_count = $this->db->query("SELECT count(id) as ingredient_count
-               FROM tbl_ingredients where company_id='$company_id'")->row('ingredient_count');
+               FROM tbl_ingredients where company_id='".gk_sql($company_id)."'")->row('ingredient_count');
         $ingredient_code = str_pad($ingredient_count + 1, 3, '0', STR_PAD_LEFT);
         return $ingredient_code;
     }
@@ -38,7 +38,7 @@ class Master_model extends CI_Model {
     public function generateFoodMenuCode() {
         $company_id = $this->session->userdata('company_id');
         $food_menu_count = $this->db->query("SELECT count(id) as food_menu_count
-             FROM tbl_food_menus where company_id='$company_id'")->row('food_menu_count');
+             FROM tbl_food_menus where company_id='".gk_sql($company_id)."'")->row('food_menu_count');
         $food_menu_code = str_pad($food_menu_count + 1, 3, '0', STR_PAD_LEFT);
         return $food_menu_code;
     }
@@ -52,7 +52,7 @@ class Master_model extends CI_Model {
         $result = $this->db->query("SELECT tbl_ingredients.id, tbl_ingredients.name, tbl_ingredients.code, tbl_units.unit_name,tbl_ingredients.purchase_price,tbl_ingredients.consumption_unit_cost 
           FROM tbl_ingredients 
           JOIN tbl_units ON tbl_ingredients.unit_id = tbl_units.id
-          WHERE tbl_ingredients.company_id=$company_id AND tbl_ingredients.del_status = 'Live'  
+          WHERE tbl_ingredients.company_id=".(int) $company_id." AND tbl_ingredients.del_status = 'Live'  
           ORDER BY tbl_ingredients.name ASC")->result();
         return $result;
     }

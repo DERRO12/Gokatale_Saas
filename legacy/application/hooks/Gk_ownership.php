@@ -67,6 +67,7 @@ class Gk_ownership {
         'sale/setorderinvoicedeleted/sale_id' => 'tbl_kitchen_sales', 'sale/removepulleddata/id' => 'tbl_running_orders',
         'authentication/changereservation/id' => 'tbl_reservations', 'authentication/removereservation/id' => 'tbl_reservations',
         'authentication/sale_id' => '',
+        'authentication/cats' => 'tbl_food_menu_categories', 'authentication/payments' => 'tbl_payment_methods',
     );
 
     private static $cols = array();

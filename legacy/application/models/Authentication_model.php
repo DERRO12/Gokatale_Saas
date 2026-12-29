@@ -58,20 +58,30 @@ class Authentication_model extends CI_Model {
                 return null;
             }
         }
+        if ($login_type == 1) return $this->userByPassword($email_address, $password);
         $this->db->select("*");
         $this->db->from("tbl_users");
-        if($login_type==1){
-            $this->db->where("email_address", $email_address);
-            $this->db->where("password", $password);
-        }else{
-            $this->db->where("login_pin", $login_pin);
-            $this->db->where("company_id", $company->id);
-        }
+        $this->db->where("login_pin", $login_pin);
+        $this->db->where("company_id", $company->id);
         $this->db->where("del_status", 'Live');
         return $this->db->get()->row();
     }
+    /** The live user with this email and password, or null. An old stored password is replaced by a strong one here. */
+    public function userByPassword($email, $password) {
+        $rows = (string) $email === '' ? array() : $this->db->where('email_address', $email)->where('del_status', 'Live')->order_by('id')->limit(10)->get('tbl_users')->result();
+        if (!$rows) gk_password_waste_time((string) $password);
+        foreach ($rows as $row) {
+            if (!gk_password_verify((string) $password, $row->password)) continue;
+            if (gk_password_is_old($row->password)) {
+                $row->password = gk_password_hash((string) $password);
+                $this->db->where('id', $row->id)->update('tbl_users', array('password' => $row->password));
+            }
+            return $row;
+        }
+        return null;
+    }
     public function pinCheck($old_pin, $user_id) {
-        $row = $this->db->query("SELECT * FROM tbl_users WHERE id=$user_id AND login_pin='$old_pin'")->row();
+        $row = $this->db->query("SELECT * FROM tbl_users WHERE id=".(int) $user_id." AND login_pin='".gk_sql($old_pin)."'")->row();
         return $row;
     }
     public function updatePin($new_pin, $user_id) {
@@ -151,8 +161,8 @@ class Authentication_model extends CI_Model {
      * @param int
      */
     public function passwordCheck($old_password, $user_id) {
-        $row = $this->db->query("SELECT * FROM tbl_users WHERE id=$user_id AND password='$old_password'")->row();
-        return $row;
+        $row = $this->db->where('id', (int) $user_id)->get('tbl_users')->row();
+        return $row && gk_password_verify((string) $old_password, $row->password) ? $row : null;
     }
     /**
      * update Password

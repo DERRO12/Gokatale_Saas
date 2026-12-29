@@ -334,14 +334,14 @@ class Common_model extends CI_Model {
         $company_id = $this->session->userdata('company_id');
         $outlets = $this->session->userdata('session_outlets');
         if($role=="Admin"){
-            $result = $this->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live' AND company_id = '$company_id'")->result();
+            $result = $this->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live' AND company_id = '".gk_sql($company_id)."'")->result();
         }else{
-            $result = $this->db->query("SELECT * FROM tbl_outlets WHERE FIND_IN_SET(`id`, '$outlets') AND del_status='Live' AND company_id = '$company_id'")->result();
+            $result = $this->db->query("SELECT * FROM tbl_outlets WHERE FIND_IN_SET(`id`, '".gk_sql($outlets)."') AND del_status='Live' AND company_id = '".gk_sql($company_id)."'")->result();
         }
         return $result;
     }
     public function getSelectedMenu($menus) {
-        $result = $this->db->query("SELECT * FROM tbl_food_menus WHERE FIND_IN_SET(`id`, '$menus') AND del_status='Live'")->result();
+        $result = $this->db->query("SELECT * FROM tbl_food_menus WHERE FIND_IN_SET(`id`, '".gk_sql($menus)."') AND del_status='Live'")->result();
         return $result;
     }
     /**
@@ -399,7 +399,7 @@ class Common_model extends CI_Model {
         }
         $result = $this->db->query("SELECT * 
           FROM $table_name 
-          WHERE company_id=$company_id AND del_status = 'Live'  $where
+          WHERE company_id=".(int) $company_id." AND del_status = 'Live'  $where
           ORDER BY name asc")->result();
         return $result;
     }
@@ -413,7 +413,7 @@ class Common_model extends CI_Model {
     public function getByCompanyId($company_id, $table_name) {
         $result = $this->db->query("SELECT * 
           FROM $table_name 
-          WHERE company_id=$company_id AND del_status = 'Live'  
+          WHERE company_id=".(int) $company_id." AND del_status = 'Live'  
           ORDER BY id DESC")->row();
         return $result;
     }
@@ -432,7 +432,7 @@ class Common_model extends CI_Model {
 
         $result = $this->db->query("SELECT * 
           FROM $table_name 
-          WHERE company_id=$company_id AND del_status = 'Live' $where 
+          WHERE company_id=".(int) $company_id." AND del_status = 'Live' $where 
           ORDER BY 2")->result();
         return $result;
     }
@@ -447,7 +447,7 @@ class Common_model extends CI_Model {
         $where = "";
         $result = $this->db->query("SELECT * 
           FROM $table_name 
-          WHERE company_id=$company_id AND del_status = 'Live' $where 
+          WHERE company_id=".(int) $company_id." AND del_status = 'Live' $where 
           ORDER BY 2")->result();
         return $result;
     }
@@ -478,7 +478,7 @@ class Common_model extends CI_Model {
         }
         $result = $this->db->query("SELECT * 
           FROM $table_name 
-          WHERE outlet_id=$outlet_id AND del_status = 'Live'  
+          WHERE outlet_id=".(int) $outlet_id." AND del_status = 'Live'  
           ORDER BY id $asc")->result();
         return $result;
     }
@@ -492,9 +492,9 @@ class Common_model extends CI_Model {
     public function getKitchenCategories($id='') {
         $company_id = $this->session->userdata('company_id');
         if($id==''){
-            $result = $this->db->query("SELECT * FROM `tbl_food_menu_categories` WHERE id not in (select distinct cat_id FROM tbl_kitchen_categories WHERE del_status='Live') AND del_status='Live' AND company_id='$company_id'")->result();
+            $result = $this->db->query("SELECT * FROM `tbl_food_menu_categories` WHERE id not in (select distinct cat_id FROM tbl_kitchen_categories WHERE del_status='Live') AND del_status='Live' AND company_id='".gk_sql($company_id)."'")->result();
         }else{
-            $result = $this->db->query("SELECT * FROM `tbl_food_menu_categories` WHERE id not in (select distinct cat_id FROM tbl_kitchen_categories WHERE del_status='Live' AND kitchen_id!='$id') AND del_status='Live' AND company_id='$company_id'")->result();
+            $result = $this->db->query("SELECT * FROM `tbl_food_menu_categories` WHERE id not in (select distinct cat_id FROM tbl_kitchen_categories WHERE del_status='Live' AND kitchen_id!='".gk_sql($id)."') AND del_status='Live' AND company_id='".gk_sql($company_id)."'")->result();
         }
         return $result;
     }
@@ -592,7 +592,7 @@ class Common_model extends CI_Model {
     public function getAllByOutletIdForDropdown($outlet_id, $table_name) {
         $result = $this->db->query("SELECT * 
           FROM $table_name 
-          WHERE outlet_id=$outlet_id AND del_status = 'Live'  
+          WHERE outlet_id=".(int) $outlet_id." AND del_status = 'Live'  
           ORDER BY 2")->result();
         return $result;
     }
@@ -607,7 +607,7 @@ class Common_model extends CI_Model {
         $where = "";
         $result = $this->db->query("SELECT * 
           FROM $table_name 
-          WHERE company_id=$company_id AND del_status = 'Live'  $where
+          WHERE company_id=".(int) $company_id." AND del_status = 'Live'  $where
           ORDER BY name asc")->result();
         return $result;
     }
@@ -625,7 +625,7 @@ class Common_model extends CI_Model {
         }
         $result = $this->db->query("SELECT * 
           FROM $table_name 
-          WHERE category_id=$category_id AND del_status = 'Live' AND parent_id = '0' $where
+          WHERE category_id=".(int) $category_id." AND del_status = 'Live' AND parent_id = '0' $where
           ORDER BY id DESC")->result();
         return $result;
     }
@@ -639,7 +639,7 @@ class Common_model extends CI_Model {
     public function getAllModifierByCompanyId($company_id, $table_name) {
         $result = $this->db->query("SELECT * 
           FROM $table_name 
-          WHERE company_id=$company_id AND del_status = 'Live'  
+          WHERE company_id=".(int) $company_id." AND del_status = 'Live'  
           ORDER BY name ASC")->result();
         return $result;
     }
@@ -824,8 +824,8 @@ class Common_model extends CI_Model {
         $outlet_id = $this->session->userdata('outlet_id');
         $ppaid = $this->db->query("SELECT IFNULL(SUM(p.paid),0) as ppaid
         FROM tbl_purchase p  
-        WHERE p.outlet_id=$outlet_id AND p.del_status = 'Live'
-        AND p.date LIKE '$month%' ")->row('ppaid');
+        WHERE p.outlet_id=".(int) $outlet_id." AND p.del_status = 'Live'
+        AND p.date LIKE '".gk_sql($month)."%' ")->row('ppaid');
         return $ppaid;
     }
     /**
@@ -838,8 +838,8 @@ class Common_model extends CI_Model {
         $outlet_id = $this->session->userdata('outlet_id');
         $totalPurchase = $this->db->query("SELECT IFNULL(SUM(p.grand_total),0) as totalPurchase
         FROM tbl_purchase p  
-        WHERE p.outlet_id=$outlet_id AND p.del_status = 'Live'
-        AND p.date LIKE '$month%' ")->row('totalPurchase');
+        WHERE p.outlet_id=".(int) $outlet_id." AND p.del_status = 'Live'
+        AND p.date LIKE '".gk_sql($month)."%' ")->row('totalPurchase');
         return $totalPurchase;
     }
     /**
@@ -852,8 +852,8 @@ class Common_model extends CI_Model {
         $outlet_id = $this->session->userdata('outlet_id');
         $partypaid = $this->db->query("SELECT IFNULL(SUM(p.amount),0) as partypaid
         FROM tbl_supplier_payments p  
-        WHERE p.outlet_id=$outlet_id AND p.del_status = 'Live'
-        AND p.date LIKE '$month%' ")->row('partypaid');
+        WHERE p.outlet_id=".(int) $outlet_id." AND p.del_status = 'Live'
+        AND p.date LIKE '".gk_sql($month)."%' ")->row('partypaid');
         return $partypaid;
     }
     /**
@@ -867,12 +867,12 @@ class Common_model extends CI_Model {
         $outlet_id = $this->session->userdata('outlet_id');
         $condition = " ";
         if ($payment_method_id != FALSE) {
-            $condition = " AND s.payment_method_id=$payment_method_id";
+            $condition = " AND s.payment_method_id=".(int) $payment_method_id;
         }
         $totalSale = $this->db->query("SELECT IFNULL(SUM(s.total_payable),0) as totalSale
         FROM tbl_sales s  
-        WHERE s.outlet_id=$outlet_id AND s.del_status = 'Live'
-        AND s.sale_date LIKE '$month%' $condition")->row('totalSale');
+        WHERE s.outlet_id=".(int) $outlet_id." AND s.del_status = 'Live'
+        AND s.sale_date LIKE '".gk_sql($month)."%' $condition")->row('totalSale');
         return $totalSale;
     }
     /**
@@ -915,8 +915,8 @@ class Common_model extends CI_Model {
         $outlet_id = $this->session->userdata('outlet_id');
         $totalSaleVat = $this->db->query("SELECT IFNULL(SUM(s.vat),0) as totalSaleVat
         FROM tbl_sales s  
-        WHERE s.outlet_id=$outlet_id AND s.del_status = 'Live'
-        AND s.sale_date LIKE '$month%'")->row('totalSaleVat');
+        WHERE s.outlet_id=".(int) $outlet_id." AND s.del_status = 'Live'
+        AND s.sale_date LIKE '".gk_sql($month)."%'")->row('totalSaleVat');
         return $totalSaleVat;
     }
     /**
@@ -929,8 +929,8 @@ class Common_model extends CI_Model {
         $outlet_id = $this->session->userdata('outlet_id');
         $totalWaste = $this->db->query("SELECT IFNULL(SUM(w.total_loss),0) as totalWaste
         FROM tbl_wastes w  
-        WHERE w.outlet_id=$outlet_id AND w.del_status = 'Live'
-        AND w.date LIKE '$month%'")->row('totalWaste');
+        WHERE w.outlet_id=".(int) $outlet_id." AND w.del_status = 'Live'
+        AND w.date LIKE '".gk_sql($month)."%'")->row('totalWaste');
         return $totalWaste;
     }
     /**
@@ -943,8 +943,8 @@ class Common_model extends CI_Model {
         $outlet_id = $this->session->userdata('outlet_id');
         $totalExpense = $this->db->query("SELECT IFNULL(SUM(w.amount),0) as totalExpense
         FROM tbl_expenses w  
-        WHERE w.outlet_id=$outlet_id AND w.del_status = 'Live'
-        AND w.date LIKE '$month%'")->row('totalExpense');
+        WHERE w.outlet_id=".(int) $outlet_id." AND w.del_status = 'Live'
+        AND w.date LIKE '".gk_sql($month)."%'")->row('totalExpense');
         return $totalExpense;
     }
     /**
@@ -957,12 +957,12 @@ class Common_model extends CI_Model {
         $company_id = $this->session->userdata('company_id');
         $outlet_id = $this->session->userdata('outlet_id');
 
-        $result = $this->db->query("SELECT i.*,(select SUM(quantity_amount) from tbl_purchase_ingredients where ingredient_id=i.id AND outlet_id=$outlet_id AND del_status='Live') total_purchase, 
-                (select SUM(consumption) from tbl_sale_consumptions_of_menus where ingredient_id=i.id AND outlet_id=$outlet_id AND del_status='Live') total_consumption,
-                (select SUM(waste_amount) from tbl_waste_ingredients  where ingredient_id=i.id AND outlet_id=$outlet_id AND tbl_waste_ingredients.del_status='Live') total_waste,
+        $result = $this->db->query("SELECT i.*,(select SUM(quantity_amount) from tbl_purchase_ingredients where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND del_status='Live') total_purchase, 
+                (select SUM(consumption) from tbl_sale_consumptions_of_menus where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND del_status='Live') total_consumption,
+                (select SUM(waste_amount) from tbl_waste_ingredients  where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND tbl_waste_ingredients.del_status='Live') total_waste,
                 (select category_name from tbl_ingredient_categories where id=i.category_id  AND del_status='Live') category_name,
                 (select unit_name from tbl_units where id=i.unit_id AND del_status='Live') unit_name
-                FROM tbl_ingredients i WHERE i.del_status='Live' AND i.company_id= '$company_id' ORDER BY i.name ASC")->result();
+                FROM tbl_ingredients i WHERE i.del_status='Live' AND i.company_id= '".gk_sql($company_id)."' ORDER BY i.name ASC")->result();
         $grandTotal = 0;
         foreach ($result as $value) {
             $totalStock = $value->total_purchase - $value->total_consumption - $value->total_waste;
@@ -1071,7 +1071,7 @@ class Common_model extends CI_Model {
      */
     public function comparison_sale_report($start_date, $end_date) {
         $outlet_id = $this->session->userdata('outlet_id');
-        $query = $this->db->query("select year(sale_date) as year, month(sale_date) as month, sum(total_payable) as total_amount from tbl_sales WHERE `sale_date` BETWEEN '$start_date' AND '$end_date' AND outlet_id='$outlet_id' group by year(sale_date), month(sale_date)");
+        $query = $this->db->query("select year(sale_date) as year, month(sale_date) as month, sum(total_payable) as total_amount from tbl_sales WHERE `sale_date` BETWEEN '".gk_sql($start_date)."' AND '".gk_sql($end_date)."' AND outlet_id='".gk_sql($outlet_id)."' group by year(sale_date), month(sale_date)");
         return $query->row();
     }
     /**
@@ -1532,10 +1532,10 @@ class Common_model extends CI_Model {
                     SELECT DISTINCT cat_id 
                     FROM tbl_kitchen_categories 
                     WHERE del_status = 'Live' 
-                    AND outlet_id = '$outlet_id'
+                    AND outlet_id = '".gk_sql($outlet_id)."'
                 ) 
                 AND del_status = 'Live' 
-                AND company_id = '$company_id'
+                AND company_id = '".gk_sql($company_id)."'
 
                 UNION
 
@@ -1545,11 +1545,11 @@ class Common_model extends CI_Model {
                     SELECT DISTINCT cat_id 
                     FROM tbl_kitchen_categories 
                     WHERE del_status = 'Live' 
-                    AND outlet_id = '$outlet_id' 
-                    AND kitchen_id != '$id'
+                    AND outlet_id = '".gk_sql($outlet_id)."' 
+                    AND kitchen_id != '".gk_sql($id)."'
                 ) 
                 AND del_status = 'Live' 
-                AND company_id = '$company_id';
+                AND company_id = '".gk_sql($company_id)."';
             ";
 
                 $result = $this->db->query($sql)->result();
@@ -1570,7 +1570,7 @@ class Common_model extends CI_Model {
             return '';
         }
         $prefix = $alias ? $alias.'.' : '';
-        return " AND ".$prefix."counter_id='".$counter_id."'";
+        return " AND ".$prefix."counter_id='".gk_sql($counter_id)."'";
     }
 
     public function getWaiterOrders() {
@@ -1581,13 +1581,13 @@ class Common_model extends CI_Model {
         $designation = $this->session->userdata('designation');
 
         if($role=="Admin"){
-            $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no not in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='$outlet_id' AND company_id='$company_id') AND del_status='Live'  AND pull_update_admin=1 AND is_accept=1 AND company_id='$company_id' AND outlet_id='$outlet_id' AND order_receiving_id_admin='$user_id'")->result();
+            $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no not in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='".gk_sql($outlet_id)."' AND company_id='".gk_sql($company_id)."') AND del_status='Live'  AND pull_update_admin=1 AND is_accept=1 AND company_id='".gk_sql($company_id)."' AND outlet_id='".gk_sql($outlet_id)."' AND order_receiving_id_admin='".gk_sql($user_id)."'")->result();
         }else{
             if($designation=="Cashier"){
                 $counter_condition = $this->getCashierCounterCondition();
-                $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no not in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='$outlet_id' AND company_id='$company_id') AND del_status='Live'  AND pull_update_cashier=1 AND is_accept=1 AND company_id='$company_id' AND outlet_id='$outlet_id' $counter_condition")->result();
+                $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no not in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='".gk_sql($outlet_id)."' AND company_id='".gk_sql($company_id)."') AND del_status='Live'  AND pull_update_cashier=1 AND is_accept=1 AND company_id='".gk_sql($company_id)."' AND outlet_id='".gk_sql($outlet_id)."' $counter_condition")->result();
             }else{
-                $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no not in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='$outlet_id' AND company_id='$company_id') AND del_status='Live'  AND pull_update=1 AND is_accept=1 AND company_id='$company_id' AND outlet_id='$outlet_id' AND order_receiving_id='$user_id'")->result();
+                $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no not in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='".gk_sql($outlet_id)."' AND company_id='".gk_sql($company_id)."') AND del_status='Live'  AND pull_update=1 AND is_accept=1 AND company_id='".gk_sql($company_id)."' AND outlet_id='".gk_sql($outlet_id)."' AND order_receiving_id='".gk_sql($user_id)."'")->result();
             }
         }
         return $result;
@@ -1602,7 +1602,7 @@ class Common_model extends CI_Model {
         $user_id = $this->session->userdata('user_id');
         $outlet_id = $this->session->userdata('outlet_id');
         $counter_condition = $this->session->userdata('designation')=="Cashier" ? $this->getCashierCounterCondition() : '';
-        $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no not in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='$outlet_id' AND company_id='$company_id') AND del_status='Live'  AND is_update_sender=1 AND company_id='$company_id' AND outlet_id='$outlet_id' AND user_id='$user_id' $counter_condition")->result();
+        $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no not in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='".gk_sql($outlet_id)."' AND company_id='".gk_sql($company_id)."') AND del_status='Live'  AND is_update_sender=1 AND company_id='".gk_sql($company_id)."' AND outlet_id='".gk_sql($outlet_id)."' AND user_id='".gk_sql($user_id)."' $counter_condition")->result();
         return $result;
     }
     /**
@@ -1618,13 +1618,13 @@ class Common_model extends CI_Model {
         $designation = $this->session->userdata('designation');
       
         if($role=="Admin"){
-            $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no not in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='$outlet_id' AND company_id='$company_id') AND del_status='Live'  AND is_update_receiver_admin=1 AND company_id='$company_id' AND outlet_id='$outlet_id' AND order_receiving_id_admin='$user_id'")->result();
+            $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no not in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='".gk_sql($outlet_id)."' AND company_id='".gk_sql($company_id)."') AND del_status='Live'  AND is_update_receiver_admin=1 AND company_id='".gk_sql($company_id)."' AND outlet_id='".gk_sql($outlet_id)."' AND order_receiving_id_admin='".gk_sql($user_id)."'")->result();
         }else{
             if($designation=="Cashier"){
                 $counter_condition = $this->getCashierCounterCondition();
-                $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no not in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='$outlet_id' AND company_id='$company_id') AND del_status='Live'  AND is_update_receiver=1 AND company_id='$company_id' AND outlet_id='$outlet_id' $counter_condition")->result();
+                $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no not in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='".gk_sql($outlet_id)."' AND company_id='".gk_sql($company_id)."') AND del_status='Live'  AND is_update_receiver=1 AND company_id='".gk_sql($company_id)."' AND outlet_id='".gk_sql($outlet_id)."' $counter_condition")->result();
             }else{
-                $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no not in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='$outlet_id' AND company_id='$company_id') AND del_status='Live'  AND is_update_receiver=1 AND company_id='$company_id' AND outlet_id='$outlet_id' AND order_receiving_id='$user_id'")->result();
+                $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no not in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='".gk_sql($outlet_id)."' AND company_id='".gk_sql($company_id)."') AND del_status='Live'  AND is_update_receiver=1 AND company_id='".gk_sql($company_id)."' AND outlet_id='".gk_sql($outlet_id)."' AND order_receiving_id='".gk_sql($user_id)."'")->result();
             }
         }
 
@@ -1686,13 +1686,13 @@ class Common_model extends CI_Model {
         $role = $this->session->userdata('role');
         $designation = $this->session->userdata('designation');
         if($role=="Admin"){
-            $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no not in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='$outlet_id' AND company_id='$company_id') AND del_status='Live'  AND is_delete_receiver_admin=1 AND company_id='$company_id' AND outlet_id='$outlet_id' AND order_receiving_id_admin='$user_id'")->result();
+            $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no not in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='".gk_sql($outlet_id)."' AND company_id='".gk_sql($company_id)."') AND del_status='Live'  AND is_delete_receiver_admin=1 AND company_id='".gk_sql($company_id)."' AND outlet_id='".gk_sql($outlet_id)."' AND order_receiving_id_admin='".gk_sql($user_id)."'")->result();
         }else{
             if($designation=="Cashier"){
                 $counter_condition = $this->getCashierCounterCondition();
-                $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no  in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='$outlet_id' AND company_id='$company_id') AND del_status='Live' AND is_delete_receiver=1 AND company_id='$company_id' AND outlet_id='$outlet_id' $counter_condition")->result();
+                $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no  in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='".gk_sql($outlet_id)."' AND company_id='".gk_sql($company_id)."') AND del_status='Live' AND is_delete_receiver=1 AND company_id='".gk_sql($company_id)."' AND outlet_id='".gk_sql($outlet_id)."' $counter_condition")->result();
             }else{
-                $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no not in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='$outlet_id' AND company_id='$company_id') AND del_status='Live'  AND is_delete_receiver=1 AND company_id='$company_id' AND outlet_id='$outlet_id' AND order_receiving_id='$user_id'")->result();
+                $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no not in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='".gk_sql($outlet_id)."' AND company_id='".gk_sql($company_id)."') AND del_status='Live'  AND is_delete_receiver=1 AND company_id='".gk_sql($company_id)."' AND outlet_id='".gk_sql($outlet_id)."' AND order_receiving_id='".gk_sql($user_id)."'")->result();
             }
         }
         return $result;
@@ -1752,13 +1752,13 @@ class Common_model extends CI_Model {
         $role = $this->session->userdata('role');
         $designation = $this->session->userdata('designation');
         if($role=="Admin"){
-            $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='$outlet_id' AND company_id='$company_id') AND del_status='Live'  AND pull_update_admin=2 AND company_id='$company_id' AND outlet_id='$outlet_id' AND order_receiving_id_admin='$user_id'")->result();
+            $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='".gk_sql($outlet_id)."' AND company_id='".gk_sql($company_id)."') AND del_status='Live'  AND pull_update_admin=2 AND company_id='".gk_sql($company_id)."' AND outlet_id='".gk_sql($outlet_id)."' AND order_receiving_id_admin='".gk_sql($user_id)."'")->result();
         }else{
             if($designation=="Cashier"){
                 $counter_condition = $this->getCashierCounterCondition();
-                $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='$outlet_id' AND company_id='$company_id') AND del_status='Live'  AND pull_update_cashier=2 AND company_id='$company_id' AND outlet_id='$outlet_id' $counter_condition")->result();
+                $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='".gk_sql($outlet_id)."' AND company_id='".gk_sql($company_id)."') AND del_status='Live'  AND pull_update_cashier=2 AND company_id='".gk_sql($company_id)."' AND outlet_id='".gk_sql($outlet_id)."' $counter_condition")->result();
             }else{
-                $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='$outlet_id' AND company_id='$company_id') AND del_status='Live'  AND pull_update=2 AND company_id='$company_id' AND outlet_id='$outlet_id' AND user_id='$user_id'")->result();
+                $result = $this->db->query("SELECT id,sale_no,self_order_content FROM `tbl_kitchen_sales` WHERE sale_no in (select distinct sale_no FROM tbl_sales WHERE del_status='Live' AND outlet_id='".gk_sql($outlet_id)."' AND company_id='".gk_sql($company_id)."') AND del_status='Live'  AND pull_update=2 AND company_id='".gk_sql($company_id)."' AND outlet_id='".gk_sql($outlet_id)."' AND user_id='".gk_sql($user_id)."'")->result();
             }
         }
         return $result;
@@ -1927,7 +1927,7 @@ class Common_model extends CI_Model {
         if(str_rot13($language_manifesto)=="eriutoeri"){
             $result = $this->db->query("SELECT * 
           FROM $table_name 
-          WHERE company_id=$company_id AND del_status = 'Live' $where  
+          WHERE company_id=".(int) $company_id." AND del_status = 'Live' $where  
           ORDER BY id $where_order_by")->result();
             return $result;
         }else{
@@ -1935,13 +1935,13 @@ class Common_model extends CI_Model {
             if($table_name=="tbl_tables" || $table_name=="tbl_users"){
                 $result = $this->db->query("SELECT * 
           FROM $table_name 
-          WHERE company_id=$company_id AND outlet_id=$outlet_id AND del_status = 'Live' $where  
+          WHERE company_id=".(int) $company_id." AND outlet_id=".(int) $outlet_id." AND del_status = 'Live' $where  
           ORDER BY id $where_order_by")->result();
                 return $result;
             }else{
                 $result = $this->db->query("SELECT * 
           FROM $table_name 
-          WHERE company_id=$company_id AND del_status = 'Live' $where  
+          WHERE company_id=".(int) $company_id." AND del_status = 'Live' $where  
           ORDER BY id $where_order_by")->result();
                 return $result;
             }

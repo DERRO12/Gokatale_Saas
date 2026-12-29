@@ -92,6 +92,7 @@ class User extends Cl_Controller {
     private function gk_guard_user($id, $protect_owner = true) {
         $this->load->helper('gk');
         if (!gk_owned('tbl_users', $id)) gk_deny('User/users');
+        $this->gk_guard_admin($id);
         if ($protect_owner) {
             if ((int) $id === (int) $this->session->userdata('user_id')) gk_deny('User/users', 'You cannot do that to your own account.');
             $owner = $this->db->select('owner_email')->where('id', (int) $this->session->userdata('company_id'))->get('tbl_companies')->row();
@@ -100,6 +101,13 @@ class User extends Cl_Controller {
                 gk_deny('User/users', 'The business owner account cannot be removed or deactivated.');
             }
         }
+    }
+
+    /** Staff who may manage users still cannot change an owner's account (its password would be theirs). */
+    private function gk_guard_admin($id) {
+        if ($this->session->userdata('role') === 'Admin') return;
+        $u = $this->db->select('role')->where('id', (int) $id)->get('tbl_users')->row();
+        if ($u && $u->role === 'Admin') gk_deny('User/users', 'Only the business owner can change this account.');
     }
 
     public function deleteUser($id) {
@@ -134,6 +142,7 @@ class User extends Cl_Controller {
         $this->load->helper('gk');
         if ($id != '') {
             if (!gk_owned('tbl_users', $id)) gk_deny('User/users');
+            $this->gk_guard_admin($id);
             $user_details = $this->Common_model->getDataById($id, "tbl_users");
         } elseif (gk_user_limit_reached($company_id)) {
             gk_deny('User/users', 'Your plan\'s staff limit is reached. Upgrade your plan to add more staff.');
@@ -257,9 +266,9 @@ class User extends Cl_Controller {
                 }
                 $user_info['work_schedule'] = json_encode($work_schedule);
                 if($this->input->post($this->security->xss_clean('will_login'))=='Yes' && $this->input->post($this->security->xss_clean('password'))){
-                    $user_info['password'] = md5($this->input->post($this->security->xss_clean('password')));
+                    $user_info['password'] = gk_password_hash((string) $this->input->post('password'));
                     if($id==''){
-                        $user_info['role'] = (is_null($this->input->post('user_type')) || $this->input->post('user_type')=="")?'User':$this->input->post('user_type');
+                        $user_info['role'] = 'User';   // never from the form: 'Admin' is the business owner
                     }
                 }
                 if(!isFoodCourt()){

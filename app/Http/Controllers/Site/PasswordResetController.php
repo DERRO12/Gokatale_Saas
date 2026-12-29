@@ -95,7 +95,8 @@ class PasswordResetController extends Controller
                 : 'That code is not right. Check the newest message and try again.']);
         }
         DB::table('gk_password_resets')->where('user_id', $hit->user_id)->whereNull('used_at')->update(['used_at' => now()]);
-        DB::table('tbl_users')->where('id', $hit->user_id)->update(['password' => md5($in['password'])]);   // MD5: the old back-office login checks it this way
+        DB::table('tbl_users')->where('id', $hit->user_id)->update(['password' => gk_password_hash($in['password'])]);
+        DB::table('gk_api_tokens')->where('user_id', $hit->user_id)->whereNull('revoked_at')->update(['revoked_at' => now()]);   // the apps ask for the new password; unsent sales stay on the till
         $k = 'user_id|s:'.strlen((string) $hit->user_id).':"'.$hit->user_id.'";';
         DB::table('tbl_sessions')->where(fn ($w) => $w->where('data', 'like', $k.'%')->orWhere('data', 'like', '%;'.$k.'%'))->delete();   // signs the account out on other devices
         $u = DB::table('tbl_users')->where('id', $hit->user_id)->first(['full_name', 'email_address']);

@@ -111,7 +111,7 @@ class Promotion_model extends CI_Model {
      */
     public function generatePromotionRefNo($outlet_id) {
         $promotion_count = $this->db->query("SELECT count(id) as promotion_count
-               FROM tbl_promotions where outlet_id=$outlet_id")->row('promotion_count');
+               FROM tbl_promotions where outlet_id=".(int) $outlet_id)->row('promotion_count');
         $ingredient_code = str_pad($promotion_count + 1, 6, '0', STR_PAD_LEFT);
         return $ingredient_code;
     }

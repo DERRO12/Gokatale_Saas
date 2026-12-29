@@ -23,7 +23,7 @@ class Transfer_model extends CI_Model {
      */
     public function generatePurRefNo($outlet_id) {
         $transfer_count = $this->db->query("SELECT count(id) as transfer_count
-               FROM tbl_transfer where outlet_id=$outlet_id")->row('transfer_count');
+               FROM tbl_transfer where outlet_id=".(int) $outlet_id)->row('transfer_count');
         $ingredient_code = str_pad($transfer_count + 1, 6, '0', STR_PAD_LEFT);
         return $ingredient_code;
     }
@@ -38,7 +38,7 @@ class Transfer_model extends CI_Model {
           FROM tbl_ingredients 
            left JOIN tbl_units ON tbl_ingredients.purchase_unit_id = tbl_units.id
            left JOIN tbl_units unit_tbl ON tbl_ingredients.unit_id = unit_tbl.id
-          WHERE tbl_ingredients.company_id=$company_id AND tbl_ingredients.del_status = 'Live'  
+          WHERE tbl_ingredients.company_id=".(int) $company_id." AND tbl_ingredients.del_status = 'Live'  
           ORDER BY tbl_ingredients.name ASC")->result();
         return $result;
     }
@@ -68,7 +68,7 @@ class Transfer_model extends CI_Model {
     public function getAllTrasferData($outlet_id){
         $this->db->select("*");
         $this->db->from('tbl_transfer');
-        $this->db->where("(outlet_id=$outlet_id OR to_outlet_id= $outlet_id AND (status='1' OR status='3'))");
+        $this->db->where("(outlet_id=".(int) $outlet_id." OR to_outlet_id= ".(int) $outlet_id." AND (status='1' OR status='3'))");
         $this->db->order_by('id', 'DESC');
         $this->db->where("del_status", 'Live');
         $result = $this->db->get();

@@ -745,7 +745,7 @@ class Sale extends Cl_Controller {
         $data['sale_time'] = date('h:i A');
         $outlet_id = $this->session->userdata('outlet_id');
         $sale_no = $this->db->query("SELECT count(id) as bno
-               FROM tbl_sales WHERE outlet_id=$outlet_id")->row('bno');
+               FROM tbl_sales WHERE outlet_id=".(int) $outlet_id)->row('bno');
         $sale_no = str_pad($sale_no + 1, 6, '0', STR_PAD_LEFT);
         $data['sale_no'] = $sale_no;
         ////////////
@@ -1175,7 +1175,7 @@ class Sale extends Cl_Controller {
     public function getCustomerList() {
         $company_id = $this->session->userdata('company_id');
         $data1 = $this->db->query("SELECT * FROM tbl_customers 
-              WHERE company_id=$company_id")->result();
+              WHERE company_id=".(int) $company_id)->result();
         //generate html content for view
         foreach ($data1 as $value) {
             if ($value->name == "Walk-in Customer") {
@@ -1286,7 +1286,7 @@ class Sale extends Cl_Controller {
     public function get_all_customers_for_this_user(){
         $company_id = $this->session->userdata('company_id');
         $data1 = $this->db->query("SELECT * FROM tbl_customers 
-              WHERE company_id=$company_id AND del_status='Live'")->result();
+              WHERE company_id=".(int) $company_id." AND del_status='Live'")->result();
         echo json_encode($data1);
     }
      /**
@@ -2180,10 +2180,10 @@ class Sale extends Cl_Controller {
                          $this->db->update('tbl_sales_details', $previous_id_update_array);
                      }
 
-                     $item_details = $this->db->query("SELECT * FROM tbl_food_menus WHERE id=$item->item_id")->row();
+                     $item_details = $this->db->query("SELECT * FROM tbl_food_menus WHERE id=".(int) $item->item_id)->row();
 
                      if(isset($item_details->product_type) && $item_details->product_type==1){
-                         $food_menu_ingredients = $this->db->query("SELECT * FROM tbl_food_menus_ingredients WHERE food_menu_id=$item->item_id")->result();
+                         $food_menu_ingredients = $this->db->query("SELECT * FROM tbl_food_menus_ingredients WHERE food_menu_id=".(int) $item->item_id)->result();
                          foreach($food_menu_ingredients as $single_ingredient){
                              $data_sale_consumptions_detail = array();
                              $data_sale_consumptions_detail['ingredient_id'] = $single_ingredient->ingredient_id;
@@ -2197,10 +2197,10 @@ class Sale extends Cl_Controller {
                              $this->db->insert('tbl_sale_consumptions_of_menus',$data_sale_consumptions_detail);
                          }
                      }else{
-                         $combo_food_menus = $this->db->query("SELECT * FROM tbl_combo_food_menus WHERE food_menu_id=$item->item_id AND del_status='Live'")->result();
+                         $combo_food_menus = $this->db->query("SELECT * FROM tbl_combo_food_menus WHERE food_menu_id=".(int) $item->item_id." AND del_status='Live'")->result();
                          if(isset($combo_food_menus) && $combo_food_menus){
                              foreach ($combo_food_menus as $single_combo_fm){
-                                 $food_menu_ingredients = $this->db->query("SELECT * FROM tbl_food_menus_ingredients WHERE food_menu_id=$single_combo_fm->added_food_menu_id")->result();
+                                 $food_menu_ingredients = $this->db->query("SELECT * FROM tbl_food_menus_ingredients WHERE food_menu_id=".(int) $single_combo_fm->added_food_menu_id)->result();
                                  foreach($food_menu_ingredients as $single_ingredient){
                                      $data_sale_consumptions_detail = array();
                                      $data_sale_consumptions_detail['ingredient_id'] = $single_ingredient->ingredient_id;
@@ -2233,7 +2233,7 @@ class Sale extends Cl_Controller {
                              $modifier_data['customer_id'] =$order_details->customer_id;
                              $query = $this->db->insert('tbl_sales_details_modifiers', $modifier_data);
 
-                             $modifier_ingredients = $this->db->query("SELECT * FROM tbl_modifier_ingredients WHERE modifier_id=$single_modifier_value->modifier_id")->result();
+                             $modifier_ingredients = $this->db->query("SELECT * FROM tbl_modifier_ingredients WHERE modifier_id=".(int) $single_modifier_value->modifier_id)->result();
 
                              foreach($modifier_ingredients as $single_ingredient){
                                  $data_sale_consumptions_detail = array();
@@ -2496,7 +2496,7 @@ class Sale extends Cl_Controller {
                 }
 
                 if(isset($food_details->product_type) && $food_details->product_type==1){
-                    $food_menu_ingredients = $this->db->query("SELECT * FROM tbl_food_menus_ingredients WHERE food_menu_id=$item->food_menu_id")->result();
+                    $food_menu_ingredients = $this->db->query("SELECT * FROM tbl_food_menus_ingredients WHERE food_menu_id=".(int) $item->food_menu_id)->result();
                     foreach($food_menu_ingredients as $single_ingredient){
                         $inline_total = $single_ingredient->cost;
                         $data_sale_consumptions_detail = array();
@@ -2512,7 +2512,7 @@ class Sale extends Cl_Controller {
                         $query = $this->db->insert('tbl_sale_consumptions_of_menus',$data_sale_consumptions_detail);
                     }
                 }else if(isset($food_details->product_type) && $food_details->product_type==3){
-                    $food_menu_ingredients = $this->db->query("SELECT * FROM tbl_ingredients WHERE food_id=$item->food_menu_id")->result();
+                    $food_menu_ingredients = $this->db->query("SELECT * FROM tbl_ingredients WHERE food_id=".(int) $item->food_menu_id)->result();
                     foreach($food_menu_ingredients as $single_ingredient){
                         $inline_total = $single_ingredient->consumption_unit_cost;
                         $data_sale_consumptions_detail = array();
@@ -2528,10 +2528,10 @@ class Sale extends Cl_Controller {
                          $this->db->insert('tbl_sale_consumptions_of_menus',$data_sale_consumptions_detail);
                     }
                 }else{
-                    $combo_food_menus = $this->db->query("SELECT * FROM tbl_combo_food_menus WHERE food_menu_id=$item->food_menu_id AND del_status='Live'")->result();
+                    $combo_food_menus = $this->db->query("SELECT * FROM tbl_combo_food_menus WHERE food_menu_id=".(int) $item->food_menu_id." AND del_status='Live'")->result();
                     if(isset($combo_food_menus) && $combo_food_menus){
                         foreach ($combo_food_menus as $single_combo_fm){
-                            $food_menu_ingredients = $this->db->query("SELECT * FROM tbl_food_menus_ingredients WHERE food_menu_id=$single_combo_fm->added_food_menu_id")->result();
+                            $food_menu_ingredients = $this->db->query("SELECT * FROM tbl_food_menus_ingredients WHERE food_menu_id=".(int) $single_combo_fm->added_food_menu_id)->result();
                             foreach($food_menu_ingredients as $single_ingredient){
                                 $inline_total = $single_ingredient->cost*($item->qty*$single_combo_fm->quantity);
                                 $data_sale_consumptions_detail = array();
@@ -2576,7 +2576,7 @@ class Sale extends Cl_Controller {
                         $modifier_data['customer_id'] =$order_details->customer_id;
                         $this->db->insert('tbl_sales_details_modifiers', $modifier_data);
 
-                        $modifier_ingredients = $this->db->query("SELECT * FROM tbl_modifier_ingredients WHERE modifier_id=$single_modifier_id")->result();
+                        $modifier_ingredients = $this->db->query("SELECT * FROM tbl_modifier_ingredients WHERE modifier_id=".(int) $single_modifier_id)->result();
 
                         foreach($modifier_ingredients as $single_ingredient){
                             $data_sale_consumptions_detail = array();

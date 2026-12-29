@@ -312,7 +312,7 @@ if (!function_exists('gk_provision_restaurant')) {
             'full_name' => substr($d['owner_name'], 0, 25),
             'phone' => $d['phone'],
             'email_address' => $d['email'],
-            'password' => md5($d['password']),
+            'password' => gk_password_hash($d['password']),
             'designation' => 'Owner',
             'will_login' => 'Yes',
             'role' => 'Admin',

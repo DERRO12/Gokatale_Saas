@@ -12,6 +12,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        require_once resource_path('gk/security.php');
         //
     }
 

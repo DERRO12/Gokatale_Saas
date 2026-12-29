@@ -36,6 +36,15 @@ class Gk_tenant_guard {
     /** Whole controllers closed for everyone: Restora's updater downloads and installs code from outside and can delete folders. */
     private static $closedControllers = array('update');
 
+    /** Settings pages that never asked for a right of their own: the owner, or staff with the right to the settings. */
+    private static $settings = array(
+        'frontend' => array('apisetting', 'bannersection', 'servicesection', 'exploremenusection', 'socialmedia', 'addeditexplore', 'contactlist', 'deletecontact',
+            'explores', 'deleteexplore', 'googlemap', 'aboutuscontent', 'commonmenupage', 'social_login_setting', 'addeditphoto', 'photos', 'deletephoto',
+            'paymentsetting', 'emailsetting', 'whatsappsetting', 'websitewhitelabel', 'availableonlinefoods'),
+        'authentication' => array('smssetting', 'reservationsetting', 'saveitemimage'),
+        'order' => array('onlineandselfordersetting', 'setopeningclosingtime'),
+    );
+
     /** The old single-restaurant website, which showed one site for every business. Each business has its own page now. */
     private static $oldSite = array(
         'frontend' => array('index', 'aboutus', 'contactus', 'oldorders', 'orderdetails', 'ordersuccess', 'reservations', 'forgotpassword', 'menupage',
@@ -145,6 +154,19 @@ class Gk_tenant_guard {
             if (!in_array((int) $r->parent_id, $blocked, true)) $access[] = $r->function_name . '-' . $r->parent_id;
         }
         $CI->session->set_userdata('gk_blocked_modules', $blocked);
+        $c = strtolower((string) $CI->uri->rsegment(1));
+        $m = strtolower((string) $CI->uri->rsegment(2));
+        if ($user->role !== 'Admin' && isset(self::$settings[$c]) && in_array($m, self::$settings[$c], true)
+            && !in_array('all_setting-358', $access, true) && !($m === 'whatsappsetting' && in_array('view-332', $access, true))) {
+            if ($CI->input->is_ajax_request()) {
+                http_response_code(403);
+                header('Content-Type: application/json');
+                echo json_encode(array('status' => false, 'message' => 'You do not have the right to do this.'));
+                exit;
+            }
+            $CI->session->set_flashdata('exception_er', lang('menu_not_permit_access'));
+            redirect('Authentication/userProfile');
+        }
         // A page of a left-out feature, opened by its address: explain instead of showing it.
         $module = $blocked ? gk_plan_path_module($CI->uri->uri_string()) : 0;
         if ($module && in_array($module, $blocked, true)) {

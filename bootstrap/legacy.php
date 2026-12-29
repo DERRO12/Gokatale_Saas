@@ -77,7 +77,7 @@ return new class
                 return false;
             }
         }
-        if (in_array($slug, array_map('strtolower', $this->legacyStatic), true) || in_array($slug, ['api', 'index', 'index-php', 'favicon', 'legacy', 'vendor', 'admin', 'login', 'logout', 'app', 'apps', 'shop', 'menu', 'help'], true)) {
+        if (in_array($slug, array_map('strtolower', $this->legacyStatic), true) || in_array($slug, ['api', 'index', 'index-php', 'favicon', 'legacy', 'vendor', 'admin', 'login', 'logout', 'app', 'apps', 'shop', 'menu', 'help', 'update'], true)) {
             return false;
         }
         static $legacyWords = null;

@@ -194,7 +194,7 @@ class RestaurantController extends Controller
         $this->tenantOnly($company);
         $pw = $request->validate(['password' => ['required', 'string', 'min:8', 'max:25']])['password'];
         User::where('company_id', $company->id)->where('email_address', $company->owner_email)
-            ->update(['password' => md5($pw)]);   // MD5 while the legacy login checks it
+            ->update(['password' => gk_password_hash($pw)]);
 
         return back()->with('ok', 'Owner password changed.');
     }

@@ -35,7 +35,7 @@ class Gk_cli extends CI_Controller {
         $data = array(
             'full_name' => substr(urldecode($name), 0, 25),
             'email_address' => $email,
-            'password' => md5($password),
+            'password' => gk_password_hash($password),
             'role' => 'Admin',
             'designation' => 'Super Admin',
             'company_id' => 1,

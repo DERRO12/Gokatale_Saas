@@ -15,12 +15,12 @@ Route::controller(SiteController::class)->group(function () {
     Route::get('/start', [\App\Http\Controllers\Site\StartController::class, 'show'])->name('start');
     Route::post('/start', [\App\Http\Controllers\Site\StartController::class, 'store'])->middleware('throttle:30,1')->name('start.store');
     Route::get('/start/answer', [\App\Http\Controllers\Site\StartController::class, 'answer'])->name('start.answer');
-    Route::post('/start/contact', [\App\Http\Controllers\Site\StartController::class, 'contact'])->middleware('throttle:5,10')->name('start.contact');
+    Route::post('/start/contact', [\App\Http\Controllers\Site\StartController::class, 'contact'])->middleware('plain')->middleware('throttle:5,10')->name('start.contact');
     // People who need software made for them; the super admin sees the requests.
     Route::get('/custom-software', [\App\Http\Controllers\Site\CustomSoftwareController::class, 'show'])->name('custom');
-    Route::post('/custom-software', [\App\Http\Controllers\Site\CustomSoftwareController::class, 'store'])->middleware('throttle:5,10')->name('custom.store');
+    Route::post('/custom-software', [\App\Http\Controllers\Site\CustomSoftwareController::class, 'store'])->middleware('plain')->middleware('throttle:5,10')->name('custom.store');
     Route::get('/signup', 'signup')->name('signup');
-    Route::post('/signup', 'store')->middleware('throttle:10,1')->name('signup.store');
+    Route::post('/signup', 'store')->middleware('plain')->middleware('throttle:10,1')->name('signup.store');
     Route::get('/welcome', 'welcome')->name('welcome');
     Route::post('/welcome/open', 'open')->name('welcome.open');
     Route::get('/download', 'download')->name('download');
@@ -108,7 +108,7 @@ Route::middleware('restaurant')->controller(\App\Http\Controllers\Restaurant\MyP
 // WhatsApp ordering: public order page per business/outlet, and the staff page.
 Route::controller(\App\Http\Controllers\Site\OrderController::class)->group(function () {
     Route::get('order/{slug}/{outlet?}', 'show')->where(['slug' => '[a-z0-9-]+', 'outlet' => '[0-9]+'])->name('order.show');
-    Route::post('order/{slug}/{outlet?}', 'store')->where(['slug' => '[a-z0-9-]+', 'outlet' => '[0-9]+'])->middleware('throttle:8,1')->name('order.store');
+    Route::post('order/{slug}/{outlet?}', 'store')->where(['slug' => '[a-z0-9-]+', 'outlet' => '[0-9]+'])->middleware(['plain', 'throttle:8,1'])->name('order.store');
 });
 Route::middleware('restaurant')->prefix('whatsapp-orders')->name('wa.')->controller(\App\Http\Controllers\Restaurant\WhatsAppOrdersController::class)->group(function () {
     Route::get('/', 'index')->name('index');
@@ -190,7 +190,7 @@ Route::middleware('restaurant')->prefix('hotel')->name('hotel.')->controller(\Ap
 // A hotel's public page to ask for a room: gokatale.tech/rooms/<its-code>.
 Route::controller(\App\Http\Controllers\Site\RoomsController::class)->group(function () {
     Route::get('rooms/{slug}', 'show')->where('slug', '[a-z0-9-]+')->name('rooms.public');
-    Route::post('rooms/{slug}', 'store')->where('slug', '[a-z0-9-]+')->middleware('throttle:6,10')->name('rooms.request');
+    Route::post('rooms/{slug}', 'store')->where('slug', '[a-z0-9-]+')->middleware(['plain', 'throttle:6,10'])->name('rooms.request');
 });
 
 // Shops: stock left and its value, the numbers on the POS items, and the zero-stock rule.

@@ -33,7 +33,7 @@ class Frontend_model extends CI_Model {
     function getOrderReceivingIdAdmin() {
         $CI = & get_instance();
         $company_id = 1;
-        $data = $CI->db->query("SELECT * FROM tbl_users where `company_id`='$company_id' AND `role`='Admin' AND del_status='Live'")->row();
+        $data = $CI->db->query("SELECT * FROM tbl_users where `company_id`='".gk_sql($company_id)."' AND `role`='Admin' AND del_status='Live'")->row();
         return isset($data->id) && $data->id?$data->id:'';
     }
 

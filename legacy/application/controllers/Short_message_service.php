@@ -93,13 +93,13 @@ class Short_message_service extends Cl_Controller {
                 }else{ 
 
                     if ($type == 'birthday') {
-                        $sms_count=  $this->db->query("select * from tbl_customers where `date_of_birth`='". $today."' AND company_id = $company_id")->result();
+                        $sms_count=  $this->db->query("select * from tbl_customers where `date_of_birth`='". gk_sql($today)."' AND company_id = ".(int) $company_id)->result();
                         $this->session->set_flashdata('exception_2', 'No customer has birthday found with valid phone number!');
                     }elseif ($type =='anniversary') {
-                        $sms_count=  $this->db->query("select * from tbl_customers where `date_of_anniversary`='". $today."' AND company_id = $company_id")->result();
+                        $sms_count=  $this->db->query("select * from tbl_customers where `date_of_anniversary`='". gk_sql($today)."' AND company_id = ".(int) $company_id)->result();
                         $this->session->set_flashdata('exception_2', 'No customer has anniversary found with valid phone number!');
                     }elseif ($type =='customAll') {
-                        $sms_count=  $this->db->query("select * from tbl_customers where company_id = $company_id")->result();
+                        $sms_count=  $this->db->query("select * from tbl_customers where company_id = ".(int) $company_id)->result();
                         $this->session->set_flashdata('exception_2', 'No customer has found with valid phone number!');
                     }  
 
@@ -134,11 +134,11 @@ class Short_message_service extends Cl_Controller {
                 $today = date('Y-m-d');
 
                 if ($type == 'birthday') {
-                    $data['sms_count'] = $this->db->query("select * from tbl_customers where `date_of_birth`='". $today."' AND company_id = $company_id")->result();
+                    $data['sms_count'] = $this->db->query("select * from tbl_customers where `date_of_birth`='". gk_sql($today)."' AND company_id = ".(int) $company_id)->result();
                 }elseif ($type =='anniversary') {
-                    $data['sms_count'] = $this->db->query("select * from tbl_customers where `date_of_anniversary`='". $today."' AND company_id = $company_id")->result();
+                    $data['sms_count'] = $this->db->query("select * from tbl_customers where `date_of_anniversary`='". gk_sql($today)."' AND company_id = ".(int) $company_id)->result();
                 }elseif($type =='customAll'){
-                    $data['sms_count'] = $this->db->query("select * from tbl_customers where company_id = $company_id")->result();
+                    $data['sms_count'] = $this->db->query("select * from tbl_customers where company_id = ".(int) $company_id)->result();
                 }
 
                 if ($type == 'balance') {
@@ -169,11 +169,11 @@ class Short_message_service extends Cl_Controller {
             $today = date('Y-m-d');
 
             if ($type == 'birthday') {
-                $data['sms_count'] = $this->db->query("select * from tbl_customers where `date_of_birth`='". $today."' AND company_id = $company_id")->result();
+                $data['sms_count'] = $this->db->query("select * from tbl_customers where `date_of_birth`='". gk_sql($today)."' AND company_id = ".(int) $company_id)->result();
             }elseif ($type =='anniversary') {
-                $data['sms_count'] = $this->db->query("select * from tbl_customers where `date_of_anniversary`='". $today."' AND company_id = $company_id")->result();
+                $data['sms_count'] = $this->db->query("select * from tbl_customers where `date_of_anniversary`='". gk_sql($today)."' AND company_id = ".(int) $company_id)->result();
             }elseif($type =='customAll'){
-                $data['sms_count'] = $this->db->query("select * from tbl_customers where company_id = $company_id")->result();
+                $data['sms_count'] = $this->db->query("select * from tbl_customers where company_id = ".(int) $company_id)->result();
             }    
 
             if ($type == 'balance') {

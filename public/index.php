@@ -5,6 +5,9 @@ use Illuminate\Http\Request;
 
 define('LARAVEL_START', microtime(true));
 
+require __DIR__.'/../resources/gk/security.php';
+gk_guard_request();
+
 // Pages not yet ported to Laravel are served by the Restora code in /legacy (see bootstrap/legacy.php).
 $legacy = require __DIR__.'/../bootstrap/legacy.php';
 if ($to = $legacy->movedTo((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH))) {

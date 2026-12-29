@@ -28,10 +28,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'super-admin' => EnsureSuperAdmin::class,
             'restaurant' => EnsureRestaurantUser::class,
             'restaurant.can' => RestaurantCan::class,
+            'plain' => \App\Http\Middleware\PlainText::class,
         ]);
         // The back office's own session cookie is read as-is (App\Support\LegacySession).
         // Behind Cloudflare Tunnel / a reverse proxy: trust its X-Forwarded-* so URLs are https.
-        $middleware->trustProxies(at: '*');
+        // Not X-Forwarded-Host: a visitor could send it and get links that point to another website.
+        $middleware->trustProxies(at: '*', headers: \Illuminate\Http\Request::HEADER_X_FORWARDED_FOR | \Illuminate\Http\Request::HEADER_X_FORWARDED_PORT | \Illuminate\Http\Request::HEADER_X_FORWARDED_PROTO);
         $middleware->web(append: [\App\Http\Middleware\RememberSource::class, \App\Http\Middleware\LogActivity::class]);
         $middleware->encryptCookies(except: ['sess']);
         $middleware->validateCsrfTokens(except: ['assistant/chat', 'assistant/site']);   // checked in AssistantController instead

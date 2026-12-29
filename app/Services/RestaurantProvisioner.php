@@ -108,7 +108,7 @@ class RestaurantProvisioner
                 'full_name' => Str::limit($d['owner_name'], 25, ''),
                 'phone' => $d['phone'],
                 'email_address' => $d['email'],
-                'password' => md5($d['password']),   // Restora's login (legacy/) checks MD5
+                'password' => gk_password_hash($d['password']),
                 'designation' => 'Owner',
                 'will_login' => 'Yes',
                 'role' => 'Admin',

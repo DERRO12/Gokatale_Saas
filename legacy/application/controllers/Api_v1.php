@@ -109,14 +109,19 @@ class Api_v1 extends Cl_Controller {
         $code = strtolower(trim((string) $this->in('restaurant_code', '')));
         $pin = trim((string) $this->in('pin', ''));
         $user = null;
+        $db = function ($sql, $v) { $q = $this->db->query($sql, $v); return is_object($q) ? $q->result_array() : array(); };
+        $account = $email !== '' && $password !== '' ? 'e:' . $email : 'b:' . $code;
+        if (gk_login_blocked($db, $account, gk_client_ip())) return $this->fail(GK_LOGIN_BLOCKED, 429);
         if ($email !== '' && $password !== '') {
-            $user = $this->db->where('email_address', $email)->where('password', md5($password))->where('del_status', 'Live')->get('tbl_users')->row();
+            $this->load->model('Authentication_model');
+            $user = $this->Authentication_model->userByPassword($email, $password);
         } elseif ($code !== '' && $pin !== '') {
             $c = $this->db->select('id')->where('slug', $code)->where('del_status', 'Live')->get('tbl_companies')->row();
             if ($c) $user = $this->db->where('company_id', $c->id)->where('login_pin', $pin)->where('del_status', 'Live')->get('tbl_users')->row();
         } else {
             return $this->fail('Send email and password, or restaurant_code and pin.', 422);
         }
+        gk_login_note($db, $account, gk_client_ip(), (bool) $user);
         if (!$user || $user->active_status !== 'Active') {
             usleep(300000);
             return $this->fail('Wrong login details.', 401);
@@ -318,7 +323,7 @@ class Api_v1 extends Cl_Controller {
             $r = $this->db->query("SELECT COUNT(*) n, COALESCE(SUM(CRC32(CONCAT_WS('|', $cols))),0) c FROM $table WHERE $where")->row();
             return $r->n . '.' . $r->c;
         };
-        $c = "company_id=$cid AND del_status='Live'";
+        $c = "company_id=".(int) $cid." AND del_status='Live'";
         $o = "outlet_id=" . (int) $oid . " AND del_status='Live'";
         return md5(implode(',', array(
             $one('tbl_companies', 'id, business_name, phone, address, currency, `precision`, currency_position, default_customer, default_payment, collect_tax, tax_title, tax_registration_no, tax_setting, tax_type, service_amount, take_away_service_charge, delivery_amount, invoice_footer, invoice_logo, is_rounding_enable, default_order_type, gk_business_type', "id=$cid"),
@@ -328,7 +333,7 @@ class Api_v1 extends Cl_Controller {
             $one('tbl_customers', 'id, name, phone', $c), $one('tbl_payment_methods', 'id, name, order_by', $c), $one('tbl_denominations', 'id, amount', $c), $one('tbl_tables', 'id, name, area', $c),
             $one('tbl_kitchens', 'id, name, printer_id', $o), $one('tbl_kitchen_categories', 'kitchen_id, cat_id', $o), $one('tbl_printers', 'id, title, path, printer_ip_address, printing_choice, print_format', $c), $one('tbl_counters', 'id, name', $o),
             $one('tbl_users', 'id, full_name, designation, role, role_id, outlets, login_pin, active_status', $c),
-            $one('tbl_role_access', 'role_id, access_child_id', "(del_status='Live' OR del_status IS NULL) AND role_id IN (SELECT id FROM tbl_roles WHERE company_id=$cid)"),
+            $one('tbl_role_access', 'role_id, access_child_id', "(del_status='Live' OR del_status IS NULL) AND role_id IN (SELECT id FROM tbl_roles WHERE company_id=".(int) $cid.")"),
         )));
     }
 
