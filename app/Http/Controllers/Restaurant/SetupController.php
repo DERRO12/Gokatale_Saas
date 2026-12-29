@@ -38,7 +38,7 @@ class SetupController extends Controller
             // Starter items only for this side of the system: a shop is not offered restaurant menus, or the other way round.
             'types' => array_filter(RestaurantSetup::types(), fn ($k) => BusinessKind::isRetail($k) === $this->tenant()->isRetail(), ARRAY_FILTER_USE_KEY),
             'kind' => BusinessKind::of($this->tenant()->company),
-            'groups' => BusinessKind::groups(),
+            'groups' => $this->tenant()->isRetail() && ! $this->tenant()->supportSession ? ['Shops' => BusinessKind::groups()['Shops']] : BusinessKind::groups(),
             'goal' => $this->tenant()->company->gk_goal ?: 'manage',
             'canAddItems' => $this->tenant()->can('add', 234),
             'canImport' => $this->tenant()->can('upload_food_menu', 234),
@@ -81,8 +81,8 @@ class SetupController extends Controller
             (string) $this->tenant()->company->country ?: 'Uganda'));
 
         return redirect()->route('setup.index')->with('ok', $r['items']
-            ? "Added {$r['items']} starter items. Change their names and prices on the menu page."
-            : 'Your menu already has these items, so nothing new was added.');
+            ? "Added {$r['items']} starter items. Change their names and prices on the items page."
+            : 'You already have these items, so nothing new was added.');
     }
 
     public function importForm(): View

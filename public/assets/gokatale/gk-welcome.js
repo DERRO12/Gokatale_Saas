@@ -77,12 +77,12 @@
       out.push({ el: a, title: label, text: ABOUT[label] || 'Open it from here.', kids: kids });
     });
     var find = nav.querySelector('[data-gk-search]');
-    if (find) out.push({ el: find, title: 'Find any page', text: 'Type what you need, for example "tables", "tax" or "z report", and jump straight there. Shortcut: Ctrl K.' });
+    if (find) out.push({ el: find, title: 'Find any page', text: 'Type what you need, for example ' + (nav.hasAttribute('data-retail') ? '"invoices", "stock"' : '"tables", "tax"') + ' or "z report", and jump straight there. Shortcut: Ctrl K.' });
     var setupUrl = nav.getAttribute('data-welcome-setup');
     var setup = nav.querySelector('.gk-sidenav-foot a[data-label="Getting started"]');
     if (setup) out.push({ el: setup, title: 'Getting started', text: ABOUT['Getting started'] });
     out.push({ center: true, icon: '&#127881;', title: "You're all set!",
-      text: setupUrl ? 'Next, the getting-started checklist takes you through setting up your menu, receipts, staff and first sale.' : 'Everything you can use is in the menu on the left. Have a great shift!',
+      text: setupUrl ? 'Next, the getting-started checklist takes you through setting up your ' + (nav.hasAttribute('data-retail') ? 'items' : 'menu') + ', receipts, staff and first sale.' : 'Everything you can use is in the menu on the left. Have a great shift!',
       go: setupUrl ? 'Open my checklist' : 'Start working', url: setupUrl });
     return out;
   }

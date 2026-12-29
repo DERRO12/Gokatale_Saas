@@ -441,4 +441,22 @@ class ShopStockTest extends TestCase
         $this->assertEquals(35000, Paperwork::balance($c, $this->outlet));
         $this->pay($i, 35001)->assertSessionHasErrors('amount');
     }
+
+    public function test_a_shop_never_reaches_restaurant_and_hotel_pages(): void
+    {
+        require_once resource_path('gk/sidenav.php');
+        foreach (['hotel/rooms', 'manage/tables', 'Kitchen/kitchens', 'setting/tableQrcodeGenerator', 'PreMadeFood/preMadeFoods', 'Table/tables'] as $path) {
+            $this->assertTrue(gk_retail_hides($path), $path);
+        }
+        foreach (['overview', 'stock', 'manage', 'manage/menu-items', 'documents/invoices', 'setting/index', 'Sale/sales', 'Inventory/index', 'Report/productAnalysisReport', 'Purchase/purchases', 'Outlet/outlets'] as $path) {
+            $this->assertFalse(gk_retail_hides($path), $path);
+        }
+        $labels = [];
+        foreach (gk_sidenav_groups(['retail' => true]) as $group => $items) {
+            foreach ($items as $it) {
+                $labels = array_merge($labels, [$group, $it[0]], array_column($it[5], 0));
+            }
+        }
+        $this->assertDoesNotMatchRegularExpression('/kitchen|tables|waiter|hotel|rooms|modifier|recipe|restaurant|food/i', implode("\n", $labels));
+    }
 }

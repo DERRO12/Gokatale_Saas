@@ -97,6 +97,7 @@ class AccountsController extends Controller
         foreach (Books::TYPES as $type => $label) {
             $rows[] = ['_bold' => 1, $label, '', '', null];
             foreach ($s['books']->accounts()->where('type', $type) as $a) {
+                if ($a->code === '4010' && ! $t->isHotel() && empty($all[$a->id])) continue;   // room income is only for hotels
                 $rows[] = [$a->code, $a->name.($a->is_active ? '' : ' (hidden)'), $a->is_money ? 'Money account' : '', round(Books::balance($a, ...($all[$a->id] ?? [0, 0])), 2), 'id' => $a->id];
             }
         }
@@ -441,7 +442,7 @@ class AccountsController extends Controller
         $base = fn () => DB::table('tbl_sales as s')->where('s.company_id', $t->company->id)->where('s.del_status', 'Live')->where('s.order_status', 3)
             ->whereIn('s.outlet_id', $ids)->whereBetween('s.sale_date', [$s['from'], $s['to']]);
         $rows = [];
-        foreach (['user_id' => 'Cashier (took the payment)', 'waiter_id' => 'Waiter (took the order)'] as $col => $title) {
+        foreach ($t->isRetail() ? ['user_id' => 'Sold by'] : ['user_id' => 'Cashier (took the payment)', 'waiter_id' => 'Waiter (took the order)'] as $col => $title) {
             $list = $base()->groupBy("s.$col")->selectRaw("s.$col uid, COUNT(*) n, SUM(s.total_payable) total, SUM(s.total_items) items, SUM(s.total_discount_amount) disc, SUM(COALESCE(s.total_refund,0)) refund")
                 ->orderByDesc('total')->get();
             if ($list->isEmpty()) continue;
@@ -454,7 +455,7 @@ class AccountsController extends Controller
             $rows[] = ['', null, null, null, null, null, null, null];
         }
 
-        return $this->report($r, $s, 'Staff performance '.$s['from'].' to '.$s['to'], ['Staff', 'Sales', 'Total sold', 'Average bill', 'Items', 'Discounts given', 'Refunds', '% of sales'], $rows,
+        return $this->report($r, $s, 'Staff performance '.$s['from'].' to '.$s['to'], ['Staff', 'Sales', 'Total sold', $t->isRetail() ? 'Average sale' : 'Average bill', 'Items', 'Discounts given', 'Refunds', '% of sales'], $rows,
             'staff-performance-'.$s['from'].'-to-'.$s['to'], 'Who sold how much. Sales count closed and paid orders.');
     }
 
@@ -474,7 +475,7 @@ class AccountsController extends Controller
         $name = fn ($w) => $w.'-'.$f.'-to-'.$to.'.xlsx';
         $sales = fn () => DB::table('tbl_sales as s')->leftJoin('tbl_customers as cu', 'cu.id', '=', 's.customer_id')->leftJoin('tbl_users as u', 'u.id', '=', 's.user_id')
             ->where('s.company_id', $c)->where('s.del_status', 'Live')->where('s.order_status', 3)->whereIn('s.outlet_id', $ids)->whereBetween('s.sale_date', [$f, $to]);
-        $types = [1 => 'Dine in', 2 => 'Take away', 3 => 'Delivery'];
+        $types = $t->isRetail() ? [1 => 'Counter sale', 2 => 'Counter sale', 3 => 'Delivery'] : [1 => 'Dine in', 2 => 'Take away', 3 => 'Delivery'];
 
         switch ($what) {
             case 'sales':

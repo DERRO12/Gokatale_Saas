@@ -6,7 +6,7 @@
 (function () {
   var TOURS = {
     prices: [
-      { sel: ['.menu-item-custom', 'table.table'], text: 'These are your menu items, with their prices. Use the category boxes above to filter them.' },
+      { sel: ['.menu-item-custom', 'table.table'], text: 'These are your items, with their prices. Use the category boxes above to filter them.' },
       { sel: ['.menu-item-custom a.edit', 'a[href*="addEditFoodMenu/"]'], text: 'To change a price, open the item with Edit, type the new price and press Submit.' },
       { sel: ['a[href$="foodMenu/addEditFoodMenu"]', 'a[href$="addEditFoodMenu"]'], text: 'To add something new, click here. Only the name, category and prices are needed.' }
     ],

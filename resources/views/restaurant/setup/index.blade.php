@@ -41,7 +41,7 @@
     @if ($isOwner)
     <form class="gk-card" method="post" action="{{ route('setup.business') }}" style="margin-bottom:16px" data-gk-keep>@csrf
       <h3 style="font-size:16px">What Gokatale shows you</h3>
-      <p class="gk-help">The menu and the POS only show what your kind of business uses. Your items, sales and staff stay when you change this.</p>
+      <p class="gk-help">The menu and the POS only show what your kind of business uses. Your items, sales and staff stay when you change this.{{ $gkShop ? ' Not a shop? Ask us in Help and support to change it.' : '' }}</p>
       <div class="gk-field"><label for="business_kind">Your business</label>
         <select id="business_kind" name="business_kind">
           @foreach ($groups as $group => $list)<optgroup label="{{ $group }}">@foreach ($list as $k => $label)<option value="{{ $k }}" @selected($k === $kind)>{{ $label }}</option>@endforeach</optgroup>@endforeach

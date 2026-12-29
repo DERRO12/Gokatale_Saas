@@ -77,7 +77,7 @@
                             <th class="ir_fw_txt_center"><?php echo lang('sn'); ?></th>
                             <th><?php echo lang('ref_no'); ?></th>
                             <th><?php echo lang('order_type'); ?></th>
-                            <th><?php echo lang('table'); ?></th>
+                            <?php if (!gk_is_retail()): ?><th><?php echo lang('table'); ?></th><?php endif; ?>
                             <th><?php echo lang('customer'); ?></th>
                             <th><?php echo lang('total_payable'); ?></th>
                             <th><?php echo lang('discount'); ?></th>
@@ -101,7 +101,7 @@
                                     <td class="ir_txt_center"><?php echo escape_output($key); ?></td>
                                     <td><?php echo escape_output($value->sale_no); ?></td>
                                     <td><?php echo isset($value->gk_customer) ? 'Invoice' : getOrderType($value->order_type); ?></td>
-                                    <td><?php if(!empty($value->table_id)){ echo getTableName($value->table_id); } ?></td>
+                                    <?php if (!gk_is_retail()): ?><td><?php if(!empty($value->table_id)){ echo getTableName($value->table_id); } ?></td><?php endif; ?>
                                     <td><?= escape_output((isset($value->gk_customer) ? escape_output($value->gk_customer) : getCustomerName($value->customer_id))) ?></td>
                                     <td><?php echo escape_output(getAmtCustom($value->total_payable)); ?></td>
                                     <td><?php echo escape_output(getAmtCustom($value->total_discount_amount)); ?></td>

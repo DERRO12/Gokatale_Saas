@@ -166,10 +166,12 @@ class DashboardStats
 
     public function byOrderType(string $from, string $to): array
     {
-        $names = [1 => 'Dine in', 2 => 'Take away', 3 => 'Delivery'];
+        $shop = DB::table('tbl_companies')->where('id', $this->companyId)->value('gk_business_type') === 'retail';
+        $names = $shop ? [1 => 'Counter sales', 2 => 'Counter sales', 3 => 'Delivery'] : [1 => 'Dine in', 2 => 'Take away', 3 => 'Delivery'];
+        $by = $shop ? 'IF(s.order_type=1,2,s.order_type)' : 's.order_type';
 
-        return $this->closed()->whereBetween('s.sale_date', [$from, $to])->groupBy('s.order_type')
-            ->get(['s.order_type', DB::raw('SUM(s.total_payable) v'), DB::raw('COUNT(*) n')])
+        return $this->closed()->whereBetween('s.sale_date', [$from, $to])->groupBy(DB::raw($by))
+            ->get([DB::raw("$by order_type"), DB::raw('SUM(s.total_payable) v'), DB::raw('COUNT(*) n')])
             ->map(fn ($r) => (object) ['name' => $names[$r->order_type] ?? 'Other', 'v' => (float) $r->v, 'n' => (int) $r->n])
             ->concat(($i = $this->billed($from, $to)->selectRaw('COALESCE(SUM(d.total),0) v, COUNT(*) n')->first())->n ? [(object) ['name' => 'Invoices', 'v' => (float) $i->v, 'n' => (int) $i->n]] : [])->all();
     }

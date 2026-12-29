@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 @php($gkName = $outlet->outlet_name ?? $company->business_name)
-@php($gkDesc = $look['about'] ? \Illuminate\Support\Str::limit($look['about'], 150) : 'See our menu with prices and order online. Your order comes to us on WhatsApp. No app needed.')
-<title>{{ $gkName }}: menu and online orders</title>
+@php($gkDesc = $look['about'] ? \Illuminate\Support\Str::limit($look['about'], 150) : (($company->gk_business_type ?? '') === 'retail' ? 'See our items' : 'See our menu').' with prices and order online. Your order comes to us on WhatsApp. No app needed.')
+<title>{{ $gkName }}: {{ ($company->gk_business_type ?? '') === 'retail' ? 'items and prices, order online' : 'menu and online orders' }}</title>
 <meta name="description" content="{{ $gkDesc }}">
 <link rel="canonical" href="{{ $outlet && $branches->count() > 1 ? url('order/'.$company->slug.'/'.$outlet->id) : $pageLink }}">
 <meta property="og:type" content="website">
@@ -97,7 +97,7 @@ h2{font-size:15px;margin:18px 4px 8px;color:#456}
 <div class="zoom" id="zoom"><img alt=""></div>
 <script>(function(){var g=document.getElementById('gal'),z=document.getElementById('zoom');g.onclick=function(e){if(e.target.tagName==='IMG'){z.querySelector('img').src=e.target.src;z.classList.add('on');}};z.onclick=function(){z.classList.remove('on');};})();</script>
 @endif
-@if ($outlet && !empty($catalog) && $open)<div class="top" id="top"><input class="search" id="q" type="search" placeholder="Search the menu…" autocomplete="off"></div>@endif
+@if ($outlet && !empty($catalog) && $open)<div class="top" id="top"><input class="search" id="q" type="search" placeholder="{{ ($company->gk_business_type ?? '') === 'retail' ? 'Search items' : 'Search the menu' }}…" autocomplete="off"></div>@endif
 
 @if (! $outlet && ! $open)
   <main><div class="done"><div class="big">🙏</div><p>Orders on WhatsApp are closed right now. Please try again later.</p></div></main>

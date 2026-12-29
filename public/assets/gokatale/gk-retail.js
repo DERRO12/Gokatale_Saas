@@ -27,12 +27,16 @@
     ['Restaurant details', 'Business settings'], ['Restaurant Setting', 'Business settings'], ['Restaurant Name', 'Business name'],
     ['of this restaurant', 'of this business'], ['your restaurant', 'your business'], ['the restaurant', 'the business'],
     ['Menu Access', 'What this role can do'], ['Stock itemCategory', 'Stock category'], ['Remove Kitchen Notification', 'Remove notification'],
-    ['Consumption Report', 'Items sold'], ['Import my products', 'Import my items'], ['Import products', 'Import items'], ['Foods', 'items']
+    ['Take Away Service Charge', 'Service charge on sales'], ['No data available in table', 'Nothing here yet'], ['Average bill', 'Average sale'],
+    ['Order Details', 'Sale details'], ['Mobile Number or Token Number', 'phone number'], ['Finalize Sale', 'Take payment'],
+    ['Default Order Type', 'Default sale type'], ['No Auto KOT Print', 'Do not print by itself'], ['Set as Running Order in Future Sale', 'Move a saved sale to the till'],
+    ['Photos, recipes, extras and tax', 'Photos, barcode and tax'], ['Pre-Made', 'Pre-packed'], ['Consumption Report', 'Items sold'], ['Import my products', 'Import my items'], ['Import products', 'Import items'], ['Foods', 'items']
   ];
-  var EXACT = { 'Menu': 'Items', 'Your menu': 'Your items', 'Waiter': 'Served by', 'Purchases': 'Stock received', 'Purchase': 'Stock received',
+  var EXACT = { 'Common Menu': 'Other pages', 'Menu and stock': 'Items and stock', 'Take Away': 'Counter sale', 'Take away': 'Counter sale', 'Dine In': 'Counter sale', 'Dine in': 'Counter sale', 'Main Menu': 'Open the menu',
+    'What is your favorite food?': 'What is your favorite colour?', 'Menu': 'Items', 'Your menu': 'Your items', 'Waiter': 'Served by', 'Purchases': 'Stock received', 'Purchase': 'Stock received',
     'Kitchen screens': 'Kitchen screens (restaurants)', 'Tables and areas': 'Tables (restaurants)' };
   // Rows a shop never needs: hidden with their form group.
-  var HIDE_LABEL = /^(Kitchens?|Re-?print KOT|Reset Table|KOT Print.*|Upload Recipe|Pre-Made Food|Veg Item|Beverage Item|Calories?)\s*\*?$/i;
+  var HIDE_LABEL = /^(Kitchens?|Re-?print KOT|Reset Table|KOT Print.*|Upload Recipe|Waiter Screen|Kitchen Panel|Select Waiter|Change Delivery Status|Assign Modifier|Modify Service\/Delivery Charge|(Accept|Decline|Modify) Self Order|Enter Tips|Default Waiter|Pre-Made Food|Veg Item|Beverage Item|Calories?)\s*\*?$/i;
 
   function word(t) {
     var core = t.replace(/^[\s✓✗]+|[\s*:]+$/g, '');
@@ -55,7 +59,7 @@
       }
     });
     (root.querySelectorAll ? root : document).querySelectorAll('input[placeholder], textarea[placeholder]').forEach(function (e) { var v = word(e.placeholder); if (v !== e.placeholder) e.placeholder = v; });
-    (root.querySelectorAll ? root : document).querySelectorAll('option').forEach(function (o) { if (/^(Chef|Waiter)$/.test(o.text.trim()) && !o.selected) o.remove(); });
+    (root.querySelectorAll ? root : document).querySelectorAll('option').forEach(function (o) { if (/^(Chef|Waiter|4010 Room income|Room income)$/.test(o.text.trim()) && !o.selected) o.remove(); });
     if (root === document.body) document.title = word(document.title);
   }
   function productForm() {
@@ -81,11 +85,37 @@
       }
     }
   }
+  function hideBox(el) { var b = el && (el.closest('.col-md-3, .col-lg-3, .col-md-4, .col-lg-4, .col-md-6') || el.closest('.form-group')); if (b) b.style.display = 'none'; }
+  // Settings: what a shop never sets is hidden; a charge that is already set stays in view, because it is added to sales.
+  function settingsPage() {
+    var g = function (n) { return document.querySelector('[name="' + n + '"]'); };
+    if (!g('default_order_type')) return;
+    ['default_order_type', 'default_order_type_delivery_p', 'default_waiter', 'place_order_tooltip', 'pre_or_post_payment', 'split_bill', 'kot_print_online_self_order'].forEach(function (n) { hideBox(g(n)); });
+    ['service_amount', 'take_away_service_charge', 'delivery_amount'].forEach(function (n) { var e = g(n); if (e && !(parseFloat(e.value) > 0)) hideBox(e); });
+    var z = g('zatca_otp'), cur = g('currency');   // electronic invoices of Saudi Arabia
+    if (z && !z.value && cur && !/SAR|ر/.test(cur.value)) { var c = z.closest('.card, .panel, fieldset') || z.closest('.row'); if (c) c.style.display = 'none'; }
+  }
+  // Outlets: one selling price for each item, and no kind of business to pick.
+  function outletPage() {
+    var form = document.querySelector('form input[name="outlet_name"]'); form = form && form.form; if (!form) return;
+    ['gk_business_type', 'default_waiter'].forEach(function (n) { hideBox(form.querySelector('[name="' + n + '"]')); });
+    form.querySelectorAll('input[name^="price_"]').forEach(function (p) {
+      var id = (p.name.match(/^price_(\d+)$/) || [])[1]; if (!id) return;
+      var l = p.parentElement.querySelector('label'); if (l) l.textContent = 'Selling price'; p.placeholder = 'Selling price';
+      var others = [].slice.call(form.querySelectorAll('[name="price_ta_' + id + '"], [name="price_de_' + id + '"], [name="sale_price_delivery_json' + id + '[]"]'));
+      others.forEach(function (o) {
+        var b = o.closest('.outlet-price-field'); if (!b) return; b.style.display = 'none';
+        if (b.previousElementSibling && b.previousElementSibling.tagName === 'LABEL' && !b.previousElementSibling.querySelector('input')) b.previousElementSibling.style.display = 'none';
+      });
+      var follow = function () { others.forEach(function (o) { o.value = p.value; }); };
+      p.addEventListener('input', follow); follow();
+    });
+  }
   // Roles and rights: no boxes for restaurant-only modules, and no kitchens column in the staff list.
   function staffPages() {
     document.querySelectorAll('.role-access-card').forEach(function (c) {
       var b = c.querySelector('label b'); if (!b) return;
-      if (/^(Kitchens?|Waiter|Served by|Tables?|Areas?(\/Floors)?|Reservation Setting|Self Order Setting|Modifiers?|Pre-?made (Food|items)|Kitchen Performance Report|Stock items|Stock item category|Stock category|Production( Report)?|Delivery Partners?)$/i.test(b.textContent.trim())) c.parentElement.style.display = 'none';
+      if (/^(Kitchens?|Waiter|Served by|Tables?|Areas?(\/Floors)?|Reservation Setting|Self Order Setting|Modifiers?|Pre-?made (Food|items)|Kitchen Performance Report|Stock items|Stock item category|Stock category|Production( Report)?|Tips Report|Service\/Delivery Charge Report|Pre-packed items|Common Menu|Website Order Setting|Delivery Partners?)$/i.test(b.textContent.trim())) c.parentElement.style.display = 'none';
     });
     document.querySelectorAll('table th').forEach(function (th) {
       if (!/^Kitchens$/.test(th.textContent.trim())) return;
@@ -96,7 +126,7 @@
   }
   var busy = false;
   function run() {
-    swap(document.body); productForm(); staffPages();
+    swap(document.body); productForm(); settingsPage(); outletPage(); staffPages();
     // Tables, popups and lists that load later (DataTables, ajax) get the same words.
     new MutationObserver(function (ms) {
       if (busy) return; busy = true;

@@ -13,7 +13,7 @@ ol{text-align:left;display:inline-block;font-size:20px;line-height:1.8;margin:26
   <button class="btn" onclick="print()">Print this poster</button>
   @if ($look['logo'])<img class="logo" src="{{ $look['logo'] }}" alt="">@endif
   <h1>{{ $outlet->outlet_name }}</h1>
-  <h2>See our menu and order online</h2>
+  <h2>{{ app(\App\Support\Tenant::class)->isRetail() ? 'See our items and prices, and order online' : 'See our menu and order online' }}</h2>
   <div class="qr">{!! $qr !!}</div>
   <ol><li>Scan with your phone camera</li><li>Pick what you want</li><li>Tap <b>Send order on WhatsApp</b></li></ol>
   <div class="l">{{ $link }}</div>

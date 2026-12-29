@@ -58,8 +58,14 @@ class EnsureRestaurantUser
         }
 
         Auth::setUser($user);
-        app()->instance(Tenant::class, new Tenant($company, $user, isset($s['outlet_id']) ? (int) $s['outlet_id'] : null, $access, $support,
-            $blocked, ! $company->isPlatform() && ! gk_plan_has($features, 'apps')));
+        $tenant = new Tenant($company, $user, isset($s['outlet_id']) ? (int) $s['outlet_id'] : null, $access, $support,
+            $blocked, ! $company->isPlatform() && ! gk_plan_has($features, 'apps'));
+        app()->instance(Tenant::class, $tenant);
+        // Restaurant and hotel pages do not exist for a shop: an old link to one opens the dashboard.
+        require_once resource_path('gk/sidenav.php');
+        if ($request->isMethod('get') && ! $request->expectsJson() && $tenant->isRetail() && gk_retail_hides($request->path())) {
+            return redirect('overview');
+        }
 
         return $next($request);
     }

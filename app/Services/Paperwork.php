@@ -110,7 +110,7 @@ class Paperwork
             'title' => $credit ? 'CREDIT RECEIPT' : 'RECEIPT', 'credit' => $credit,
             'number' => $sale->sale_no, 'date' => Carbon::parse($sale->date_time ?: $sale->sale_date)->format('j M Y, H:i'),
             'meta' => ['Customer' => $customer && $customer->name !== 'Walk-in Customer' ? $customer->name : null, 'Table' => $table, 'Served by' => $waiter,
-                'Type' => [1 => 'Dine in', 2 => 'Take away', 3 => 'Delivery'][(int) $sale->order_type] ?? null],
+                'Type' => (($company->gk_business_type ?? '') === 'retail' ? [3 => 'Delivery'] : [1 => 'Dine in', 2 => 'Take away', 3 => 'Delivery'])[(int) $sale->order_type] ?? null],
             'items' => $items, 'totals' => $totals,
             'footer' => $company->invoice_footer ?: 'Thank you. Please come again!',
         ];

@@ -4947,9 +4947,9 @@ We hope to see you again!";
                     -------------------------- */
                     $order_type = '';
                     if ($value->order_type == '1') {
-                        $order_type = 'Dine In';
+                        $order_type = getOrderType(1);
                     } elseif ($value->order_type == '2') {
-                        $order_type = 'Take Away';
+                        $order_type = getOrderType(2);
                     } elseif ($value->order_type == '3') {
                         $order_type = 'Delivery';
                     }

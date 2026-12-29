@@ -2897,6 +2897,7 @@
      * @param int
      */
     function getOrderType($order_type_id) {
+        if (($order_type_id == 1 || $order_type_id == 2) && function_exists('gk_is_retail') && gk_is_retail()) return "Counter sale";
         if ($order_type_id == 1) {
             return "Dine In";
         }elseif ($order_type_id == 2) {

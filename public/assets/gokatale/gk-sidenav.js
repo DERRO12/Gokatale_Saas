@@ -47,6 +47,7 @@
     }
     nav.querySelectorAll('.gk-sn-link').forEach(function (a) { add(a.getAttribute('data-label'), a.href, 'Menu'); });
     nav.querySelectorAll('.gk-sn-kids a').forEach(function (a) { add(a.textContent, a.href, a.getAttribute('data-group')); });
+    if (nav.hasAttribute('data-retail')) return out;   // the older full menu is a restaurant's
     var legacy = [];
     document.querySelectorAll('.main-sidebar a.child-menu, .main-sidebar2 a.child-menu').forEach(function (a) {
       var tree = a.closest('.treeview'), g = tree ? (tree.querySelector(':scope > a span, :scope > a') || {}).textContent : '';

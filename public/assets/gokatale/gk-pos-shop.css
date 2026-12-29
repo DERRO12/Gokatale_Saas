@@ -182,3 +182,11 @@ body.gk-retail #gk-ai.edge { right: auto; left: 48px; top: auto; bottom: 14px; t
   body.gk-retail #secondary_item_holder .category_items { height: 100% !important; width: 100% !important; overflow-y: auto; margin: 0 !important; padding: 0 0 12px !important; box-sizing: border-box; }
   body.gk-retail .category_items .specific_category_items_holder:not([style*="none"]) { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; width: 100% !important; height: auto !important; margin: 0 !important; padding: 0 !important; align-content: start; }
 }
+
+/* The language list opens only when its icon is pointed at or tapped. */
+body.gk-retail .has__children { position: relative; }
+body.gk-retail .has__children > ul.sub__menu { display: none !important; }
+body.gk-retail .has__children:hover > ul.sub__menu, body.gk-retail .has__children:focus-within > ul.sub__menu { display: block !important; top: 100%; width: 170px; padding: 4px 0; }
+body.gk-retail .has__children > ul.sub__menu li, body.gk-retail .has__children > ul.sub__menu a { display: block !important; width: auto !important; color: var(--ink) !important; }
+/* Tips are for restaurants. */
+body.gk-retail .self_hide_div:has(> [class*="tips_amount"]), body.gk-retail div:has(> [id^="tips_amount"]) { display: none !important; }

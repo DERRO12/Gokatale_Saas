@@ -152,10 +152,15 @@ class Gk_tenant_guard {
             }
             redirect('upgrade?feature=' . urlencode((string) $feature));
         }
-        // A shop has no kitchens, waiters, tables or modifiers: an old link or bookmark to them opens the dashboard.
-        if ($CI->input->method() === 'get' && !$CI->input->is_ajax_request() && function_exists('gk_is_retail')
-            && in_array(strtolower((string) $CI->uri->segment(1)), array('kitchen', 'waiter', 'table', 'area', 'modifier'), true) && gk_is_retail()) {
-            redirect('overview');
+        // A shop has no kitchens, waiters, tables or modifiers: an old link or bookmark to them opens the dashboard,
+        // and the shared pages, exports and receipts use shop words.
+        if (function_exists('gk_is_retail') && gk_is_retail()) {
+            require_once FCPATH . '../resources/gk/sidenav.php';
+            if ($CI->input->method() === 'get' && !$CI->input->is_ajax_request() && gk_retail_hides($CI->uri->uri_string())) redirect('overview');
+            if (($CI->session->userdata('language') ?: 'english') === 'english') {
+                $CI->lang->language = array_merge($CI->lang->language, array('dine' => 'Counter sale', 'take_away' => 'Counter sale', 'waiter' => 'Served by',
+                    'order_type' => 'Sale type', 'No_Print' => 'Do not print by itself', 'order_type_details' => '', 'DI' => '', 'TA' => '', 'De' => ''));
+            }
         }
         $CI->session->set_userdata(array(
             'function_access' => $access,

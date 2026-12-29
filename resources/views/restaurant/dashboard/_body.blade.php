@@ -10,7 +10,7 @@
     <small>{!! $chg($k['revenue']['change']) !!} {{ $k['compare_label'] }}</small>
   </div>
   <div class="gk-kpi2"><span>Orders</span><b>{{ number_format($k['orders']['value']) }}</b><small>{!! $chg($k['orders']['change']) !!} {{ $k['compare_label'] }}</small></div>
-  <div class="gk-kpi2"><span>Average bill</span><b>{{ $money($k['avg']['value']) }}</b><small>{!! $chg($k['avg']['change']) !!} {{ $k['compare_label'] }}</small></div>
+  <div class="gk-kpi2"><span>{{ app(\App\Support\Tenant::class)->isRetail() ? 'Average sale' : 'Average bill' }}</span><b>{{ $money($k['avg']['value']) }}</b><small>{!! $chg($k['avg']['change']) !!} {{ $k['compare_label'] }}</small></div>
   <div class="gk-kpi2"><span>Estimated profit</span><b @class(['neg' => $k['profit']['value'] < 0])>{{ $money($k['profit']['value']) }}</b>
     @if ($k['profit']['cost'] > 0)<small title="Sales minus tax, the cost price of items sold and expenses">after {{ $short($k['profit']['cost']) }} cost and {{ $short($k['profit']['expenses']) }} expenses</small>@else<small><a href="{{ url('foodMenu/foodMenus') }}">Add cost prices</a> to your menu for real profit</small>@endif</div>
   <div class="gk-kpi2 live"><span><i class="gk-pulse"></i> Open orders now</span><b>{{ number_format($k['running']->n) }}</b><small>worth {{ $money($k['running']->v) }}</small></div>
@@ -31,7 +31,7 @@
     @include('restaurant.dashboard._bars', ['rows' => $daily, 'compare' => false, 'height' => 170])
   </section>
   <section class="gk-panel">
-    <header><h3>Dine in, take away, delivery</h3></header>
+    <header><h3>{{ app(\App\Support\Tenant::class)->isRetail() ? 'Sales by type' : 'Dine in, take away, delivery' }}</h3></header>
     @php $tt = max(1, array_sum(array_map(fn ($t) => $t->v, $types))); @endphp
     @forelse ($types as $t)
       <div class="gk-meter"><div><b>{{ $t->name }}</b><span>{{ $money($t->v) }} · {{ $t->n }} orders</span></div><i style="--w:{{ round($t->v / $tt * 100) }}%"></i></div>
@@ -59,7 +59,7 @@
   </section>
   <section class="gk-panel">
     <header><h3>Latest orders</h3></header>
-    @php $st = [1 => ['New', 'pending'], 2 => ['Cooking', 'pending'], 3 => ['Paid', 'active'], 0 => ['Invoice', 'pending']]; $ot = [1 => 'Dine in', 2 => 'Take away', 3 => 'Delivery', 'invoice' => '']; @endphp
+    @php $st = [1 => ['New', 'pending'], 2 => ['Cooking', 'pending'], 3 => ['Paid', 'active'], 0 => ['Invoice', 'pending']]; $ot = app(\App\Support\Tenant::class)->isRetail() ? [1 => 'Counter sale', 2 => 'Counter sale', 3 => 'Delivery'] : [1 => 'Dine in', 2 => 'Take away', 3 => 'Delivery', 'invoice' => '']; if (app(\App\Support\Tenant::class)->isRetail()) $st[2][0] = 'Open'; @endphp
     @forelse ($recent as $r)
       <div class="gk-row-line"><b>#{{ $r->sale_no }}</b><span class="gk-help">{{ $r->table_name ?: ($ot[$r->order_type] ?? '') }}{{ $r->customer && $r->customer !== 'Walk-in Customer' ? ' · '.$r->customer : '' }}</span>
         <span>{{ $money($r->total_payable) }} <span class="gk-badge {{ $st[$r->order_status][1] ?? '' }}">{{ $st[$r->order_status][0] ?? '' }}</span></span></div>

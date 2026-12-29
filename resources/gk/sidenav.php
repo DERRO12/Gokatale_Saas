@@ -77,19 +77,37 @@ if (!function_exists('gk_sidenav_items')) {
         ];
     }
 
+    /** Pages that only restaurants and hotels use: not in a shop's menu, and an old link to one opens the dashboard. */
+    function gk_retail_hidden(): array
+    {
+        return ['Kitchen/kitchens', 'Waiter/panel', 'modifier/modifiers', 'PreMadeFood/preMadeFoods', 'Inventory/inventoryFoodMenu',
+            'manage/ingredients', 'manage/ingredient-categories', 'Production/productions', 'Report/serviceDeliveryChargeReport',
+            'Report/kitchenPerformanceReport', 'Report/consumptionReport', 'Report/productionReport', 'manage/tables',
+            'manage/delivery-partners', 'setting/selfOrderEnableDisable', 'setting/orderReceivingUserSelfOrder', 'setting/tableQrcodeGenerator',
+            // The older restaurant website: shops use their own order page (Online orders) instead.
+            'setting/onlineOrderEnableDisable', 'setting/orderReceivingUserOnlineOrder', 'Frontend/websiteWhiteLabel', 'Frontend/bannerSection',
+            'Frontend/photos', 'Frontend/aboutUsContent', 'Frontend/googleMap', 'Frontend/socialMedia', 'Frontend/paymentSetting', 'Frontend/contactList',
+            // Pages the menu never listed, reached from old links.
+            'setting/reservationEnableDisable', 'setting/orderReceivingUserReservation', 'Frontend/exploreMenuSection', 'Frontend/commonMenuPage',
+            'foodMenu/assignFoodMenuModifier', 'foodMenu/uploadFoodMenuIngredients', 'Report/tipsReport', 'DeliveryPartner', 'PreMadeFood', 'Production',
+            'Kitchen', 'Waiter', 'modifier', 'Table', 'Area', 'hotel'];
+    }
+
+    function gk_retail_hides(string $path): bool
+    {
+        $path = strtolower(trim($path, '/')) . '/';
+        foreach (gk_retail_hidden() as $p) if (strncmp($path, strtolower($p) . '/', strlen($p) + 1) === 0) return true;
+
+        return false;
+    }
+
     /**
      * Retail shops and supermarkets: the same pages, without the restaurant-only ones (kitchen,
      * tables, recipes, waiters), and named the shop way (products, stock in).
      */
     function gk_sidenav_retail(array $groups): array
     {
-        $hide = ['Kitchen/kitchens', 'Waiter/panel', 'modifier/modifiers', 'PreMadeFood/preMadeFoods', 'Inventory/inventoryFoodMenu',
-            'manage/ingredients', 'manage/ingredient-categories', 'Production/productions', 'Report/serviceDeliveryChargeReport',
-            'Report/kitchenPerformanceReport', 'Report/consumptionReport', 'Report/productionReport', 'manage/tables',
-            'manage/delivery-partners', 'setting/selfOrderEnableDisable', 'setting/orderReceivingUserSelfOrder', 'setting/tableQrcodeGenerator',
-            // The older restaurant website: shops use their own order page (Online orders) instead.
-            'setting/onlineOrderEnableDisable', 'setting/orderReceivingUserOnlineOrder', 'Frontend/websiteWhiteLabel', 'Frontend/bannerSection',
-            'Frontend/photos', 'Frontend/aboutUsContent', 'Frontend/googleMap', 'Frontend/socialMedia', 'Frontend/paymentSetting', 'Frontend/contactList'];
+        $hide = gk_retail_hidden();
         $rename = ['Menu' => 'Items', 'Items and prices' => 'Items and prices', 'Item details (photos, recipes)' => 'Item details (photos, barcodes)',
             'Purchases' => 'Stock in', 'New purchase' => 'Receive stock (new purchase)', 'Stock corrections' => 'Stock in / out corrections',
             'Waste' => 'Damaged or expired'];
@@ -164,7 +182,7 @@ if (!function_exists('gk_sidenav_items')) {
 
         require_once __DIR__ . '/page_help.php';
         $help = gk_page_help($path, !empty($c['retail']));
-        $h = '<aside class="gk-sidenav" id="gk-sidenav"' . ($help ? ' data-help="' . $e(json_encode($help, JSON_UNESCAPED_UNICODE)) . '"' : '') . ' data-pulse="' . $e($url('overview/pulse')) . '" data-welcome-mark="' . $e($url('Authentication/welcomeSeen')) . '"'
+        $h = '<aside class="gk-sidenav" id="gk-sidenav"' . (!empty($c['retail']) ? ' data-retail="1"' : '') . ($help ? ' data-help="' . $e(json_encode($help, JSON_UNESCAPED_UNICODE)) . '"' : '') . ' data-pulse="' . $e($url('overview/pulse')) . '" data-welcome-mark="' . $e($url('Authentication/welcomeSeen')) . '"'
             . (!empty($c['admin']) ? ' data-welcome-setup="' . $e($url('setup')) . '"' : '')
             . (!empty($c['welcome']) ? ' data-welcome="1"' : '') . (!empty($c['welcome_video']) ? ' data-welcome-video="' . $e($c['welcome_video']) . '"' : '') . (!empty($c['assistant']) ? ' data-assistant="' . $e($c['assistant']) . '"' : '') . ' data-welcome-user="' . $e($c['user'] ?? '') . '">';
         $h .= '<div class="gk-sn-head"><a class="gk-sidenav-brand" href="' . $e($url($can('view-1') ? 'overview' : ($can('pos_1-73') ? 'POSChecker/posAndWaiterMiddleman' : 'Authentication/userProfile'))) . '" title="' . $e($name) . '"><span class="gk-logo-mark">' . $e($initial) . '</span><span class="gk-sn-names"><b>' . $e($name) . '</b>';
@@ -211,7 +229,7 @@ if (!function_exists('gk_sidenav_items')) {
         $h .= '<div class="gk-sn-user"><span class="gk-sn-avatar">' . $e(function_exists('mb_substr') ? mb_strtoupper(mb_substr((string) ($c['user'] ?? '?'), 0, 1)) : '?') . '</span><span class="gk-sn-names"><b>' . $e($c['user'] ?? '') . '</b><small>' . $e($c['role'] ?? '') . '</small></span>';
         $h .= '<a href="' . $e($url('Authentication/logOut')) . '" class="gk-sn-out" title="Log out" aria-label="Log out">' . $icon('M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9') . '</a></div>';
         $h .= '</div></aside><div class="gk-more-scrim" id="gk-more-scrim"></div>';
-        $h .= '<div class="gk-find" id="gk-find" hidden><div class="gk-find-box"><input type="search" placeholder="Type to find a page, e.g. tables, tax, z report" autocomplete="off"><ul></ul><p class="gk-find-hint">↑ ↓ to move · Enter to open · Esc to close</p></div></div>';
+        $h .= '<div class="gk-find" id="gk-find" hidden><div class="gk-find-box"><input type="search" placeholder="Type to find a page, e.g. ' . (!empty($c['retail']) ? 'invoices, stock' : 'tables, tax') . ', z report" autocomplete="off"><ul></ul><p class="gk-find-hint">↑ ↓ to move · Enter to open · Esc to close</p></div></div>';
         return $h;
     }
 
