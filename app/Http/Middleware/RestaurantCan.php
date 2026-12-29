@@ -12,7 +12,7 @@ class RestaurantCan
 {
     public function handle(Request $request, Closure $next, string $function, string $module): Response
     {
-        abort_unless(app(Tenant::class)->can($function, $module), 403, 'Your role does not allow this. Ask the restaurant owner to give you access.');
+        abort_unless(app(Tenant::class)->can($function, $module), 403, 'Your role does not allow this. Ask the business owner to give you access.');
 
         return $next($request);
     }

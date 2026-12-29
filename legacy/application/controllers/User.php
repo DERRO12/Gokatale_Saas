@@ -97,7 +97,7 @@ class User extends Cl_Controller {
             $owner = $this->db->select('owner_email')->where('id', (int) $this->session->userdata('company_id'))->get('tbl_companies')->row();
             $u = $this->db->select('email_address')->where('id', (int) $id)->get('tbl_users')->row();
             if ($owner && $u && $owner->owner_email && strcasecmp($owner->owner_email, $u->email_address) === 0) {
-                gk_deny('User/users', 'The restaurant owner account cannot be removed or deactivated.');
+                gk_deny('User/users', 'The business owner account cannot be removed or deactivated.');
             }
         }
     }

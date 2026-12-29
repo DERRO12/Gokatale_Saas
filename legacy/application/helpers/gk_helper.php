@@ -354,7 +354,7 @@ if (!function_exists('gk_provision_restaurant')) {
 
         $CI->db->trans_complete();
         if ($CI->db->trans_status() === false) {
-            throw new Exception('Could not create the restaurant, please try again.');
+            throw new Exception('Could not create the business, please try again.');
         }
         return array('company_id' => $company_id, 'user_id' => $user_id, 'outlet_id' => $outlet_id, 'slug' => $company['slug']);
     }
@@ -419,7 +419,7 @@ if (!function_exists('gk_api_resolve')) {
         }
         $sub = gk_subscription_state($company);
         if (!$sub['can_use']) {
-            return array('error' => $sub['status'] === 'suspended' ? 'This restaurant is suspended. Please contact support.' : 'Your subscription has ended. Please renew to continue.',
+            return array('error' => $sub['status'] === 'suspended' ? 'This business is suspended. Please contact support.' : 'Your subscription has ended. Please renew to continue.',
                 'code' => 402, 'subscription' => $sub);
         }
         // Throttle the "last used" write to once a minute per token.
@@ -492,7 +492,7 @@ if (!function_exists('gk_owned')) {
 if (!function_exists('gk_deny')) {
     function gk_deny($back, $message = null) {
         $CI =& get_instance();
-        $CI->session->set_flashdata('exception_1', $message ?: 'That record does not belong to your restaurant.');
+        $CI->session->set_flashdata('exception_1', $message ?: 'That record does not belong to your business.');
         redirect($back);
         exit;
     }

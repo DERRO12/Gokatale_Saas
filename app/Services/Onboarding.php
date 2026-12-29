@@ -17,7 +17,7 @@ class Onboarding
         'receipt' => ['title' => 'Put your name and phone on receipts', 'text' => 'Add your address, phone and a thank-you note that print on every receipt.', 'url' => 'Setting/index', 'tour' => 'receipt', 'manual' => true],
         'staff' => ['title' => 'Add your staff', 'text' => 'Give each waiter or cashier their own login and PIN, with only the rights they need.', 'url' => 'User/addEditUser', 'tour' => 'staff', 'manual' => false],
         'sale' => ['title' => 'Make your first sale', 'text' => 'Open the POS, tap items, press Pay. You can delete test sales later.', 'url' => 'POSChecker/posAndWaiterMiddleman', 'tour' => 'sale', 'manual' => false],
-        'apps' => ['title' => 'Connect the Windows till or phone app', 'text' => 'Install the app and log in with your restaurant code. Sales sync even when the internet drops.', 'url' => 'download', 'tour' => null, 'manual' => true],
+        'apps' => ['title' => 'Connect the Windows till or phone app', 'text' => 'Install the app and log in with your business code. Sales sync even when the internet drops.', 'url' => 'download', 'tour' => null, 'manual' => true],
     ];
 
     /** Shops: products instead of a menu, and receiving stock is a step of its own. */
@@ -27,7 +27,7 @@ class Onboarding
         'stock' => ['title' => 'Receive your stock', 'text' => 'Enter what you bought from your supplier, so stock levels and profit are right from day one.', 'url' => 'Purchase/addEditPurchase', 'tour' => null, 'manual' => false],
         'staff' => ['title' => 'Add your staff', 'text' => 'Give each cashier their own login and PIN, with only the rights they need.'],
         'sale' => ['title' => 'Make your first sale', 'text' => 'Open the POS, tap or scan products, press Bill and pay. Stock goes down by itself.'],
-        'apps' => ['title' => 'Connect the Windows till or phone app', 'text' => 'Install the app and log in with your shop code. Sales sync even when the internet drops.'],
+        'apps' => ['title' => 'Connect the Windows till or phone app', 'text' => 'Install the app and log in with your business code. Sales sync even when the internet drops.'],
     ];
 
     /** Steps for businesses that sell online, on the page they share with customers. */

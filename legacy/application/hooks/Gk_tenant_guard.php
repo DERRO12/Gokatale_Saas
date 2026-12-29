@@ -81,7 +81,7 @@ class Gk_tenant_guard {
             $state = gk_subscription_state($company);
             if (!$state['can_use']) {
                 $reason = $state['status'] === 'suspended'
-                    ? 'This restaurant is suspended. Please contact support.'
+                    ? 'This business is suspended. Please contact support.'
                     : 'Your subscription has ended. Please renew to continue.';
             }
         }

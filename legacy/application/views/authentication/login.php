@@ -29,7 +29,7 @@ $company = getMainCompany();
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <title>Log in | <?php echo escape_output($site_name); ?></title>
-    <meta name="description" content="Log in to <?php echo escape_output($site_name); ?>, restaurant POS software for Uganda. Owners use email and password; staff use the restaurant code and PIN.">
+    <meta name="description" content="Log in to <?php echo escape_output($site_name); ?>, POS and business software for Uganda. Owners use email and password; staff use the business code and PIN.">
     <link rel="canonical" href="<?php echo base_url('Authentication/index'); ?>">
     <meta name="robots" content="index, follow">
     <meta name="theme-color" content="#065f46">
@@ -116,7 +116,7 @@ $company = getMainCompany();
 
         <div class="gkl-field div_2">
           <label for="email_address"><?php echo lang('email_address'); ?></label>
-          <input name="email_address" type="email" autocomplete="username" inputmode="email" placeholder="you@restaurant.com" value="<?php echo escape_output(set_value('email_address')); ?>" id="email_address" required="required"/>
+          <input name="email_address" type="email" autocomplete="username" inputmode="email" placeholder="you@business.com" value="<?php echo escape_output(set_value('email_address')); ?>" id="email_address" required="required"/>
           <?php if (form_error('email_address')) { ?><span class="gkl-err"><?php echo strip_tags(form_error('email_address')); ?></span><?php } ?>
         </div>
         <div class="gkl-field div_2">

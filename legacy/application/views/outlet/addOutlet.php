@@ -70,8 +70,8 @@
         <label>Type of business</label>
         <?php $gk_bt = isset($_POST['gk_business_type']) ? $_POST['gk_business_type'] : (gk_is_retail_company() ? 'retail' : 'restaurant'); ?>
         <select name="gk_business_type" class="form-control select2">
-            <option value="restaurant" <?php echo $gk_bt !== 'retail' ? 'selected' : ''; ?>>Restaurant, cafe or bar (kitchen orders)</option>
-            <option value="retail" <?php echo $gk_bt === 'retail' ? 'selected' : ''; ?>>Shop or supermarket (direct billing)</option>
+            <option value="restaurant" <?php echo $gk_bt !== 'retail' ? 'selected' : ''; ?>>Food and drinks: restaurant, cafe, bar, hotel (kitchen orders)</option>
+            <option value="retail" <?php echo $gk_bt === 'retail' ? 'selected' : ''; ?>>Shop, pharmacy, supermarket or other store (direct billing)</option>
         </select>
     </div>
 </div>

@@ -1116,7 +1116,7 @@ class Authentication extends Cl_Controller {
         $token = preg_replace('/[^a-f0-9]/', '', (string) $token);
         $row = strlen($token) === 64 ? $this->db->query("SELECT * FROM gk_impersonations WHERE token_hash=? AND used_at IS NULL AND expires_at>NOW() AND (reason IS NULL OR reason NOT IN ('app','signup'))", array(hash('sha256', $token)))->row() : null;
         if (!$row) {
-            show_error('This support login link has expired or was already used. Open the restaurant in the admin panel and try again.', 403, 'Link expired');
+            show_error('This support login link has expired or was already used. Open the business in the admin panel and try again.', 403, 'Link expired');
         }
         $this->db->query("UPDATE gk_impersonations SET used_at=NOW() WHERE id=? AND used_at IS NULL", array($row->id));
         if ($this->db->affected_rows() !== 1) {
@@ -1125,7 +1125,7 @@ class Authentication extends Cl_Controller {
         $user = $this->db->query("SELECT * FROM tbl_users WHERE id=? AND company_id=? AND del_status='Live'", array($row->target_user_id, $row->company_id))->row();
         $company = $this->Authentication_model->getCompanyInformation($row->company_id);
         if (!$user || !$company) {
-            show_error('The restaurant owner account no longer exists.', 404, 'Not found');
+            show_error('The business owner account no longer exists.', 404, 'Not found');
         }
         $this->gk_begin_session($user, $company, array('gk_impersonated_by' => (int) $row->admin_user_id, 'gk_impersonation_id' => (int) $row->id));
         redirect('Outlet/outlets');
