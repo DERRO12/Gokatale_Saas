@@ -132,4 +132,21 @@ class FreeAiTest extends TestCase
         $this->put('/superadmin/ai', $form + ['remove' => 'gemini'])->assertSessionHas('ok');
         $this->assertNull(FreeAi::service('gemini'));
     }
+
+    public function test_a_blocked_server_is_not_mistaken_for_a_wrong_key_or_a_slow_service(): void
+    {
+        $this->key('gemini');
+        foreach ([[['errno' => 28, 'appconnect_time' => 0], 'cannot open a connection'], [['errno' => 28, 'appconnect_time' => 0.2], 'did not answer in time'],
+            [['errno' => 6], 'DNS problem'], [[], 'No secure connection']] as [$context, $says]) {
+            Http::swap(new \Illuminate\Http\Client\Factory);
+            Http::fake(fn () => throw new \GuzzleHttp\Exception\ConnectException('curl', new \GuzzleHttp\Psr7\Request('POST', 'https://x'), null, $context));
+            try {
+                FreeAi::test(FreeAi::service('gemini'));
+                $this->fail('Should have failed');
+            } catch (\App\Services\FreeAiException $e) {
+                $this->assertStringContainsString($says, $e->getMessage());
+                $this->assertStringNotContainsString('test-key', $e->getMessage());
+            }
+        }
+    }
 }
