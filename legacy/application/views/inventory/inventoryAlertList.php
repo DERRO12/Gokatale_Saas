@@ -66,7 +66,7 @@
                                     <?php else:
                                         $stock_float = (float)((($total_sale_unit)  && $total_sale_unit>0? ($total_sale_unit) : (0))+(($totalStock) ? ($totalStock%$conversion_rate) : (0)));
                                         ?>
-                                        <td style="<?= ($totalStock <= ($value->alert_quantity*$value->conversion_rate)) ? 'color:red' : '' ?>"><?php echo escape_output(getAmtP($stock_float)) ?> <?= " " . escape_output($value->unit_name)?></span></td>
+                                        <td style="<?= ($totalStock <= ($value->alert_quantity*$value->conversion_rate)) ? 'color:red' : '' ?>"><?php echo escape_output($value->conversion_rate==1 ? rtrim(rtrim(number_format($totalStock,2,'.',''),'0'),'.') : getAmtP($stock_float)) ?> <?= " " . escape_output($value->unit_name)?></span></td>
                                         <?php
                                     endif
                                     ?>

@@ -1211,9 +1211,9 @@ $(document).ready(function () {
                                 '">';
                             order_list_left +=
                                 '<div class="header_portion light-blue-background fix">';
-                            order_list_left += '<div class="fix floatleft" style="width:70%;">';
-                            order_list_left +='<p class="order_number table_no">'+table+': ' + tables_booked + '</p>';
-                            order_list_left += '<p class="order_number customer_name">'+customer_name_ln+'</p>';
+                            order_list_left += '<div class="fix floatleft" style="width:70%;min-height:98px;">';
+                            if (tables_booked) order_list_left +='<p class="order_number table_no">'+table+': ' + tables_booked + '</p>';
+                            order_list_left += '<p class="order_number customer_name" style="line-height:1.25;">'+$("<i>").text(customer_name).html()+'</p>';
                             order_list_left += '<p class="order_number sale_no">'+sale_no+': ' + order_name + "</p> ";
                             order_list_left += "</div>";
                             order_list_left += '<div class="fix floatleft" style="width:30%;">';

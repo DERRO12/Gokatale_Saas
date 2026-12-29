@@ -5,7 +5,8 @@
      * @param string
      */
     function escape_output($string){
-        if($string){
+        // 0 is shown as 0: amounts without decimals (UGX) used to disappear from stock and reports.
+        if($string !== null && $string !== '' && $string !== false){
             return htmlentities($string, ENT_QUOTES, 'UTF-8');
         }else{
             return '';

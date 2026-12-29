@@ -51,7 +51,7 @@
                                     $total_sale_unit = isset($value->conversion_rate) && (int)$value->conversion_rate?(int)($totalStock/$value->conversion_rate):'0';
                                 }
 
-                                $total_stock_in_float = ((float)(((int)$total_sale_unit).".".((int)$totalStock%$conversion_rate)));
+                                $total_stock_in_float = $value->conversion_rate==1 ? (float) $totalStock : ((float)(((int)$total_sale_unit).".".((int)$totalStock%$conversion_rate)));
                                 if ($totalStock >= 0) {
                                     $grandTotal += ($total_stock_in_float*$last_purchase_price);
                                 }
@@ -68,7 +68,7 @@
                                     <?php else:
                                         $stock_float = (float)($total_sale_unit + (($totalStock) ? ($totalStock%$conversion_rate) : (0)));
                                         ?>
-                                        <td style="<?= ($totalStock <= ($value->alert_quantity*$value->conversion_rate)) ? 'color:red' : '' ?>"><?php echo escape_output(getAmtP($stock_float)) ?> <?= " " . escape_output($value->unit_name)?></span></td>
+                                        <td style="<?= ($totalStock <= ($value->alert_quantity*$value->conversion_rate)) ? 'color:red' : '' ?>"><?php echo escape_output($value->conversion_rate==1 ? rtrim(rtrim(number_format($totalStock,2,'.',''),'0'),'.') : getAmtP($stock_float)) ?> <?= " " . escape_output($value->unit_name)?></span></td>
                                     <?php
                                     endif
                                     ?>
