@@ -141,11 +141,12 @@
       @if ($events->isNotEmpty())
         <h4 class="gk-help" style="margin:16px 0 6px">History</h4>
         @foreach ($events as $e)
-          <div class="gk-muted-row"><span class="gk-badge {{ $e->action === 'activated' ? 'active' : 'suspended' }}">{{ ucfirst($e->action) }}</span>
+          <div class="gk-muted-row"><span class="gk-badge {{ $e->action === 'activated' ? 'active' : 'suspended' }}">{{ ucfirst(str_replace('_', ' ', $e->action)) }}</span>
             {{ \Carbon\Carbon::parse($e->created_at)->format('j M Y H:i') }}{{ $e->by ? ' by '.$e->by : '' }}{{ $e->reason ? ': '.$e->reason : '' }}</div>
         @endforeach
       @endif
-      <p style="margin:16px 0 0;padding-top:12px;border-top:1px solid var(--gk-line);font-size:13px"><a href="{{ route('admin.restaurants.delete', $c) }}" style="color:var(--gk-danger)">Delete this business and free its space</a></p>
+      <p style="margin:16px 0 0;padding-top:12px;border-top:1px solid var(--gk-line);font-size:13px"><a href="{{ route('admin.restaurants.data.show', $c) }}">Backup, restore, reset sales or empty</a></p>
+      <p style="margin:8px 0 0;font-size:13px"><a href="{{ route('admin.restaurants.delete', $c) }}" style="color:var(--gk-danger)">Delete this business and free its space</a></p>
     </div>
   </div>
 </div>

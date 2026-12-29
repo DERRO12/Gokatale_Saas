@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\Auth\LoginController;
+use App\Http\Controllers\Admin\BusinessDataController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DeletedBusinessController;
 use App\Http\Controllers\Admin\MessageController;
@@ -35,6 +36,18 @@ Route::middleware(['auth', 'super-admin'])->group(function () {
             Route::delete('{company}', 'destroy')->whereNumber('company')->middleware('throttle:10,1')->name('destroy');
             Route::post('{company}/restore', 'restore')->whereNumber('company')->name('restore');
             Route::post('{company}/erase', 'erase')->whereNumber('company')->middleware('throttle:10,1')->name('erase');
+        });
+        Route::controller(BusinessDataController::class)->group(function () {
+            Route::post('import', 'importErased')->middleware('throttle:10,1')->name('data.import-erased');
+            Route::prefix('{company}/data')->whereNumber('company')->name('data.')->group(function () {
+                Route::get('/', 'show')->name('show');
+                Route::middleware('throttle:10,1')->group(function () {
+                    Route::post('download', 'download')->name('download');
+                    Route::post('import', 'import')->name('import');
+                    Route::post('reset-sales', 'resetSales')->name('reset-sales');
+                    Route::post('empty', 'empty')->name('empty');
+                });
+            });
         });
         Route::get('{company}', 'show')->name('show');
         Route::post('{company}/payments', 'recordPayment')->name('payments.store');
