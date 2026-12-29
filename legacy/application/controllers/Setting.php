@@ -297,28 +297,16 @@ class Setting extends Cl_Controller {
      * @param no
      */
     public function resetTransactionalData() {
-        //truncate all transactional data
-        $this->db->query("TRUNCATE tbl_register");
-        $this->db->query("TRUNCATE tbl_kitchen_sales");
-        $this->db->query("TRUNCATE tbl_kitchen_sales_details");
-        $this->db->query("TRUNCATE tbl_kitchen_sales_details_modifiers");
-        $this->db->query("TRUNCATE tbl_sales");
-        $this->db->query("TRUNCATE tbl_sales_details");
-        $this->db->query("TRUNCATE tbl_sales_details_modifiers");
-        $this->db->query("TRUNCATE tbl_sale_consumptions");
-        $this->db->query("TRUNCATE tbl_sale_consumptions_of_menus");
-        $this->db->query("TRUNCATE tbl_sale_consumptions_of_modifiers_of_menus");
-        $this->db->query("TRUNCATE tbl_sale_payments");
-        $this->db->query("TRUNCATE tbl_purchase");
-        $this->db->query("TRUNCATE tbl_purchase_ingredients");
-        $this->db->query("TRUNCATE tbl_holds");
-        $this->db->query("TRUNCATE tbl_holds_details");
-        $this->db->query("TRUNCATE tbl_holds_details_modifiers");
-        $this->db->query("TRUNCATE tbl_holds_table");
-        $this->db->query("TRUNCATE tbl_expenses");
-        $this->db->query("TRUNCATE tbl_expense_items");
-        $this->db->query("TRUNCATE tbl_supplier_payments");
-        $this->db->query("TRUNCATE tbl_customer_due_receives");
+        // This business's own sales, purchases and money entries. Never TRUNCATE: every business shares these tables.
+        $outlets = array_column($this->db->select('id')->where('company_id', (int) $this->session->userdata('company_id'))->get('tbl_outlets')->result_array(), 'id');
+        if ($outlets) {
+            foreach (array('tbl_register', 'tbl_kitchen_sales', 'tbl_kitchen_sales_details', 'tbl_kitchen_sales_details_modifiers', 'tbl_sales', 'tbl_sales_details',
+                'tbl_sales_details_modifiers', 'tbl_sale_consumptions', 'tbl_sale_consumptions_of_menus', 'tbl_sale_consumptions_of_modifiers_of_menus', 'tbl_sale_payments',
+                'tbl_purchase', 'tbl_purchase_ingredients', 'tbl_holds', 'tbl_holds_details', 'tbl_holds_details_modifiers', 'tbl_holds_table', 'tbl_expenses',
+                'tbl_supplier_payments', 'tbl_customer_due_receives', 'tbl_orders_table', 'tbl_running_order_tables') as $table) {
+                $this->db->where_in('outlet_id', $outlets)->delete($table);
+            }
+        }
         $this->session->set_flashdata('exception', lang('truncate_update_success'));
         redirect('setting/index');
     }

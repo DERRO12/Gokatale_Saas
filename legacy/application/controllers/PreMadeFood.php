@@ -343,7 +343,7 @@ class PreMadeFood extends Cl_Controller {
     public function get_foodmenu_ct_id_byname($category) {
         $company_id = $this->session->userdata('company_id');
         $user_id = $this->session->userdata('user_id');
-        $id = $this->db->query("SELECT id FROM tbl_food_menu_categories WHERE company_id=$company_id and user_id=$user_id and category_name='" . $category . "' and del_status='Live'")->row('id');
+        $id = $this->db->query("SELECT id FROM tbl_food_menu_categories WHERE company_id=$company_id and user_id=$user_id and category_name=" . $this->db->escape($category) . " and del_status='Live'")->row('id');
         if ($id != '') {
             return $id;
         } else {
@@ -363,7 +363,7 @@ class PreMadeFood extends Cl_Controller {
     public function get_foodmenu_vat_id_byname($vat_name, $vat_percent) {
         $company_id = $this->session->userdata('company_id');
         $user_id = $this->session->userdata('user_id');
-        $id = $this->db->query("SELECT id FROM tbl_vats WHERE company_id=$company_id and name='" . $vat_name . "'")->row('id');
+        $id = $this->db->query("SELECT id FROM tbl_vats WHERE company_id=$company_id and name=" . $this->db->escape($vat_name) . "")->row('id');
         if ($id) {
             return $id;
         } else {
@@ -495,7 +495,7 @@ class PreMadeFood extends Cl_Controller {
                             }
                             if ($arrayerror == '') {
                                 if(!is_null($this->input->post('remove_previous'))){
-                                    $this->db->query("TRUNCATE table `tbl_food_menus_ingredients`");
+                                    $this->db->delete('tbl_food_menus_ingredients', array('company_id' => (int) $this->session->userdata('company_id')));
                                 }
                                 for ($i = 3; $i <= $totalrows; $i++) {
                                     $menuOrIngredient = htmlspecialcharscustom(trim_checker($objWorksheet->getCellByColumnAndRow(0, $i)->getValue()));

@@ -211,6 +211,9 @@ class Common_model extends CI_Model {
     public function getAllByTable($table_name) {
         $this->db->select("*");
         $this->db->from($table_name);
+        if ($table_name == "tbl_food_menus") {
+            $this->db->where("company_id", $this->session->userdata('company_id'));
+        }
         $this->db->where("del_status", 'Live');
         $this->db->order_by('id', 'DESC');
         return $this->db->get()->result();
@@ -335,13 +338,6 @@ class Common_model extends CI_Model {
         }else{
             $result = $this->db->query("SELECT * FROM tbl_outlets WHERE FIND_IN_SET(`id`, '$outlets') AND del_status='Live' AND company_id = '$company_id'")->result();
         }
-        // RojeyCreamery only operates outlet 1 (Gulu) right now -- outlet 2 (Arua) stays
-        // in the database but is hidden from every outlet picker/report filter.
-        // Never hide outlet 2 if it would leave zero outlets -- that happens on
-        // arua.rojeycreamery.com's own database, where outlet 2 (Arua) is the ONLY
-        // outlet that exists (this shared code deploys to both sites).
-        $filtered_result = array_values(array_filter($result, function($row){ return (int)$row->id !== 2; }));
-        if ($filtered_result) { $result = $filtered_result; }
         return $result;
     }
     public function getSelectedMenu($menus) {
@@ -889,6 +885,8 @@ class Common_model extends CI_Model {
       $this->db->select("*");
       $this->db->from('tbl_food_menus');
       $this->db->where("tbl_food_menus.name", $menu_name);
+      $this->db->where("tbl_food_menus.company_id", $this->session->userdata('company_id'));
+      $this->db->where("tbl_food_menus.del_status", "Live");
       $this->db->order_by('id', 'ASC');
       return $this->db->get()->row();      
     }
@@ -902,6 +900,8 @@ class Common_model extends CI_Model {
       $this->db->select("*");
       $this->db->from('tbl_ingredients');
       $this->db->where("tbl_ingredients.name", $menu_name);
+      $this->db->where("tbl_ingredients.company_id", $this->session->userdata('company_id'));
+      $this->db->where("tbl_ingredients.del_status", "Live");
       $this->db->order_by('id', 'ASC');
       return $this->db->get()->row();      
     }
