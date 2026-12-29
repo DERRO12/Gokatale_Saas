@@ -680,7 +680,7 @@ class Sale_model extends CI_Model {
       $this->db->join('tbl_customers', 'tbl_customers.id = tbl_sales.customer_id', 'left');
       $this->db->join('tbl_users', 'tbl_users.id = tbl_sales.user_id', 'left');
       $this->db->join('tbl_tables', 'tbl_tables.id = tbl_sales.table_id', 'left');
-      $this->db->join('tbl_companies', 'tbl_companies.id = tbl_sales.outlet_id', 'left');
+      $this->db->join('tbl_companies', 'tbl_companies.id = tbl_sales.company_id', 'left');
       $this->db->join('tbl_users w', 'w.id = tbl_sales.waiter_id', 'left');
       $this->db->where("tbl_sales.id", $sales_id);
       $this->db->where('tbl_sales.del_status', 'Live');
@@ -704,7 +704,7 @@ class Sale_model extends CI_Model {
       $this->db->from('tbl_sales');
       $this->db->join('tbl_customers', 'tbl_customers.id = tbl_sales.customer_id', 'left');
       $this->db->join('tbl_users', 'tbl_users.id = tbl_sales.user_id', 'left');
-      $this->db->join('tbl_companies', 'tbl_companies.id = tbl_sales.outlet_id', 'left');
+      $this->db->join('tbl_companies', 'tbl_companies.id = tbl_sales.company_id', 'left');
       $this->db->join('tbl_users w', 'w.id = tbl_sales.waiter_id', 'left');
       $this->db->where("tbl_sales.id", $sales_id);
       $this->db->where('tbl_sales.del_status', 'Live');

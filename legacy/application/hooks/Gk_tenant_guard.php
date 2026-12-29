@@ -8,13 +8,55 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  *  - logs the user out straight away if they were deactivated or deleted, or if their
  *    restaurant was suspended or its subscription ended.
  */
+require_once __DIR__ . '/Gk_ownership.php';
+
 class Gk_tenant_guard {
+
+    /**
+     * What a visitor who is not logged in may open. A controller that is not listed checks the login itself; in the listed
+     * ones only these methods answer, because the rest are staff tools that never asked who is calling.
+     */
+    private static $public = array(
+        'authentication' => array('index', 'logincheck', 'forgotpassword', 'sendautopassword', 'forgotpasswordstepone', 'forgotpasswordsteptwo',
+            'forgotpasswordstepdone', 'securityquestion', 'logout', 'setlanguage', 'qr_code_invoice', 'is_online', 'check_internet', 'paymentnotclear',
+            'app_login', 'app_kitchens', 'impersonate', 'first_login', 'backtomainpage'),
+        'frontend' => array(), 'order' => array(), 'paymentcontroller' => array(), 'update' => array(),
+    );
+
+    /** Old Restora tools with no page left, or that could change every business at once. Closed for everyone. */
+    private static $closed = array(
+        'authentication/checkinn', 'authentication/updateordersuccess', 'authentication/redirecturl', 'authentication/hst', 'authentication/mc',
+        'authentication/ds', 'authentication/getsaas', 'authentication/signupcompany', 'authentication/active_company', 'authentication/subscribeemail',
+        'paymentcontroller/paymentstatus', 'paymentcontroller/updateordersuccess', 'paymentcontroller/payment_saas', 'paymentcontroller/stripepaymentsaas',
+        'paymentcontroller/add_kitchen_sale_by_ajax', 'frontend/updateordersuccess',
+    );
+
+    /** Closed tools for everyone; staff tools for visitors. */
+    private function closedToVisitors($CI, $uid) {
+        $c = strtolower((string) $CI->uri->rsegment(1));
+        $m = strtolower((string) $CI->uri->rsegment(2));
+        if (in_array("$c/$m", self::$closed, true)) show_404();
+        if ($uid || !isset(self::$public[$c]) || in_array($m, self::$public[$c], true)) return;
+        if ($CI->input->is_ajax_request() || $CI->input->method() === 'post') {
+            http_response_code(401);
+            header('Content-Type: application/json');
+            echo json_encode(array('status' => false, 'logged_out' => true, 'message' => 'Please log in again.'));
+            exit;
+        }
+        if ($c === 'frontend' && $m === 'register') redirect('signup');
+        if ($c === 'frontend' && $m === 'forgotpassword') redirect('reset-password');
+        // The old single-restaurant website: each business has its own page now.
+        if ($c === 'frontend' && $m !== 'login' || $c === 'paymentcontroller' || $c === 'authentication' && $m === 'frontend') redirect(base_url());
+        redirect('Authentication/index');
+    }
 
     public function refresh() {
         $CI =& get_instance();
         if (is_cli() || !isset($CI->session) || !isset($CI->db)) return;
         $uid = (int) $CI->session->userdata('user_id');
-        if (!$uid || $CI->session->userdata('gk_api')) return;
+        if ($CI->session->userdata('gk_api')) return;
+        $this->closedToVisitors($CI, $uid);
+        if (!$uid) return;
         $CI->load->helper('gk');
 
         $user = $CI->db->select('id, company_id, role, role_id, designation, active_status, del_status, outlets, is_super_admin')
@@ -46,6 +88,20 @@ class Gk_tenant_guard {
             if ($CI->uri->segment(1) !== 'Outlet' && !$CI->input->is_ajax_request()) {
                 redirect('Outlet/outlets');
             }
+        }
+
+        // A record number of another business, in the address or in a form: nothing is read or changed.
+        $foreign = Gk_ownership::foreign($CI);
+        if ($foreign !== '') {
+            log_message('error', 'Refused: user ' . $uid . ' of business ' . (int) $user->company_id . ' asked for a ' . $foreign . ' record of another business at ' . $CI->uri->uri_string());
+            if ($CI->input->is_ajax_request()) {
+                http_response_code(404);
+                header('Content-Type: application/json');
+                echo json_encode(array('status' => false, 'message' => 'This record was not found.'));
+                exit;
+            }
+            $CI->session->set_flashdata('exception_er', 'This record was not found.');
+            redirect('Authentication/userProfile');
         }
 
         // Same rules as Restora's login: admins get every function, others get their role's list.

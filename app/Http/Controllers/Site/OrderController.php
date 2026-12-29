@@ -47,24 +47,33 @@ class OrderController extends Controller
 
         return view('site.order', $base + [
             'company' => $company, 'outlets' => $outlets, 'outlet' => $o, 'open' => $open,
-            'catalog' => WA::catalog($company, $o), 'currency' => WA::currency($company),
+            'table' => $this->table($o, request()->integer('table')), 'catalog' => WA::catalog($company, $o), 'currency' => WA::currency($company),
         ]);
+    }
+
+    /** The table whose QR code was scanned (order page?table=<id>), when it is one of this outlet's. */
+    private function table(object $outlet, int $id): ?object
+    {
+        return $id ? DB::table('tbl_tables')->where('id', $id)->where('outlet_id', $outlet->id)->where('del_status', 'Live')->first(['id', 'name']) : null;
     }
 
     public function store(Request $request, string $slug, ?int $outlet = null): JsonResponse
     {
         [$company, , $o] = $this->find($slug, $outlet ?: ($request->integer('outlet_id') ?: null));
         abort_unless($o && (int) $company->is_active === 1, 404);
+        $table = $this->table($o, $request->integer('table'));
         $d = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'phone' => ['required', 'string', 'max:30', 'regex:/^[+\d\s()-]{9,}$/'],
-            'type' => ['required', Rule::in($o->gk_wa_delivery ? ['pickup', 'delivery'] : ['pickup'])],
+            'type' => ['required', Rule::in(array_merge(['pickup'], $o->gk_wa_delivery ? ['delivery'] : [], $table ? ['table'] : []))],
             'address' => ['required_if:type,delivery', 'nullable', 'string', 'max:255'],
             'note' => ['nullable', 'string', 'max:500'],
             'items' => ['required', 'array', 'min:1', 'max:60'],
             'items.*.id' => ['required', 'integer'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:999'],
         ], ['phone.regex' => 'Please type a full phone number.', 'items.required' => 'Please pick at least one item.']);
+
+        if ($d['type'] === 'table') $d['address'] = $table->name;
 
         // Prices always come from the database, never from the page.
         $byId = [];
@@ -74,7 +83,7 @@ class OrderController extends Controller
         foreach ($d['items'] as $it) {
             $r = $byId[(int) $it['id']] ?? null;
             if (! $r) continue;
-            $price = $d['type'] === 'delivery' ? $r['dprice'] : $r['price'];
+            $price = $r[['delivery' => 'dprice', 'table' => 'tprice'][$d['type']] ?? 'price'];
             $items[] = ['id' => $r['id'], 'name' => $r['name'], 'qty' => (int) $it['qty'], 'price' => $price];
             $sub += $price * (int) $it['qty'];
         }
@@ -88,7 +97,7 @@ class OrderController extends Controller
                 ->where(fn ($w) => $w->where('phone', $phone)->orWhere('phone', $d['phone'])->orWhere('phone', '0'.substr($phone, 3)))->value('id');
             if (! $cust) {
                 $cust = DB::table('tbl_customers')->insertGetId(['name' => $d['name'], 'phone' => str_starts_with($phone, '256') ? '0'.substr($phone, 3) : $phone,
-                    'address' => $d['address'] ?? '', 'company_id' => $company->id, 'user_id' => DB::table('tbl_users')->where('company_id', $company->id)->orderBy('id')->value('id'),
+                    'address' => $d['type'] === 'table' ? '' : ($d['address'] ?? ''), 'company_id' => $company->id, 'user_id' => DB::table('tbl_users')->where('company_id', $company->id)->orderBy('id')->value('id'),
                     'del_status' => 'Live', 'added_date' => now()->toDateString()]);
             }
 

@@ -83,7 +83,8 @@ class WhatsAppOrders
             $deliv = (float) ($p[2] ?? 0) ?: ((float) $f->sale_price_delivery ?: $take);
             if ($take <= 0) continue;
             $photo = $f->photo && is_file(base_path('legacy/images/'.$f->photo)) ? url('images/'.$f->photo) : null;
-            $out[$f->category_name ?: 'Other'][] = ['id' => (int) $f->id, 'name' => $f->name, 'price' => $take, 'dprice' => $deliv,
+            $dine = (float) ($p[0] ?? 0) ?: ((float) $f->sale_price ?: $take);
+            $out[$f->category_name ?: 'Other'][] = ['id' => (int) $f->id, 'name' => $f->name, 'price' => $take, 'dprice' => $deliv, 'tprice' => $dine,
                 'photo' => $photo, 'desc' => mb_substr(trim((string) $f->description), 0, 120)];
         }
 
@@ -100,7 +101,7 @@ class WhatsAppOrders
         $lines[] = '';
         if ((float) $o->delivery_fee > 0) $lines[] = 'Delivery: '.self::money($company, (float) $o->delivery_fee);
         $lines[] = '*Total: '.self::money($company, (float) $o->total).'*';
-        $lines[] = $o->type === 'delivery' ? 'Deliver to: '.$o->address : 'I will pick it up';
+        $lines[] = match ($o->type) { 'delivery' => 'Deliver to: '.$o->address, 'table' => 'I am at table: '.$o->address, default => 'I will pick it up' };
         $lines[] = 'Name: '.$o->customer_name.'  Phone: +'.$o->customer_phone;
         if ($o->note) $lines[] = 'Note: '.$o->note;
 
@@ -115,7 +116,7 @@ class WhatsAppOrders
 
         return match ($status) {
             'accepted' => $hi."we have received your order #{$o->id} at {$outlet->outlet_name}. Total: {$total}. We will tell you when it is ready.",
-            'ready' => $hi.($o->type === 'delivery' ? "your order #{$o->id} is on the way. Please have {$total} ready." : "your order #{$o->id} is ready for pickup at {$outlet->outlet_name}. Total: {$total}."),
+            'ready' => $hi.($o->type === 'table' ? "your order #{$o->id} is ready and coming to your table. Total: {$total}." : ($o->type === 'delivery' ? "your order #{$o->id} is on the way. Please have {$total} ready." : "your order #{$o->id} is ready for pickup at {$outlet->outlet_name}. Total: {$total}.")),
             'done' => $hi."thank you for ordering from {$outlet->outlet_name}! Order again any time: ".self::link($company, $outlet),
             'cancelled' => $hi."sorry, we cannot take order #{$o->id} right now. Please call us or order again later.",
             default => $hi."about your order #{$o->id}: ",

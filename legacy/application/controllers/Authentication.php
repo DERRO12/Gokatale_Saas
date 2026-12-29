@@ -1720,9 +1720,11 @@ class Authentication extends Cl_Controller {
      * @return void
      * @param string
      */
-  public function setOutlet($outlet_id,$company_id){
-    $this->session->set_userdata('outlet_id', $outlet_id);
-    $this->session->set_userdata('company_id', $company_id);
+  public function setOutlet($outlet_id,$company_id=''){
+    // The guard has checked that the outlet is this business's; the business itself never comes from the address.
+    if ($this->session->has_userdata('user_id') && $this->db->where('id', (int) $outlet_id)->where('company_id', (int) $this->session->userdata('company_id'))->count_all_results('tbl_outlets')) {
+        $this->session->set_userdata('outlet_id', (int) $outlet_id);
+    }
       redirect($_SERVER["HTTP_REFERER"] ?? base_url("Authentication/userProfile"));
    }
     /**
@@ -2099,9 +2101,8 @@ class Authentication extends Cl_Controller {
         $data_main['others'] =$data_item_other;
         $user_id = $this->session->userdata('user_id');
         $file_name = "cart_data_".$user_id.".json";
-        $fp = fopen('assets/'.$file_name, 'w');
-        fwrite($fp, json_encode($data_main));
-        fclose($fp);
+        if (!is_dir(APPPATH.'cache')) @mkdir(APPPATH.'cache', 0775, true);
+        @file_put_contents(APPPATH.'cache/'.$file_name, json_encode($data_main), LOCK_EX);
 
 
         $seller_name   = escape_output($this->session->userdata('outlet_name'));
@@ -2123,8 +2124,9 @@ class Authentication extends Cl_Controller {
     public function customer_panel_data() {
         $user_id = $this->session->userdata('user_id');
         $file_name = "cart_data_".$user_id.".json";
-        $str = file_get_contents("assets/".$file_name);
+        $str = is_file(APPPATH."cache/".$file_name) ? file_get_contents(APPPATH."cache/".$file_name) : '';
         $json_a = json_decode($str);
+        if (!isset($json_a->items)) $json_a = (object) array('items' => array(), 'others' => (object) array_fill_keys(array('total_item', 'total_item_1', 'total_sub_total', 'total_discount', 'total_tax', 'total_charge', 'total_tips', 'total_payable'), 0));
 
         $html = '';
         $total_row = 0;
@@ -2783,7 +2785,18 @@ class Authentication extends Cl_Controller {
             return;
         }
 
+        // Only a print server with an address on the internet can be reached from here. One in the shop (192.168..., localhost)
+        // is reached by the till's own browser: "Unable to connect" makes the POS do that at once instead of waiting.
         $base_url = rtrim($printer_server_url, '/');
+        $parts = parse_url(strpos($base_url, '://') === false ? 'http://' . $base_url : $base_url);
+        $host = isset($parts['host']) ? $parts['host'] : '';
+        $ip = filter_var($host, FILTER_VALIDATE_IP) ? $host : ($host !== '' ? gethostbyname($host) : '');
+        $known = $this->db->where('company_id', (int) $this->session->userdata('company_id'))->like('ipvfour_address', $host)->count_all_results('tbl_printers');
+        if (!$known || !in_array(isset($parts['scheme']) ? strtolower($parts['scheme']) : '', array('http', 'https'), true)
+            || !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            echo json_encode(array('status' => 'error', 'message' => 'Unable to connect to the printer server from the internet'));
+            return;
+        }
         $candidate_requests = array();
         $candidate_requests[] = array(
             'method' => 'POST',
@@ -2826,6 +2839,9 @@ class Authentication extends Cl_Controller {
 
             if(function_exists('curl_init')){
                 $ch = curl_init($relay_url);
+                curl_setopt($ch, CURLOPT_RESOLVE, array($host . ':' . (isset($parts['port']) ? $parts['port'] : (strtolower($parts['scheme']) === 'https' ? 443 : 80)) . ':' . $ip));
+                curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
+                curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
                 if($relay_method === 'POST'){
                     curl_setopt($ch, CURLOPT_POST, true);
                     curl_setopt($ch, CURLOPT_POSTFIELDS, $post_fields);

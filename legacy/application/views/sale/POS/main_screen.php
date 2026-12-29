@@ -3827,28 +3827,6 @@ foreach ($notifications as $single_notification){
     </style>
 
     <!-- The Notification List Modal -->
-    <div id="kitchen_bar_waiter_panel_button_modal" class="modal">
-
-        <!-- Modal content -->
-        <div class="modal-content ir_pos_relative" id="modal_kitchen_bar_waiter_details">
-            <p class="cross_button_to_close cCloseIcon" id="kitchen_bar_waiter_modal_close_button_cross">X</p>
-            <h1 id="switch_panel_modal_header"><?php echo lang('kitchen_waiter_bar'); ?></h1>
-            <div class="ir_p30">
-
-                <a href="<?php echo base_url(); ?>Demo_panel/switchTo/kitchen" target="_blank" class="ir_w32_d_ta">
-                    <button class="ir_w_100"><?php echo lang('kitchen_panel'); ?></button>
-                </a>
-                <a href="<?php echo base_url(); ?>Demo_panel/switchTo/waiter" target="_blank" class="ir_w32_d_ta">
-                    <button class="ir_w_100"><?php echo lang('waiter_panel'); ?></button>
-                </a>
-                <a href="<?php echo base_url(); ?>Demo_panel/switchTo/bar" target="_blank" class="ir_w32_d_ta">
-                    <button class="ir_w_100"><?php echo lang('bar_panel'); ?></button>
-                </a>
-            </div>
-
-        </div>
-
-    </div>
     <!-- end of notification list modal -->
 
     <!-- The KOT Modal -->

@@ -147,28 +147,23 @@ class Printer extends Cl_Controller {
                     $this->Common_model->insertInformation($data, "tbl_printers");
                     $this->session->set_flashdata('exception',  lang('insertion_success'));
                 } else {
-                    $counter_id =  $this->session->userdata('counter_id');
-                        if($counter_id){
-                            $counter = $this->Common_model->getDataById($counter_id, "tbl_counters");
-                            $printer_info = $this->Common_model->getPrinterInfoById($counter->printer_id);
-                            $print_arr = [];
-                            $print_arr['counter_id'] = $counter_id;
-                            $print_arr['printer_id'] = $counter->printer_id;
-                            $print_arr['path'] = $printer_info->path;
-                            $print_arr['title'] = $printer_info->title;
-                            $print_arr['type'] = $printer_info->type;
-                            $print_arr['characters_per_line'] = $printer_info->characters_per_line;
-                            $print_arr['printer_ip_address'] = $printer_info->printer_ip_address;
-                            $print_arr['printer_port'] = $printer_info->printer_port;
-                            $print_arr['printing_choice'] = $printer_info->printing_choice;
-                            $print_arr['ipvfour_address'] = $printer_info->ipvfour_address;
-                            $print_arr['print_format'] = $printer_info->print_format;
-                            $print_arr['inv_qr_code_enable_status'] = $printer_info->inv_qr_code_enable_status;
-                            $this->session->set_userdata($print_arr);
-                        }
-
-                                    
                     $this->Common_model->updateInformation($data, $id, "tbl_printers");
+                    // The till reads its printer from the session: bring that up to date with what was just saved.
+                    $counter_id = $this->session->userdata('counter_id');
+                    $counter = $counter_id ? $this->Common_model->getPrinterIdByCounterId($counter_id) : null;
+                    if ($counter) {
+                        $print_arr = array();
+                        foreach (array('' => $counter->invoice_printer_id, '_bill' => $counter->bill_printer_id) as $sfx => $pid) {
+                            $p = $this->Common_model->getPrinterInfoById($pid);
+                            if (!$p) continue;
+                            $print_arr[$sfx ? 'bill_printer_id' : 'printer_id'] = $pid;
+                            foreach (array('path', 'title', 'type', 'characters_per_line', 'printing_choice', 'print_format', 'inv_qr_code_enable_status') as $k) $print_arr[$k . $sfx] = $p->$k;
+                            $print_arr['printer_ip_address' . $sfx] = $p->printer_ip_address;
+                            $print_arr['printer_port' . $sfx] = $p->printer_port;
+                            $print_arr['ipvfour_address' . $sfx] = $p->ipvfour_address;
+                        }
+                        $this->session->set_userdata($print_arr);
+                    }
                     $this->session->set_flashdata('exception', lang('update_success'));
                 }
                 redirect('printer/printers');

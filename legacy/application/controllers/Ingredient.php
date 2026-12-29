@@ -223,7 +223,7 @@ class Ingredient extends Cl_Controller {
         if ($_FILES['userfile']['name'] != "") {
             if ($_FILES['userfile']['name'] == "Ingredient_Upload.xlsx") {
                 //Path of files were you want to upload on localhost (C:/xampp/htdocs/ProjectName/uploads/excel/)
-                $configUpload['upload_path'] = FCPATH . 'asset/excel/';
+                $configUpload['upload_path'] = APPPATH . 'cache/';
                 $configUpload['allowed_types'] = 'xls|xlsx';
                 $configUpload['max_size'] = '5000';
                 $this->load->library('upload', $configUpload);
@@ -236,7 +236,7 @@ class Ingredient extends Cl_Controller {
                     //Set to read only
                     $objReader->setReadDataOnly(true);
                     //Load excel file
-                    $objPHPExcel = $objReader->load(FCPATH . 'asset/excel/' . $file_name);
+                    $objPHPExcel = $objReader->load(APPPATH . 'cache/' . $file_name);
                     $totalrows = $objPHPExcel->setActiveSheetIndex(0)->getHighestRow();   //Count Numbe of rows avalable in excel
                     $objWorksheet = $objPHPExcel->setActiveSheetIndex(0);
                     //loop from first data untill last data
@@ -350,15 +350,15 @@ class Ingredient extends Cl_Controller {
                                 $fmc_info['company_id'] = $this->session->userdata('company_id');
                                 $this->Common_model->insertInformation($fmc_info, "tbl_ingredients");
                             }
-                            unlink(FCPATH . 'asset/excel/' . $file_name); //File Deleted After uploading in database .
+                            unlink(APPPATH . 'cache/' . $file_name); //File Deleted After uploading in database .
                             $this->session->set_flashdata('exception', 'Imported successfully!');
                             redirect('ingredient/ingredients');
                         } else {
-                            unlink(FCPATH . 'asset/excel/' . $file_name); //File Deleted After uploading in database .
+                            unlink(APPPATH . 'cache/' . $file_name); //File Deleted After uploading in database .
                             $this->session->set_flashdata('exception_err', "Required Data Missing:$arrayerror");
                         }
                     } else {
-                        unlink(FCPATH . 'asset/excel/' . $file_name); //File Deleted After uploading in database .
+                        unlink(APPPATH . 'cache/' . $file_name); //File Deleted After uploading in database .
                         $this->session->set_flashdata('exception_err', "Entry is more than 50 or No entry found.");
                     }
                 } else {

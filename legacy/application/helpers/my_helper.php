@@ -805,6 +805,8 @@
         $CI->db->from('tbl_sales');
         $CI->db->where('del_status', "Live");
         $CI->db->where('sale_no', $sale_no);
+        // Two businesses can have the same bill number.
+        if ($CI->session->userdata('outlet_id')) $CI->db->where('outlet_id', $CI->session->userdata('outlet_id'));
         $main_row =  $CI->db->get()->row();
         return $main_row;
 

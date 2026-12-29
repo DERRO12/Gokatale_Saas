@@ -129,8 +129,10 @@ fi
 
 say "Folders and permissions"
 mkdir -p storage/app/public storage/framework/{cache/data,sessions,views} storage/logs bootstrap/cache \
-         legacy/uploads legacy/qr_code legacy/application/logs
-chown -R www-data:www-data storage bootstrap/cache legacy/uploads legacy/qr_code legacy/application/logs
+         legacy/uploads legacy/qr_code legacy/application/logs legacy/application/cache legacy/images
+# legacy/images: item photos and receipt logos. application/cache: uploaded lists while they are read, the customer screen, mobile money.
+rm -f legacy/asset/excel/*.xlsx legacy/assets/cart_data_*.json   # exports and carts that used to be left in web folders
+chown -R www-data:www-data storage bootstrap/cache legacy/uploads legacy/qr_code legacy/application/logs legacy/application/cache legacy/images
 chown root:www-data .env; chmod 640 .env
 
 # The back office (legacy/) does not read .env by itself: hand it the DB_/GK_ settings.

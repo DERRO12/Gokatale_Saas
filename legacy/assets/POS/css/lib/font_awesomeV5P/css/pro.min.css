@@ -7125,148 +7125,6 @@
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.0.1.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.0.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.0.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.0.1.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.0.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.0.1.svg#fontawesome) format("svg");
-  unicode-range: U+f16b, U+f425;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.0.2.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.0.2.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.0.2.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.0.2.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.0.2.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.0.2.svg#fontawesome) format("svg");
-  unicode-range: U+f42d-f42f;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.0.3.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.0.3.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.0.3.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.0.3.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.0.3.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.0.3.svg#fontawesome) format("svg");
-  unicode-range: U+f18d, U+f19e, U+f1b5, U+f1d7, U+f210, U+f216, U+f286, U+f2b1,
-    U+f393, U+f3b9, U+f3cb, U+f3d3, U+f3d8-f3d9, U+f3dc, U+f409, U+f423, U+f429,
-    U+f430-f431;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.0.5.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.0.5.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.0.5.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.0.5.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.0.5.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.0.5.svg#fontawesome) format("svg");
-  unicode-range: U+f452, U+f457;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.0.9.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.0.9.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.0.9.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.0.9.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.0.9.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.0.9.svg#fontawesome) format("svg");
-  unicode-range: U+f44d;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.0.10.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.0.10.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.0.10.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.0.10.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.0.10.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.0.10.svg#fontawesome) format("svg");
-  unicode-range: U+f4d5, U+f4e5;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.0.11.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.0.11.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.0.11.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.0.11.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.0.11.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.0.11.svg#fontawesome) format("svg");
-  unicode-range: U+f203, U+f4e6-f4f2, U+f4f8;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.0.12.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.0.12.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.0.12.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.0.12.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.0.12.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.0.12.svg#fontawesome) format("svg");
-  unicode-range: U+f4f7, U+f50a, U+f50c-f50d, U+f510, U+f512-f513;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.1.0.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.1.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.1.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.1.0.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.1.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.1.0.svg#fontawesome) format("svg");
-  unicode-range: U+f25e, U+f375, U+f5a3, U+f5be, U+f5cc, U+f5cf;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.2.0.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.2.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.2.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.2.0.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.2.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.2.0.svg#fontawesome) format("svg");
-  unicode-range: U+f5f1, U+f63f;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
   src: url(../webfonts/pro-fa-brands-400-5.3.0.eot);
   src: url(../webfonts/pro-fa-brands-400-5.3.0.eot?#iefix)
       format("embedded-opentype"),
@@ -7275,64 +7133,6 @@
     url(../webfonts/pro-fa-brands-400-5.3.0.ttf) format("truetype"),
     url(../webfonts/pro-fa-brands-400-5.3.0.svg#fontawesome) format("svg");
   unicode-range: U+f642;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.4.0.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.4.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.4.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.4.0.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.4.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.4.0.svg#fontawesome) format("svg");
-  unicode-range: U+f4f3, U+f6ca, U+f6cc, U+f6dc, U+f704, U+f730;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.4.2.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.4.2.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.4.2.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.4.2.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.4.2.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.4.2.svg#fontawesome) format("svg");
-  unicode-range: U+f3e4;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.6.0.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.6.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.6.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.6.0.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.6.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.6.0.svg#fontawesome) format("svg");
-  unicode-range: U+f181, U+f77b, U+f78d, U+f790, U+f797, U+f7af-f7b1, U+f7b3,
-    U+f7bb, U+f7df, U+f7e3;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.7.0.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.7.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.7.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.7.0.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.7.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.7.0.svg#fontawesome) format("svg");
-  unicode-range: U+f198, U+f1a5, U+f1a8, U+f1f3, U+f214, U+f23c, U+f296, U+f2aa,
-    U+f391, U+f39d, U+f3f7, U+f427, U+f4f4, U+f50e, U+f60f;
 }
 @font-face {
   font-family: "Font Awesome 5 Brands";
@@ -7358,91 +7158,6 @@
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.8.1.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.8.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.8.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.8.1.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.8.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.8.1.svg#fontawesome) format("svg");
-  unicode-range: U+f0e1;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.8.2.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.8.2.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.8.2.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.8.2.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.8.2.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.8.2.svg#fontawesome) format("svg");
-  unicode-range: U+f082, U+f09a, U+f1d2-f1d3, U+f39e, U+f59e, U+f7bc,
-    U+f841-f842;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.9.0.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.9.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.9.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.9.0.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.9.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.9.0.svg#fontawesome) format("svg");
-  unicode-range: U+f39f;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.10.0.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.10.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.10.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.10.0.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.10.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.10.0.svg#fontawesome) format("svg");
-  unicode-range: U+f89e;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.11.0.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.11.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.11.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.11.0.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.11.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.11.0.svg#fontawesome) format("svg");
-  unicode-range: U+f4f5, U+f8a6, U+f8ca, U+f8d2, U+f8e1, U+f8e8;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.11.2.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.11.2.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.11.2.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.11.2.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.11.2.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.11.2.svg#fontawesome) format("svg");
-  unicode-range: U+f3bd;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
   src: url(../webfonts/pro-fa-brands-400-5.12.0.eot);
   src: url(../webfonts/pro-fa-brands-400-5.12.0.eot?#iefix)
       format("embedded-opentype"),
@@ -7452,20 +7167,6 @@
     url(../webfonts/pro-fa-brands-400-5.12.0.svg#fontawesome) format("svg");
   unicode-range: U+f17b, U+f1e8, U+f267, U+f269, U+f2ae, U+f2c5, U+f907, U+f913,
     U+f91a, U+f91e, U+f949;
-}
-@font-face {
-  font-family: "Font Awesome 5 Brands";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-brands-400-5.12.1.eot);
-  src: url(../webfonts/pro-fa-brands-400-5.12.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-brands-400-5.12.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-brands-400-5.12.1.woff) format("woff"),
-    url(../webfonts/pro-fa-brands-400-5.12.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-brands-400-5.12.1.svg#fontawesome) format("svg");
-  unicode-range: U+f282, U+f952, U+f955-f957;
 }
 .fab {
   font-family: "Font Awesome 5 Brands";
@@ -7533,20 +7234,6 @@
     U+10f3be-10f3bf, U+10f3c2, U+10f3c5, U+10f3cd-10f3cf, U+10f3de, U+10f3e5,
     U+10f3ed, U+10f3f0, U+10f3f2, U+10f3fa-10f3fc, U+10f400-10f401,
     U+10f40e-10f410;
-}
-@font-face {
-  font-family: "Font Awesome 5 Duotone";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-duotone-900-5.0.1.eot);
-  src: url(../webfonts/pro-fa-duotone-900-5.0.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-duotone-900-5.0.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-duotone-900-5.0.1.woff) format("woff"),
-    url(../webfonts/pro-fa-duotone-900-5.0.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-duotone-900-5.0.1.svg#fontawesome) format("svg");
-  unicode-range: U+f3c1, U+10f3c1;
 }
 @font-face {
   font-family: "Font Awesome 5 Duotone";
@@ -7700,20 +7387,6 @@
   font-style: normal;
   font-weight: 900;
   font-display: block;
-  src: url(../webfonts/pro-fa-duotone-900-5.1.1.eot);
-  src: url(../webfonts/pro-fa-duotone-900-5.1.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-duotone-900-5.1.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-duotone-900-5.1.1.woff) format("woff"),
-    url(../webfonts/pro-fa-duotone-900-5.1.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-duotone-900-5.1.1.svg#fontawesome) format("svg");
-  unicode-range: U+f386, U+10f386;
-}
-@font-face {
-  font-family: "Font Awesome 5 Duotone";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
   src: url(../webfonts/pro-fa-duotone-900-5.2.0.eot);
   src: url(../webfonts/pro-fa-duotone-900-5.2.0.eot?#iefix)
       format("embedded-opentype"),
@@ -7784,125 +7457,6 @@
   font-style: normal;
   font-weight: 900;
   font-display: block;
-  src: url(../webfonts/pro-fa-duotone-900-5.4.1.eot);
-  src: url(../webfonts/pro-fa-duotone-900-5.4.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-duotone-900-5.4.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-duotone-900-5.4.1.woff) format("woff"),
-    url(../webfonts/pro-fa-duotone-900-5.4.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-duotone-900-5.4.1.svg#fontawesome) format("svg");
-  unicode-range: U+f72a, U+10f72a;
-}
-@font-face {
-  font-family: "Font Awesome 5 Duotone";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-duotone-900-5.5.0.eot);
-  src: url(../webfonts/pro-fa-duotone-900-5.5.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-duotone-900-5.5.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-duotone-900-5.5.0.woff) format("woff"),
-    url(../webfonts/pro-fa-duotone-900-5.5.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-duotone-900-5.5.0.svg#fontawesome) format("svg");
-  unicode-range: U+f0e7, U+f185, U+f2dc, U+f6c3-f6c4, U+f72e, U+f732-f735,
-    U+f737-f750, U+f752, U+f754-f758, U+f75a, U+f75c, U+f75e-f761, U+f763-f76e,
-    U+f771-f776, U+10f0e7, U+10f185, U+10f2dc, U+10f6c3-10f6c4, U+10f72e,
-    U+10f732-10f735, U+10f737-10f750, U+10f752, U+10f754-10f758, U+10f75a,
-    U+10f75c, U+10f75e-10f761, U+10f763-10f76e, U+10f771-10f776;
-}
-@font-face {
-  font-family: "Font Awesome 5 Duotone";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-duotone-900-5.6.0.eot);
-  src: url(../webfonts/pro-fa-duotone-900-5.6.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-duotone-900-5.6.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-duotone-900-5.6.0.woff) format("woff"),
-    url(../webfonts/pro-fa-duotone-900-5.6.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-duotone-900-5.6.0.svg#fontawesome) format("svg");
-  unicode-range: U+f06b, U+f5b7, U+f77d, U+f77f, U+f781-f782, U+f788,
-    U+f78a-f78c, U+f78e-f78f, U+f792-f796, U+f79a-f7a1, U+f7a3-f7a4, U+f7a7-f7a8,
-    U+f7aa, U+f7ac-f7ae, U+f7b4-f7b6, U+f7b8, U+f7bd-f7be, U+f7c1-f7c3, U+f7c5,
-    U+f7c7-f7d2, U+f7d4, U+f7d7-f7d8, U+f7da-f7dc, U+f7de, U+f7e2, U+10f06b,
-    U+10f5b7, U+10f77d, U+10f77f, U+10f781-10f782, U+10f788, U+10f78a-10f78c,
-    U+10f78e-10f78f, U+10f792-10f796, U+10f79a-10f7a1, U+10f7a3-10f7a4,
-    U+10f7a7-10f7a8, U+10f7aa, U+10f7ac-10f7ae, U+10f7b4-10f7b6, U+10f7b8,
-    U+10f7bd-10f7be, U+10f7c1-10f7c3, U+10f7c5, U+10f7c7-10f7d2, U+10f7d4,
-    U+10f7d7-10f7d8, U+10f7da-10f7dc, U+10f7de, U+10f7e2;
-}
-@font-face {
-  font-family: "Font Awesome 5 Duotone";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-duotone-900-5.6.1.eot);
-  src: url(../webfonts/pro-fa-duotone-900-5.6.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-duotone-900-5.6.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-duotone-900-5.6.1.woff) format("woff"),
-    url(../webfonts/pro-fa-duotone-900-5.6.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-duotone-900-5.6.1.svg#fontawesome) format("svg");
-  unicode-range: U+f071, U+10f071;
-}
-@font-face {
-  font-family: "Font Awesome 5 Duotone";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-duotone-900-5.6.3.eot);
-  src: url(../webfonts/pro-fa-duotone-900-5.6.3.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-duotone-900-5.6.3.woff2) format("woff2"),
-    url(../webfonts/pro-fa-duotone-900-5.6.3.woff) format("woff"),
-    url(../webfonts/pro-fa-duotone-900-5.6.3.ttf) format("truetype"),
-    url(../webfonts/pro-fa-duotone-900-5.6.3.svg#fontawesome) format("svg");
-  unicode-range: U+f7e4, U+10f7e4;
-}
-@font-face {
-  font-family: "Font Awesome 5 Duotone";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-duotone-900-5.7.0.eot);
-  src: url(../webfonts/pro-fa-duotone-900-5.7.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-duotone-900-5.7.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-duotone-900-5.7.0.woff) format("woff"),
-    url(../webfonts/pro-fa-duotone-900-5.7.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-duotone-900-5.7.0.svg#fontawesome) format("svg");
-  unicode-range: U+f00a, U+f015, U+f06e, U+f070, U+f1e4, U+f2a0, U+f377, U+f470,
-    U+f49c, U+f49e, U+f4c9, U+f6d6-f6d7, U+f705, U+f725, U+f77e, U+f780,
-    U+f7e5-f7e7, U+f7e9-f7f0, U+f7f2-f7fc, U+f7fe, U+f800-f802, U+f804-f805,
-    U+f807-f80f, U+f811-f812, U+f814-f818, U+f81b, U+f81e-f823, U+f825-f827,
-    U+f82c-f82e, U+f830-f833, U+10f00a, U+10f015, U+10f06e, U+10f070, U+10f1e4,
-    U+10f2a0, U+10f377, U+10f470, U+10f49c, U+10f49e, U+10f4c9, U+10f6d6-10f6d7,
-    U+10f705, U+10f725, U+10f77e, U+10f780, U+10f7e5-10f7e7, U+10f7e9-10f7f0,
-    U+10f7f2-10f7fc, U+10f7fe, U+10f800-10f802, U+10f804-10f805, U+10f807-10f80f,
-    U+10f811-10f812, U+10f814-10f818, U+10f81b, U+10f81e-10f823, U+10f825-10f827,
-    U+10f82c-10f82e, U+10f830-10f833;
-}
-@font-face {
-  font-family: "Font Awesome 5 Duotone";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-duotone-900-5.7.1.eot);
-  src: url(../webfonts/pro-fa-duotone-900-5.7.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-duotone-900-5.7.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-duotone-900-5.7.1.woff) format("woff"),
-    url(../webfonts/pro-fa-duotone-900-5.7.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-duotone-900-5.7.1.svg#fontawesome) format("svg");
-  unicode-range: U+f7f1, U+10f7f1;
-}
-@font-face {
-  font-family: "Font Awesome 5 Duotone";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
   src: url(../webfonts/pro-fa-duotone-900-5.8.0.eot);
   src: url(../webfonts/pro-fa-duotone-900-5.8.0.eot?#iefix)
       format("embedded-opentype"),
@@ -7913,20 +7467,6 @@
   unicode-range: U+f01e, U+f021, U+f026, U+f076, U+f12d, U+f31e, U+f356, U+f45f,
     U+f5b0, U+f83e, U+10f01e, U+10f021, U+10f026, U+10f076, U+10f12d, U+10f31e,
     U+10f356, U+10f45f, U+10f5b0, U+10f83e;
-}
-@font-face {
-  font-family: "Font Awesome 5 Duotone";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-duotone-900-5.8.2.eot);
-  src: url(../webfonts/pro-fa-duotone-900-5.8.2.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-duotone-900-5.8.2.woff2) format("woff2"),
-    url(../webfonts/pro-fa-duotone-900-5.8.2.woff) format("woff"),
-    url(../webfonts/pro-fa-duotone-900-5.8.2.ttf) format("truetype"),
-    url(../webfonts/pro-fa-duotone-900-5.8.2.svg#fontawesome) format("svg");
-  unicode-range: U+f560, U+10f560;
 }
 @font-face {
   font-family: "Font Awesome 5 Duotone";
@@ -8089,20 +7629,6 @@
   font-style: normal;
   font-weight: 900;
   font-display: block;
-  src: url(../webfonts/pro-fa-duotone-900-5.11.2.eot);
-  src: url(../webfonts/pro-fa-duotone-900-5.11.2.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-duotone-900-5.11.2.woff2) format("woff2"),
-    url(../webfonts/pro-fa-duotone-900-5.11.2.woff) format("woff"),
-    url(../webfonts/pro-fa-duotone-900-5.11.2.ttf) format("truetype"),
-    url(../webfonts/pro-fa-duotone-900-5.11.2.svg#fontawesome) format("svg");
-  unicode-range: U+f488, U+f8b7, U+f8f3, U+10f488, U+10f8b7, U+10f8f3;
-}
-@font-face {
-  font-family: "Font Awesome 5 Duotone";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
   src: url(../webfonts/pro-fa-duotone-900-5.12.0.eot);
   src: url(../webfonts/pro-fa-duotone-900-5.12.0.eot?#iefix)
       format("embedded-opentype"),
@@ -8120,36 +7646,6 @@
     U+10f7bf-10f7c0, U+10f82f, U+10f8ba, U+10f8d4, U+10f8f4-10f906,
     U+10f908-10f912, U+10f914-10f919, U+10f91b-10f91d, U+10f91f-10f948,
     U+10f94a-10f950;
-}
-@font-face {
-  font-family: "Font Awesome 5 Duotone";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-duotone-900-5.12.1.eot);
-  src: url(../webfonts/pro-fa-duotone-900-5.12.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-duotone-900-5.12.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-duotone-900-5.12.1.woff) format("woff"),
-    url(../webfonts/pro-fa-duotone-900-5.12.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-duotone-900-5.12.1.svg#fontawesome) format("svg");
-  unicode-range: U+f017, U+f317-f319, U+f65e, U+f6c6, U+f951, U+f953-f954,
-    U+f958, U+10f017, U+10f317-10f319, U+10f65e, U+10f6c6, U+10f951,
-    U+10f953-10f954, U+10f958;
-}
-@font-face {
-  font-family: "Font Awesome 5 Duotone";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-duotone-900-5.13.0.eot);
-  src: url(../webfonts/pro-fa-duotone-900-5.13.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-duotone-900-5.13.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-duotone-900-5.13.0.woff) format("woff"),
-    url(../webfonts/pro-fa-duotone-900-5.13.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-duotone-900-5.13.0.svg#fontawesome) format("svg");
-  unicode-range: U+f959-f976, U+10f959-10f976;
 }
 .fad {
   position: relative;
@@ -13783,20 +13279,6 @@
   font-style: normal;
   font-weight: 300;
   font-display: block;
-  src: url(../webfonts/pro-fa-light-300-5.0.1.eot);
-  src: url(../webfonts/pro-fa-light-300-5.0.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-light-300-5.0.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-light-300-5.0.1.woff) format("woff"),
-    url(../webfonts/pro-fa-light-300-5.0.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-light-300-5.0.1.svg#fontawesome) format("svg");
-  unicode-range: U+f3c1;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 300;
-  font-display: block;
   src: url(../webfonts/pro-fa-light-300-5.0.3.eot);
   src: url(../webfonts/pro-fa-light-300-5.0.3.eot?#iefix)
       format("embedded-opentype"),
@@ -13921,20 +13403,6 @@
   font-style: normal;
   font-weight: 300;
   font-display: block;
-  src: url(../webfonts/pro-fa-light-300-5.1.1.eot);
-  src: url(../webfonts/pro-fa-light-300-5.1.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-light-300-5.1.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-light-300-5.1.1.woff) format("woff"),
-    url(../webfonts/pro-fa-light-300-5.1.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-light-300-5.1.1.svg#fontawesome) format("svg");
-  unicode-range: U+f386;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 300;
-  font-display: block;
   src: url(../webfonts/pro-fa-light-300-5.2.0.eot);
   src: url(../webfonts/pro-fa-light-300-5.2.0.eot?#iefix)
       format("embedded-opentype"),
@@ -13989,81 +13457,6 @@
   font-style: normal;
   font-weight: 300;
   font-display: block;
-  src: url(../webfonts/pro-fa-light-300-5.4.1.eot);
-  src: url(../webfonts/pro-fa-light-300-5.4.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-light-300-5.4.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-light-300-5.4.1.woff) format("woff"),
-    url(../webfonts/pro-fa-light-300-5.4.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-light-300-5.4.1.svg#fontawesome) format("svg");
-  unicode-range: U+f72a;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 300;
-  font-display: block;
-  src: url(../webfonts/pro-fa-light-300-5.5.0.eot);
-  src: url(../webfonts/pro-fa-light-300-5.5.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-light-300-5.5.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-light-300-5.5.0.woff) format("woff"),
-    url(../webfonts/pro-fa-light-300-5.5.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-light-300-5.5.0.svg#fontawesome) format("svg");
-  unicode-range: U+f0e7, U+f185, U+f2dc, U+f6c3-f6c4, U+f72e, U+f732-f735,
-    U+f737-f750, U+f752, U+f754-f758, U+f75a, U+f75c, U+f75e-f761, U+f763-f76e,
-    U+f771-f776;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 300;
-  font-display: block;
-  src: url(../webfonts/pro-fa-light-300-5.6.0.eot);
-  src: url(../webfonts/pro-fa-light-300-5.6.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-light-300-5.6.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-light-300-5.6.0.woff) format("woff"),
-    url(../webfonts/pro-fa-light-300-5.6.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-light-300-5.6.0.svg#fontawesome) format("svg");
-  unicode-range: U+f06b, U+f5b7, U+f77d, U+f77f, U+f781-f782, U+f788,
-    U+f78a-f78c, U+f78e-f78f, U+f792-f796, U+f79a-f7a1, U+f7a3-f7a4, U+f7a7-f7a8,
-    U+f7aa, U+f7ac-f7ae, U+f7b4-f7b6, U+f7b8, U+f7bd-f7be, U+f7c1-f7c3, U+f7c5,
-    U+f7c7-f7d2, U+f7d4, U+f7d7-f7d8, U+f7da-f7dc, U+f7de, U+f7e2;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 300;
-  font-display: block;
-  src: url(../webfonts/pro-fa-light-300-5.6.1.eot);
-  src: url(../webfonts/pro-fa-light-300-5.6.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-light-300-5.6.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-light-300-5.6.1.woff) format("woff"),
-    url(../webfonts/pro-fa-light-300-5.6.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-light-300-5.6.1.svg#fontawesome) format("svg");
-  unicode-range: U+f071;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 300;
-  font-display: block;
-  src: url(../webfonts/pro-fa-light-300-5.6.3.eot);
-  src: url(../webfonts/pro-fa-light-300-5.6.3.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-light-300-5.6.3.woff2) format("woff2"),
-    url(../webfonts/pro-fa-light-300-5.6.3.woff) format("woff"),
-    url(../webfonts/pro-fa-light-300-5.6.3.ttf) format("truetype"),
-    url(../webfonts/pro-fa-light-300-5.6.3.svg#fontawesome) format("svg");
-  unicode-range: U+f7e4;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 300;
-  font-display: block;
   src: url(../webfonts/pro-fa-light-300-5.7.0.eot);
   src: url(../webfonts/pro-fa-light-300-5.7.0.eot?#iefix)
       format("embedded-opentype"),
@@ -14082,20 +13475,6 @@
   font-style: normal;
   font-weight: 300;
   font-display: block;
-  src: url(../webfonts/pro-fa-light-300-5.7.1.eot);
-  src: url(../webfonts/pro-fa-light-300-5.7.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-light-300-5.7.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-light-300-5.7.1.woff) format("woff"),
-    url(../webfonts/pro-fa-light-300-5.7.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-light-300-5.7.1.svg#fontawesome) format("svg");
-  unicode-range: U+f7f1;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 300;
-  font-display: block;
   src: url(../webfonts/pro-fa-light-300-5.8.0.eot);
   src: url(../webfonts/pro-fa-light-300-5.8.0.eot?#iefix)
       format("embedded-opentype"),
@@ -14105,20 +13484,6 @@
     url(../webfonts/pro-fa-light-300-5.8.0.svg#fontawesome) format("svg");
   unicode-range: U+f01e, U+f021, U+f026, U+f076, U+f12d, U+f31e, U+f356, U+f45f,
     U+f5b0, U+f83e;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 300;
-  font-display: block;
-  src: url(../webfonts/pro-fa-light-300-5.8.2.eot);
-  src: url(../webfonts/pro-fa-light-300-5.8.2.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-light-300-5.8.2.woff2) format("woff2"),
-    url(../webfonts/pro-fa-light-300-5.8.2.woff) format("woff"),
-    url(../webfonts/pro-fa-light-300-5.8.2.ttf) format("truetype"),
-    url(../webfonts/pro-fa-light-300-5.8.2.svg#fontawesome) format("svg");
-  unicode-range: U+f560;
 }
 @font-face {
   font-family: "Font Awesome 5 Pro";
@@ -14233,20 +13598,6 @@
   font-style: normal;
   font-weight: 300;
   font-display: block;
-  src: url(../webfonts/pro-fa-light-300-5.11.2.eot);
-  src: url(../webfonts/pro-fa-light-300-5.11.2.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-light-300-5.11.2.woff2) format("woff2"),
-    url(../webfonts/pro-fa-light-300-5.11.2.woff) format("woff"),
-    url(../webfonts/pro-fa-light-300-5.11.2.ttf) format("truetype"),
-    url(../webfonts/pro-fa-light-300-5.11.2.svg#fontawesome) format("svg");
-  unicode-range: U+f488, U+f8b7, U+f8f3;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 300;
-  font-display: block;
   src: url(../webfonts/pro-fa-light-300-5.12.0.eot);
   src: url(../webfonts/pro-fa-light-300-5.12.0.eot?#iefix)
       format("embedded-opentype"),
@@ -14273,20 +13624,6 @@
     url(../webfonts/pro-fa-light-300-5.12.1.svg#fontawesome) format("svg");
   unicode-range: U+f017, U+f317-f319, U+f65e, U+f6c6, U+f951, U+f953-f954,
     U+f958;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 300;
-  font-display: block;
-  src: url(../webfonts/pro-fa-light-300-5.13.0.eot);
-  src: url(../webfonts/pro-fa-light-300-5.13.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-light-300-5.13.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-light-300-5.13.0.woff) format("woff"),
-    url(../webfonts/pro-fa-light-300-5.13.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-light-300-5.13.0.svg#fontawesome) format("svg");
-  unicode-range: U+f959-f976;
 }
 .fal {
   font-weight: 300;
@@ -14340,20 +13677,6 @@
     U+f390, U+f39b-f39c, U+f3a0, U+f3b3, U+f3be-f3bf, U+f3c2, U+f3c5,
     U+f3cd-f3cf, U+f3de, U+f3e5, U+f3ed, U+f3f0, U+f3f2, U+f3fa-f3fc,
     U+f400-f401, U+f40e-f40f;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-regular-400-5.0.1.eot);
-  src: url(../webfonts/pro-fa-regular-400-5.0.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-regular-400-5.0.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-regular-400-5.0.1.woff) format("woff"),
-    url(../webfonts/pro-fa-regular-400-5.0.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-regular-400-5.0.1.svg#fontawesome) format("svg");
-  unicode-range: U+f3c1;
 }
 @font-face {
   font-family: "Font Awesome 5 Pro";
@@ -14568,20 +13891,6 @@
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url(../webfonts/pro-fa-regular-400-5.1.1.eot);
-  src: url(../webfonts/pro-fa-regular-400-5.1.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-regular-400-5.1.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-regular-400-5.1.1.woff) format("woff"),
-    url(../webfonts/pro-fa-regular-400-5.1.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-regular-400-5.1.1.svg#fontawesome) format("svg");
-  unicode-range: U+f386;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
   src: url(../webfonts/pro-fa-regular-400-5.2.0.eot);
   src: url(../webfonts/pro-fa-regular-400-5.2.0.eot?#iefix)
       format("embedded-opentype"),
@@ -14664,94 +13973,6 @@
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url(../webfonts/pro-fa-regular-400-5.4.1.eot);
-  src: url(../webfonts/pro-fa-regular-400-5.4.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-regular-400-5.4.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-regular-400-5.4.1.woff) format("woff"),
-    url(../webfonts/pro-fa-regular-400-5.4.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-regular-400-5.4.1.svg#fontawesome) format("svg");
-  unicode-range: U+f72a;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-regular-400-5.5.0.eot);
-  src: url(../webfonts/pro-fa-regular-400-5.5.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-regular-400-5.5.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-regular-400-5.5.0.woff) format("woff"),
-    url(../webfonts/pro-fa-regular-400-5.5.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-regular-400-5.5.0.svg#fontawesome) format("svg");
-  unicode-range: U+f185, U+f2dc;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-regular-400-5.5.0.eot);
-  src: url(../webfonts/pro-fa-regular-400-5.5.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-regular-400-5.5.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-regular-400-5.5.0.woff) format("woff"),
-    url(../webfonts/pro-fa-regular-400-5.5.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-regular-400-5.5.0.svg#fontawesome) format("svg");
-  unicode-range: U+f0e7, U+f6c3-f6c4, U+f72e, U+f732-f735, U+f737-f750, U+f752,
-    U+f754-f758, U+f75a, U+f75c, U+f75e-f761, U+f763-f76e, U+f771-f776;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-regular-400-5.6.0.eot);
-  src: url(../webfonts/pro-fa-regular-400-5.6.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-regular-400-5.6.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-regular-400-5.6.0.woff) format("woff"),
-    url(../webfonts/pro-fa-regular-400-5.6.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-regular-400-5.6.0.svg#fontawesome) format("svg");
-  unicode-range: U+f06b, U+f5b7, U+f77d, U+f77f, U+f781-f782, U+f788,
-    U+f78a-f78c, U+f78e-f78f, U+f792-f796, U+f79a-f7a1, U+f7a3-f7a4, U+f7a7-f7a8,
-    U+f7aa, U+f7ac-f7ae, U+f7b4-f7b6, U+f7b8, U+f7bd-f7be, U+f7c1-f7c3, U+f7c5,
-    U+f7c7-f7d2, U+f7d4, U+f7d7-f7d8, U+f7da-f7dc, U+f7de, U+f7e2;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-regular-400-5.6.1.eot);
-  src: url(../webfonts/pro-fa-regular-400-5.6.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-regular-400-5.6.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-regular-400-5.6.1.woff) format("woff"),
-    url(../webfonts/pro-fa-regular-400-5.6.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-regular-400-5.6.1.svg#fontawesome) format("svg");
-  unicode-range: U+f071;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-regular-400-5.6.3.eot);
-  src: url(../webfonts/pro-fa-regular-400-5.6.3.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-regular-400-5.6.3.woff2) format("woff2"),
-    url(../webfonts/pro-fa-regular-400-5.6.3.woff) format("woff"),
-    url(../webfonts/pro-fa-regular-400-5.6.3.ttf) format("truetype"),
-    url(../webfonts/pro-fa-regular-400-5.6.3.svg#fontawesome) format("svg");
-  unicode-range: U+f7e4;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
   src: url(../webfonts/pro-fa-regular-400-5.7.0.eot);
   src: url(../webfonts/pro-fa-regular-400-5.7.0.eot?#iefix)
       format("embedded-opentype"),
@@ -14784,20 +14005,6 @@
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url(../webfonts/pro-fa-regular-400-5.7.1.eot);
-  src: url(../webfonts/pro-fa-regular-400-5.7.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-regular-400-5.7.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-regular-400-5.7.1.woff) format("woff"),
-    url(../webfonts/pro-fa-regular-400-5.7.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-regular-400-5.7.1.svg#fontawesome) format("svg");
-  unicode-range: U+f7f1;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
   src: url(../webfonts/pro-fa-regular-400-5.8.0.eot);
   src: url(../webfonts/pro-fa-regular-400-5.8.0.eot?#iefix)
       format("embedded-opentype"),
@@ -14807,20 +14014,6 @@
     url(../webfonts/pro-fa-regular-400-5.8.0.svg#fontawesome) format("svg");
   unicode-range: U+f01e, U+f021, U+f026, U+f076, U+f12d, U+f31e, U+f356, U+f45f,
     U+f5b0, U+f83e;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-regular-400-5.8.2.eot);
-  src: url(../webfonts/pro-fa-regular-400-5.8.2.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-regular-400-5.8.2.woff2) format("woff2"),
-    url(../webfonts/pro-fa-regular-400-5.8.2.woff) format("woff"),
-    url(../webfonts/pro-fa-regular-400-5.8.2.ttf) format("truetype"),
-    url(../webfonts/pro-fa-regular-400-5.8.2.svg#fontawesome) format("svg");
-  unicode-range: U+f560;
 }
 @font-face {
   font-family: "Font Awesome 5 Pro";
@@ -14989,20 +14182,6 @@
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url(../webfonts/pro-fa-regular-400-5.11.2.eot);
-  src: url(../webfonts/pro-fa-regular-400-5.11.2.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-regular-400-5.11.2.woff2) format("woff2"),
-    url(../webfonts/pro-fa-regular-400-5.11.2.woff) format("woff"),
-    url(../webfonts/pro-fa-regular-400-5.11.2.ttf) format("truetype"),
-    url(../webfonts/pro-fa-regular-400-5.11.2.svg#fontawesome) format("svg");
-  unicode-range: U+f488, U+f8b7, U+f8f3;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
   src: url(../webfonts/pro-fa-regular-400-5.12.0.eot);
   src: url(../webfonts/pro-fa-regular-400-5.12.0.eot?#iefix)
       format("embedded-opentype"),
@@ -15056,20 +14235,6 @@
     url(../webfonts/pro-fa-regular-400-5.12.1.ttf) format("truetype"),
     url(../webfonts/pro-fa-regular-400-5.12.1.svg#fontawesome) format("svg");
   unicode-range: U+f317-f319, U+f65e, U+f6c6, U+f951, U+f953-f954, U+f958;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url(../webfonts/pro-fa-regular-400-5.13.0.eot);
-  src: url(../webfonts/pro-fa-regular-400-5.13.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-regular-400-5.13.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-regular-400-5.13.0.woff) format("woff"),
-    url(../webfonts/pro-fa-regular-400-5.13.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-regular-400-5.13.0.svg#fontawesome) format("svg");
-  unicode-range: U+f959-f976;
 }
 .fal,
 .far {
@@ -15127,20 +14292,6 @@
     U+f363-f367, U+f376, U+f37e, U+f387, U+f389-f38a, U+f390, U+f39b-f39c,
     U+f3a0, U+f3b3, U+f3c2, U+f3ce-f3cf, U+f3de, U+f3f0, U+f3f2, U+f3fb-f3fc,
     U+f400-f401, U+f40e-f40f;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-solid-900-5.0.1.eot);
-  src: url(../webfonts/pro-fa-solid-900-5.0.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-solid-900-5.0.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-solid-900-5.0.1.woff) format("woff"),
-    url(../webfonts/pro-fa-solid-900-5.0.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-solid-900-5.0.1.svg#fontawesome) format("svg");
-  unicode-range: U+f3c1;
 }
 @font-face {
   font-family: "Font Awesome 5 Pro";
@@ -15358,20 +14509,6 @@
   font-style: normal;
   font-weight: 900;
   font-display: block;
-  src: url(../webfonts/pro-fa-solid-900-5.1.1.eot);
-  src: url(../webfonts/pro-fa-solid-900-5.1.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-solid-900-5.1.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-solid-900-5.1.1.woff) format("woff"),
-    url(../webfonts/pro-fa-solid-900-5.1.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-solid-900-5.1.1.svg#fontawesome) format("svg");
-  unicode-range: U+f386;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
   src: url(../webfonts/pro-fa-solid-900-5.2.0.eot);
   src: url(../webfonts/pro-fa-solid-900-5.2.0.eot?#iefix)
       format("embedded-opentype"),
@@ -15475,161 +14612,6 @@
   font-style: normal;
   font-weight: 900;
   font-display: block;
-  src: url(../webfonts/pro-fa-solid-900-5.4.1.eot);
-  src: url(../webfonts/pro-fa-solid-900-5.4.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-solid-900-5.4.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-solid-900-5.4.1.woff) format("woff"),
-    url(../webfonts/pro-fa-solid-900-5.4.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-solid-900-5.4.1.svg#fontawesome) format("svg");
-  unicode-range: U+f72a;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-solid-900-5.5.0.eot);
-  src: url(../webfonts/pro-fa-solid-900-5.5.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-solid-900-5.5.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-solid-900-5.5.0.woff) format("woff"),
-    url(../webfonts/pro-fa-solid-900-5.5.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-solid-900-5.5.0.svg#fontawesome) format("svg");
-  unicode-range: U+f0e7, U+f185, U+f2dc, U+f6c3-f6c4, U+f72e, U+f73b-f73d,
-    U+f740, U+f743, U+f747, U+f74d, U+f756, U+f75a, U+f75e-f75f, U+f769, U+f76b,
-    U+f772-f773;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-solid-900-5.5.0.eot);
-  src: url(../webfonts/pro-fa-solid-900-5.5.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-solid-900-5.5.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-solid-900-5.5.0.woff) format("woff"),
-    url(../webfonts/pro-fa-solid-900-5.5.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-solid-900-5.5.0.svg#fontawesome) format("svg");
-  unicode-range: U+f732-f735, U+f737-f73a, U+f73e-f73f, U+f741-f742, U+f744-f746,
-    U+f748-f74c, U+f74e-f750, U+f752, U+f754-f755, U+f757-f758, U+f75c,
-    U+f760-f761, U+f763-f768, U+f76a, U+f76c-f76e, U+f771, U+f774-f776;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-solid-900-5.6.0.eot);
-  src: url(../webfonts/pro-fa-solid-900-5.6.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-solid-900-5.6.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-solid-900-5.6.0.woff) format("woff"),
-    url(../webfonts/pro-fa-solid-900-5.6.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-solid-900-5.6.0.svg#fontawesome) format("svg");
-  unicode-range: U+f06b, U+f5b7, U+f77d, U+f781, U+f788, U+f78c, U+f793-f794,
-    U+f796, U+f79c, U+f79f-f7a0, U+f7a4, U+f7aa, U+f7ad-f7ae, U+f7b5-f7b6,
-    U+f7bd, U+f7c2, U+f7c5, U+f7c9-f7ca, U+f7cc-f7ce, U+f7d0, U+f7d2,
-    U+f7d7-f7d8, U+f7da;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-solid-900-5.6.0.eot);
-  src: url(../webfonts/pro-fa-solid-900-5.6.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-solid-900-5.6.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-solid-900-5.6.0.woff) format("woff"),
-    url(../webfonts/pro-fa-solid-900-5.6.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-solid-900-5.6.0.svg#fontawesome) format("svg");
-  unicode-range: U+f77f, U+f782, U+f78a-f78b, U+f78e-f78f, U+f792, U+f795,
-    U+f79a-f79b, U+f79d-f79e, U+f7a1, U+f7a3, U+f7a7-f7a8, U+f7ac, U+f7b4,
-    U+f7b8, U+f7be, U+f7c1, U+f7c3, U+f7c7-f7c8, U+f7cb, U+f7cf, U+f7d1, U+f7d4,
-    U+f7db-f7dc, U+f7de, U+f7e2;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-solid-900-5.6.1.eot);
-  src: url(../webfonts/pro-fa-solid-900-5.6.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-solid-900-5.6.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-solid-900-5.6.1.woff) format("woff"),
-    url(../webfonts/pro-fa-solid-900-5.6.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-solid-900-5.6.1.svg#fontawesome) format("svg");
-  unicode-range: U+f071;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-solid-900-5.6.3.eot);
-  src: url(../webfonts/pro-fa-solid-900-5.6.3.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-solid-900-5.6.3.woff2) format("woff2"),
-    url(../webfonts/pro-fa-solid-900-5.6.3.woff) format("woff"),
-    url(../webfonts/pro-fa-solid-900-5.6.3.ttf) format("truetype"),
-    url(../webfonts/pro-fa-solid-900-5.6.3.svg#fontawesome) format("svg");
-  unicode-range: U+f7e4;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-solid-900-5.7.0.eot);
-  src: url(../webfonts/pro-fa-solid-900-5.7.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-solid-900-5.7.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-solid-900-5.7.0.woff) format("woff"),
-    url(../webfonts/pro-fa-solid-900-5.7.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-solid-900-5.7.0.svg#fontawesome) format("svg");
-  unicode-range: U+f00a, U+f015, U+f06e, U+f070, U+f1e4, U+f2a0, U+f470, U+f49e,
-    U+f6d7, U+f780, U+f7e5-f7e6, U+f7ec, U+f7ef, U+f7f2, U+f7f5, U+f7f7,
-    U+f7fa-f7fb, U+f805, U+f807, U+f80d, U+f80f, U+f812, U+f815-f816, U+f818;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-solid-900-5.7.0.eot);
-  src: url(../webfonts/pro-fa-solid-900-5.7.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-solid-900-5.7.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-solid-900-5.7.0.woff) format("woff"),
-    url(../webfonts/pro-fa-solid-900-5.7.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-solid-900-5.7.0.svg#fontawesome) format("svg");
-  unicode-range: U+f377, U+f49c, U+f4c9, U+f6d6, U+f705, U+f725, U+f77e, U+f7e7,
-    U+f7e9-f7eb, U+f7ed-f7ee, U+f7f0, U+f7f3-f7f4, U+f7f6, U+f7f8-f7f9, U+f7fc,
-    U+f7fe, U+f800-f802, U+f804, U+f808-f80c, U+f80e, U+f811, U+f814, U+f817,
-    U+f81b, U+f81e-f823, U+f825-f827, U+f82c-f82e, U+f830-f833;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-solid-900-5.7.1.eot);
-  src: url(../webfonts/pro-fa-solid-900-5.7.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-solid-900-5.7.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-solid-900-5.7.1.woff) format("woff"),
-    url(../webfonts/pro-fa-solid-900-5.7.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-solid-900-5.7.1.svg#fontawesome) format("svg");
-  unicode-range: U+f7f1;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
   src: url(../webfonts/pro-fa-solid-900-5.8.0.eot);
   src: url(../webfonts/pro-fa-solid-900-5.8.0.eot?#iefix)
       format("embedded-opentype"),
@@ -15653,20 +14635,6 @@
     url(../webfonts/pro-fa-solid-900-5.8.0.ttf) format("truetype"),
     url(../webfonts/pro-fa-solid-900-5.8.0.svg#fontawesome) format("svg");
   unicode-range: U+f356;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-solid-900-5.8.2.eot);
-  src: url(../webfonts/pro-fa-solid-900-5.8.2.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-solid-900-5.8.2.woff2) format("woff2"),
-    url(../webfonts/pro-fa-solid-900-5.8.2.woff) format("woff"),
-    url(../webfonts/pro-fa-solid-900-5.8.2.ttf) format("truetype"),
-    url(../webfonts/pro-fa-solid-900-5.8.2.svg#fontawesome) format("svg");
-  unicode-range: U+f560;
 }
 @font-face {
   font-family: "Font Awesome 5 Pro";
@@ -15853,20 +14821,6 @@
   font-style: normal;
   font-weight: 900;
   font-display: block;
-  src: url(../webfonts/pro-fa-solid-900-5.11.2.eot);
-  src: url(../webfonts/pro-fa-solid-900-5.11.2.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-solid-900-5.11.2.woff2) format("woff2"),
-    url(../webfonts/pro-fa-solid-900-5.11.2.woff) format("woff"),
-    url(../webfonts/pro-fa-solid-900-5.11.2.ttf) format("truetype"),
-    url(../webfonts/pro-fa-solid-900-5.11.2.svg#fontawesome) format("svg");
-  unicode-range: U+f488, U+f8b7, U+f8f3;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
   src: url(../webfonts/pro-fa-solid-900-5.12.0.eot);
   src: url(../webfonts/pro-fa-solid-900-5.12.0.eot?#iefix)
       format("embedded-opentype"),
@@ -15893,62 +14847,6 @@
   unicode-range: U+f5d3, U+f657, U+f672, U+f6d4, U+f762, U+f8ba, U+f8d4,
     U+f8f4-f8fe, U+f900-f904, U+f906, U+f908-f912, U+f914-f919, U+f91b-f91d,
     U+f91f-f940, U+f942-f948, U+f94a-f950;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-solid-900-5.12.1.eot);
-  src: url(../webfonts/pro-fa-solid-900-5.12.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-solid-900-5.12.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-solid-900-5.12.1.woff) format("woff"),
-    url(../webfonts/pro-fa-solid-900-5.12.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-solid-900-5.12.1.svg#fontawesome) format("svg");
-  unicode-range: U+f017, U+f65e;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-solid-900-5.12.1.eot);
-  src: url(../webfonts/pro-fa-solid-900-5.12.1.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-solid-900-5.12.1.woff2) format("woff2"),
-    url(../webfonts/pro-fa-solid-900-5.12.1.woff) format("woff"),
-    url(../webfonts/pro-fa-solid-900-5.12.1.ttf) format("truetype"),
-    url(../webfonts/pro-fa-solid-900-5.12.1.svg#fontawesome) format("svg");
-  unicode-range: U+f317-f319, U+f6c6, U+f951, U+f953-f954, U+f958;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-solid-900-5.13.0.eot);
-  src: url(../webfonts/pro-fa-solid-900-5.13.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-solid-900-5.13.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-solid-900-5.13.0.woff) format("woff"),
-    url(../webfonts/pro-fa-solid-900-5.13.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-solid-900-5.13.0.svg#fontawesome) format("svg");
-  unicode-range: U+f95b-f96c, U+f96e-f972, U+f974-f976;
-}
-@font-face {
-  font-family: "Font Awesome 5 Pro";
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-  src: url(../webfonts/pro-fa-solid-900-5.13.0.eot);
-  src: url(../webfonts/pro-fa-solid-900-5.13.0.eot?#iefix)
-      format("embedded-opentype"),
-    url(../webfonts/pro-fa-solid-900-5.13.0.woff2) format("woff2"),
-    url(../webfonts/pro-fa-solid-900-5.13.0.woff) format("woff"),
-    url(../webfonts/pro-fa-solid-900-5.13.0.ttf) format("truetype"),
-    url(../webfonts/pro-fa-solid-900-5.13.0.svg#fontawesome) format("svg");
-  unicode-range: U+f959-f95a, U+f96d, U+f973;
 }
 .fa,
 .fas {

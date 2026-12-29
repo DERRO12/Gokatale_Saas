@@ -38,7 +38,6 @@
       let outlet_tax_registration_no = $("#outlet_tax_registration_no").val();
       let associate_user_name = $("#associate_user_name").val();
       let invoice_footer = $("#invoice_footer").val();
-      let invoice_powered_by = "Powered by mauzobooks.com 256755933629";
       let inv_total_item = $("#inv_total_item").val();
       let inv_total = $("#inv_total").val();
       let inv_sub_total = $("#inv_sub_total").val();
@@ -3291,7 +3290,7 @@
                         <div id="receiptData">
                             <div id="receipt-data">
                                 <div class="text-center">
-                                <img alt="`+outlet_name+`" src="${base_url}images/`+invoice_logo+`">
+                                `+(invoice_logo ? `<img alt="`+outlet_name+`" src="${base_url}images/`+invoice_logo+`">` : "")+`
                                 <h3 class="invoice-print-title"> `+outlet_name+` </h3> 
                                 `+text_no_str+`
                                     <p class="p_txt">
@@ -3537,7 +3536,6 @@
                                 </table>
                             <p style="text-align:center;margin:0px">` + (order.paid_date_time) + `</p>
                                 <p style="text-align:center;margin:0px"> `+invoice_footer+`</p><p style="text-align:center;margin:2px 0 0;font-size:10px">`+($("#gk_powered").val() || "")+`</p>
-                                <p style="text-align:center;margin:0px">`+invoice_powered_by+`</p>
                                 <br>
                                 <div class="text-center"><div id="`+qrcode_id+`"></div></div>
                             </div>
@@ -3631,7 +3629,7 @@
                         <div id="receiptData">
                             <div id="receipt-data">
                                 <div class="text-center">
-                                <img alt="`+outlet_name+`" src="${base_url}images/`+invoice_logo+`">
+                                `+(invoice_logo ? `<img alt="`+outlet_name+`" src="${base_url}images/`+invoice_logo+`">` : "")+`
                                 <h3 class="invoice-print-title"> `+outlet_name+` </h3> 
                                 `+text_no_str+`
                                     <p class="p_txt">

@@ -14,6 +14,8 @@
   # This is Common_model Model
   ###########################################################
  */
+require_once APPPATH . 'hooks/Gk_ownership.php';
+
 class Common_model extends CI_Model {
     public function __construct(){
         parent::__construct();
@@ -653,6 +655,7 @@ class Common_model extends CI_Model {
      * @param string
      */
     public function deleteStatusChange($id, $table_name) {
+        if (!Gk_ownership::owns($table_name, $id)) return;   // another business's record
         $this->db->set('del_status', "Deleted");
         $this->db->where('id', $id);
         $this->db->update($table_name);
@@ -708,6 +711,7 @@ class Common_model extends CI_Model {
      * @param string
      */
     public function getDataById($id, $table_name) {
+        if (!Gk_ownership::owns($table_name, $id, true)) return null;   // another business's record
         $this->db->select("*");
         $this->db->from($table_name);
         $this->db->where("id", $id);
@@ -778,6 +782,7 @@ class Common_model extends CI_Model {
      * @param string
      */
     public function updateInformation($data, $id, $table_name) {
+        if (!Gk_ownership::owns($table_name, $id)) return;   // another business's record
         $this->db->where('id', $id);
         $this->db->update($table_name, $data);
     }

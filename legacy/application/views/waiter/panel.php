@@ -64,7 +64,7 @@ $mode = APPLICATION_lcl;
     <link href="<?php echo base_url(); ?>frequent_changing/waiter_panel/css/lobster.css" rel="stylesheet">
     <link rel="stylesheet" href="<?php echo base_url(); ?>assets/bower_components/select2/dist/css/select2.min.css">
     <link rel="stylesheet" href="<?php echo base_url(); ?>asset/plugins/iCheck/minimal/color-scheme.css">
-    <link rel="stylesheet" href="//code.jquery.com/ui/1.12.1/themes/base/jquery-ui.css">
+    <link rel="stylesheet" href="<?php echo base_url(); ?>assets/POS/css/jquery-ui.css">
     <link rel="stylesheet" href="<?php echo base_url(); ?>assets/dist/css/common.css">
     <link rel="stylesheet" href="<?php echo base_url(); ?>assets/dist/css/custom/waiterPanel.css">
     <link rel="stylesheet" href="<?php echo base_url(); ?>frequent_changing/kitchen_panel/css/custom_kitchen_panel.css">

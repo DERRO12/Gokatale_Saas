@@ -653,7 +653,7 @@ class FoodMenu extends Cl_Controller {
         if ($_FILES['userfile']['name'] != "") {
             if ($_FILES['userfile']['name'] == "Food_Menu_Upload.xlsx") {
                 //Path of files were you want to upload on localhost (C:/xampp/htdocs/ProjectName/uploads/excel/)
-                $configUpload['upload_path'] = FCPATH . 'asset/excel/';
+                $configUpload['upload_path'] = APPPATH . 'cache/';
                 $configUpload['allowed_types'] = 'xls|xlsx';
                 $configUpload['max_size'] = '5000';
                 $this->load->library('upload', $configUpload);
@@ -666,7 +666,7 @@ class FoodMenu extends Cl_Controller {
                     //Set to read only
                     $objReader->setReadDataOnly(true);
                     //Load excel file
-                    $objPHPExcel = $objReader->load(FCPATH . 'asset/excel/' . $file_name);
+                    $objPHPExcel = $objReader->load(APPPATH . 'cache/' . $file_name);
                     $totalrows = $objPHPExcel->setActiveSheetIndex(0)->getHighestRow();   //Count Numbe of rows avalable in excel
                     $objWorksheet = $objPHPExcel->setActiveSheetIndex(0);
 
@@ -866,15 +866,15 @@ class FoodMenu extends Cl_Controller {
                                 endif;
 
                             }
-                            unlink(FCPATH . 'asset/excel/' . $file_name); //File Deleted After uploading in database .
+                            unlink(APPPATH . 'cache/' . $file_name); //File Deleted After uploading in database .
                             $this->session->set_flashdata('exception', 'Imported successfully!');
                             redirect('foodMenu/foodMenus');
                         } else {
-                            unlink(FCPATH . 'asset/excel/' . $file_name); //File Deleted After uploading in database .
+                            unlink(APPPATH . 'cache/' . $file_name); //File Deleted After uploading in database .
                             $this->session->set_flashdata('exception_err', "Required Data Missing:$arrayerror");
                         }
                     } else {
-                        unlink(FCPATH . 'asset/excel/' . $file_name); //File Deleted After uploading in database .
+                        unlink(APPPATH . 'cache/' . $file_name); //File Deleted After uploading in database .
                         $this->session->set_flashdata('exception_err', "Entry is more than 50 or No entry found.");
                     }
                 } else {
@@ -1005,7 +1005,7 @@ class FoodMenu extends Cl_Controller {
         if ($_FILES['userfile']['name'] != "") {
             if ($_FILES['userfile']['name'] == "Food_Menu_Ingredients_Upload.xlsx") {
                 //Path of files were you want to upload on localhost (C:/xampp/htdocs/ProjectName/uploads/excel/)
-                $configUpload['upload_path'] = FCPATH . 'asset/excel/';
+                $configUpload['upload_path'] = APPPATH . 'cache/';
                 $configUpload['allowed_types'] = 'xls|xlsx';
                 $configUpload['max_size'] = '5000';
                 $this->load->library('upload', $configUpload);
@@ -1018,7 +1018,7 @@ class FoodMenu extends Cl_Controller {
                     //Set to read only
                     $objReader->setReadDataOnly(true);
                     //Load excel file
-                    $objPHPExcel = $objReader->load(FCPATH . 'asset/excel/' . $file_name);
+                    $objPHPExcel = $objReader->load(APPPATH . 'cache/' . $file_name);
                     $totalrows = $objPHPExcel->setActiveSheetIndex(0)->getHighestRow();   //Count Numbe of rows avalable in excel
                     $objWorksheet = $objPHPExcel->setActiveSheetIndex(0);
                     //loop from first data untill last data
@@ -1137,19 +1137,19 @@ class FoodMenu extends Cl_Controller {
                                         $this->Common_model->insertInformation($food_menu_ingredient_info, "tbl_food_menus_ingredients");
                                     }
                                 }
-                                unlink(FCPATH . 'asset/excel/' . $file_name); //File Deleted After uploading in database .
+                                unlink(APPPATH . 'cache/' . $file_name); //File Deleted After uploading in database .
                                 $this->session->set_flashdata('exception', 'Imported successfully!');
                                 redirect('foodMenu/foodMenus');
                             } else {
-                                unlink(FCPATH . 'asset/excel/' . $file_name); //File Deleted After uploading in database .
+                                unlink(APPPATH . 'cache/' . $file_name); //File Deleted After uploading in database .
                                 $this->session->set_flashdata('exception_err', "Required Data Missing:$arrayerror");
                             }
                         }else{
-                            unlink(FCPATH . 'asset/excel/' . $file_name); //File Deleted After uploading in database .
+                            unlink(APPPATH . 'cache/' . $file_name); //File Deleted After uploading in database .
                             $this->session->set_flashdata('exception_err', "You can not upload more than 10 food menus at a time.");
                         }
                     } else {
-                        unlink(FCPATH . 'asset/excel/' . $file_name); //File Deleted After uploading in database .
+                        unlink(APPPATH . 'cache/' . $file_name); //File Deleted After uploading in database .
                         $this->session->set_flashdata('exception_err', "No entry found.");
                     }
                 } else {

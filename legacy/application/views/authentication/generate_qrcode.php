@@ -33,6 +33,10 @@
 
     <div class="box-wrapper">
         <div class="table-box">
+            <?php $gk_o = $this->db->select('gk_wa_enabled')->where('id', (int) $this->session->userdata('outlet_id'))->get('tbl_outlets')->row();
+            if (!$gk_o || !$gk_o->gk_wa_enabled): ?>
+                <div class="alert alert-warning mt-3">Customers who scan these codes order on your own order page, and it is off now. <a href="<?php echo base_url('whatsapp-orders'); ?>">Turn on orders</a> first.</div>
+            <?php endif; ?>
             <?php echo form_open(base_url() . 'setting/tableQrcodeGenerator/'.(isset($company) && $company->id?$company->id:''), $arrayName = array('id' => 'update_tax_setting','enctype'=>'multipart/form-data')) ?>
             <div class="box-body">
                 <div class="row">

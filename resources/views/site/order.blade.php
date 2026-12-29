@@ -114,13 +114,14 @@ h2{font-size:15px;margin:18px 4px 8px;color:#456}
 @else
   <div class="cats" id="cats"><button class="on" data-c="">All</button>@foreach (array_keys($catalog) as $c)<button data-c="{{ $c }}">{{ $c }}</button>@endforeach</div>
   <main id="list">
+    @if ($table)<div class="note"><b>Table {{ $table->name }}</b>. Pick what you want and send it; we bring it to your table.</div>@endif
     @if ($outlet->gk_wa_note)<div class="note">{{ $outlet->gk_wa_note }}</div>@endif
     @foreach ($catalog as $cat => $rows)
       <section data-cat="{{ $cat }}"><h2>{{ $cat }}</h2>
       @foreach ($rows as $r)
-        <div class="item" data-id="{{ $r['id'] }}" data-name="{{ $r['name'] }}" data-price="{{ $r['price'] }}" data-dprice="{{ $r['dprice'] }}" data-s="{{ mb_strtolower($r['name'].' '.$cat) }}">
+        <div class="item" data-id="{{ $r['id'] }}" data-name="{{ $r['name'] }}" data-price="{{ $table ? $r['tprice'] : $r['price'] }}" data-dprice="{{ $r['dprice'] }}" data-s="{{ mb_strtolower($r['name'].' '.$cat) }}">
           @if ($r['photo'])<img src="{{ $r['photo'] }}" alt="{{ $r['name'] }} at {{ $company->business_name }}" loading="lazy">@else<div class="ph">{{ mb_strtoupper(mb_substr($r['name'], 0, 1)) }}</div>@endif
-          <div class="t"><b>{{ $r['name'] }}</b>@if ($r['desc'])<small>{{ $r['desc'] }}</small>@endif<div class="pr">{{ $currency }} {{ number_format($r['price']) }}</div></div>
+          <div class="t"><b>{{ $r['name'] }}</b>@if ($r['desc'])<small>{{ $r['desc'] }}</small>@endif<div class="pr">{{ $currency }} {{ number_format($table ? $r['tprice'] : $r['price']) }}</div></div>
           <div class="qty"><button type="button" class="m" data-d="-1" hidden>−</button><span hidden>0</span><button type="button" data-d="1">+</button></div>
         </div>
       @endforeach
@@ -136,7 +137,8 @@ h2{font-size:15px;margin:18px 4px 8px;color:#456}
       <h3>Your details</h3>
       <label for="n">Your name</label><input id="n" name="name" autocomplete="name" required maxlength="120">
       <label for="p">Your phone number</label><input id="p" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX" required maxlength="30">
-      @if ($outlet->gk_wa_delivery)
+      @if ($table)<input type="radio" name="type" value="table" checked hidden><p style="margin:10px 0 0">For table <b>{{ $table->name }}</b></p>
+      @elseif ($outlet->gk_wa_delivery)
       <label>How do you want it?</label>
       <div class="seg"><label><input type="radio" name="type" value="pickup" checked> I'll pick it up</label><label><input type="radio" name="type" value="delivery"> Deliver to me</label></div>
       <div id="addrBox" hidden><label for="a">Delivery address</label><input id="a" name="address" maxlength="255" placeholder="Area, street, landmark"></div>
@@ -193,7 +195,7 @@ h2{font-size:15px;margin:18px 4px 8px;color:#456}
   document.getElementById('f').onsubmit = function (e) {
     e.preventDefault(); var err = document.getElementById('err'), send = document.getElementById('send'); err.hidden = true;
     var body = { name: document.getElementById('n').value.trim(), phone: document.getElementById('p').value.trim(), type: type(),
-      address: (document.getElementById('a') || {}).value || '', note: document.getElementById('no').value.trim(), outlet_id: {{ $outlet->id }},
+      address: (document.getElementById('a') || {}).value || '', note: document.getElementById('no').value.trim(), outlet_id: {{ $outlet->id }}, table: {{ $table->id ?? 0 }},
       items: Object.keys(cart).map(function (id) { return { id: +id, qty: cart[id] }; }) };
     if (!body.name || body.phone.replace(/\D/g, '').length < 9) { err.textContent = 'Please type your name and phone number.'; err.hidden = false; return; }
     if (body.type === 'delivery' && !body.address.trim()) { err.textContent = 'Please type where to deliver.'; err.hidden = false; return; }

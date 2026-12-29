@@ -138,7 +138,7 @@
           <span><span class="gkwa-b {{ $labels[$o->status][1] ?? 'mute' }}">{{ $labels[$o->status][0] ?? $o->status }}</span> <small class="gk-help">{{ \Carbon\Carbon::parse($o->created_at)->diffForHumans() }}</small></span></header>
         <ul>@foreach ($items as $i)<li>{{ $i['qty'] }} x {{ $i['name'] }} <span class="gk-help">{{ $money($i['qty'] * $i['price']) }}</span></li>@endforeach</ul>
         <div><b>{{ $money($o->total) }}</b> @if ((float) $o->delivery_fee > 0)<span class="gk-help">(delivery {{ $money($o->delivery_fee) }})</span>@endif ·
-          {{ $o->type === 'delivery' ? 'Deliver to: '.$o->address : 'Pickup' }}@if ($o->note) · <i>{{ $o->note }}</i>@endif</div>
+          {{ ['delivery' => 'Deliver to: ', 'table' => 'Table: '][$o->type] ?? 'Pickup' }}{{ $o->type !== 'pickup' ? $o->address : '' }}@if ($o->note) · <i>{{ $o->note }}</i>@endif</div>
         <div class="act">
           @if ($o->status === 'new')<button class="gk-btn gk-btn-primary gk-btn-sm" data-st="accepted">Accept and tell customer</button>@endif
           @if (in_array($o->status, ['new', 'accepted']))<button class="gk-btn gk-btn-ghost gk-btn-sm" data-st="ready">{{ $o->type === 'delivery' ? 'On the way' : 'Ready for pickup' }}</button>@endif

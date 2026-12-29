@@ -387,10 +387,13 @@ class Sale extends Cl_Controller {
         }
         $objPHPExcel->getActiveSheet()->getStyle('D')->getAlignment()->setWrapText(true);
         $objWriter  = new PHPExcel_Writer_Excel2007($objPHPExcel);
-        $objWriter->save("asset/excel/".$fileName.'.xlsx');
-        // download file
-        header("Content-Type: application/vnd.ms-excel");
-        redirect(base_url()."asset/excel/".$fileName.'.xlsx');
+        // Straight to the browser: a copy kept in a web folder could be opened by anyone who guesses its name.
+        while (ob_get_level()) ob_end_clean();
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment; filename="'.$fileName.'.xlsx"');
+        header('Cache-Control: private, no-store');
+        $objWriter->save('php://output');
+        exit;
     }
 
     /**
@@ -3762,6 +3765,7 @@ We hope to see you again!";
         $data['future_sale_status'] = $status;
         $data['self_order_status'] = "Decline";
         $this->db->where('sale_no', $sale_no);
+        $this->db->where('outlet_id', $this->session->userdata('outlet_id'));
         $this->db->update('tbl_kitchen_sales', $data);
         echo json_encode("success");
     }
@@ -4828,12 +4832,12 @@ We hope to see you again!";
     }
     public function removePulledTableData(){
         $sale_no = escape_output($_POST['sale_no']);
-        $this->db->delete("tbl_running_order_tables", array("sale_no" => $sale_no));
+        $this->db->delete("tbl_running_order_tables", array("sale_no" => $sale_no, "outlet_id" => $this->session->userdata('outlet_id')));
     }
     public function remove_table(){
         $sale_no = escape_output($_POST['sale_no']);
         $table_id = escape_output($_POST['table_id']);
-        $this->db->delete("tbl_running_order_tables", array("sale_no" => $sale_no,"table_id" => $table_id));
+        $this->db->delete("tbl_running_order_tables", array("sale_no" => $sale_no,"table_id" => $table_id, "outlet_id" => $this->session->userdata('outlet_id')));
         echo json_encode("success");
     }
     /**
@@ -4852,7 +4856,7 @@ We hope to see you again!";
         }else{
             $role = $this->session->userdata('role');
             if($role=="Admin"){
-                $data['is_deletxe_receiver_admin'] = 3;
+                $data['is_delete_receiver_admin'] = 3;
             }else{
                 $data['is_delete_receiver'] = 3;
             }
