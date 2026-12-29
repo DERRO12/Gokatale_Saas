@@ -41,7 +41,7 @@ class ReleaseController extends Controller
             'notes' => ['nullable', 'string', 'max:4000'],
             'min_supported_version' => ['nullable', self::VERSION],
             'rollout_percent' => ['required', 'integer', 'min:1', 'max:100'],
-        ], ['version.regex' => 'Enter the version like 2.9.0.']);
+        ], ['version.regex' => 'Enter the version like 1.3.2.']);
 
         $source = 'link';
         $url = $d['download_url'] ?? null;
@@ -50,9 +50,14 @@ class ReleaseController extends Controller
         if ($request->hasFile('package')) {
             // Stored on the public disk and served from this server; size and SHA-256 are measured.
             $file = $request->file('package');
+            // The number must be the one inside the app, or every device installs the same file again and again.
+            $trim = fn (string $v) => preg_replace('/(\.0+)+$/', '', $v);
+            if (preg_match('/(\d+(?:\.\d+){1,3})/', $file->getClientOriginalName(), $m) && $trim($m[1]) !== $trim($d['version'])) {
+                return back()->withInput()->withErrors(['version' => "This file is version {$m[1]}, but you typed {$d['version']}. Type {$m[1]}, or the apps would keep updating over and over."]);
+            }
             $name = "{$d['platform']}-{$d['version']}-".Str::lower(Str::random(8)).'.'.$file->getClientOriginalExtension();
             $path = $file->storeAs('releases', $name, 'public');
-            $full = storage_path('app/public/'.$path);
+            $full = \Illuminate\Support\Facades\Storage::disk('public')->path($path);
             $sha = hash_file('sha256', $full);
             $size = filesize($full);
             $url = asset('storage/'.$path);

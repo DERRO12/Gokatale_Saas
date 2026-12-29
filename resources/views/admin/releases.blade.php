@@ -50,9 +50,9 @@
       <h3 style="font-size:16px">Publish an update</h3>
       <div class="gk-row">
         <div class="gk-field"><label>App</label><select name="platform"><option value="windows">Windows till</option><option value="android">Android</option><option value="ios">iOS</option></select></div>
-        <div class="gk-field"><label>Version</label><input type="text" name="version" value="{{ old('version') }}" placeholder="2.9.0" required></div>
+        <div class="gk-field"><label>Version</label><input type="text" name="version" value="{{ old('version') }}" placeholder="The number in the file name" required></div>
       </div>
-      <div class="gk-field"><label>Upload the file (.exe, .msi, .apk), up to {{ $uploadLimit }}</label><input type="file" name="package" accept=".exe,.msi,.apk,.aab,.zip"></div>
+      <div class="gk-field"><label>Upload the file (.exe, .msi, .apk), up to {{ $uploadLimit }}</label><input type="file" name="package" accept=".exe,.msi,.apk,.aab,.zip" onchange="var m=(this.value.split(/[\\/]/).pop().match(/\d+(\.\d+){1,3}/)||[])[0];if(m)this.form.version.value=m"></div>
       <div class="gk-field"><label>Or a download link (Play Store or App Store link for store apps)</label><input type="url" name="download_url" value="{{ old('download_url') }}" placeholder="https://..."></div>
       <div class="gk-field"><label>SHA-256 (only for links; uploads are measured for you)</label><input type="text" name="sha256" value="{{ old('sha256') }}"></div>
       <div class="gk-field"><label>What's new</label><textarea name="notes" rows="4">{{ old('notes') }}</textarea></div>
