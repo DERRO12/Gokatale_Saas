@@ -686,6 +686,7 @@ foreach ($notifications as $single_notification){
 <?php $gk_bl = (array) $this->session->userdata('gk_blocked_modules'); ?>
 <?php $gk_rooms = !in_array(900, $gk_bl, true) && $is_self_order != 'Yes' && $is_online_order != 'Yes' && $this->db->query("SELECT 1 FROM tbl_companies WHERE id=? AND gk_business_type='hotel'", array((int) $this->session->userdata('company_id')))->num_rows() > 0; ?>
 <body <?php if ($gk_rooms) echo 'data-gk-rooms="'.base_url('hotel/in-house').'" '; ?>class="<?php echo $gk_retail ? 'gk-retail' : ''; ?><?php echo in_array(280, $gk_bl, true) ? ' gk-no-tables' : ''; ?><?php echo in_array(98, $gk_bl, true) ? ' gk-no-kitchen' : ''; ?><?php echo in_array(118, $gk_bl, true) ? ' gk-no-promo' : ''; ?>">
+<?php if ($gk_retail): ?><link rel="stylesheet" href="<?php echo base_url('assets/gokatale/gk-pos-shop.css'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-pos-shop.css'); ?>"><?php endif; ?>
     <?php $this->view('sale/POS/hidden_input_html'); ?>
 
     <?php
@@ -4876,6 +4877,7 @@ document.addEventListener('beforeinput', function (e) {
     if (r && !Number(r.value) && e.target.matches && e.target.matches('#modal_discount, #sub_total_discount1, #sub_total_discount_finalize')) { e.preventDefault(); toastr['error']('Your role does not allow discounts.', ''); }
 }, true);</script>
 <?php if ($gk_retail): ?><script src="<?php echo base_url('assets/gokatale/gk-stock.js'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-stock.js'); ?>"></script>
+<script src="<?php echo base_url('assets/gokatale/gk-pos-shop.js'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-pos-shop.js'); ?>"></script>
 <script src="<?php echo base_url('assets/gokatale/gk-retail.js'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-retail.js'); ?>"></script><?php endif; ?>
 <script src="<?php echo base_url('assets/gokatale/gk-wa-pos.js'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-wa-pos.js'); ?>"></script>
 <?php $this->load->helper('gk'); echo gk_ai_tag('edge'); ?>
