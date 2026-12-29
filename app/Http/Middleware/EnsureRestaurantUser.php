@@ -35,7 +35,7 @@ class EnsureRestaurantUser
             $this->subscriptions->syncLegacyAccess($company);   // an ended trial moves to the free plan
             $company->refresh();
         }
-        if (! $company || (! $company->isPlatform() && ! $support && ! $this->subscriptions->state($company)['can_use'])) {
+        if (! $company || $company->del_status !== 'Live' || (! $company->isPlatform() && ! $support && ! $this->subscriptions->state($company)['can_use'])) {
             return $this->toLogin($request);
         }
 

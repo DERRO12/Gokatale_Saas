@@ -232,9 +232,12 @@ cat > /etc/nginx/sites-available/gokatale <<NGINX
 # Scripts and styles without a version in their address are checked again after an hour, so a fix reaches every till the same
 # day. With the time of their last change in it (Gk_asset_versions.php) they are kept: a changed file has a new address.
 map \$request_uri \$gk_expires { default 7d; "~*\\.(js|css)$" 1h; "~*\\.(js|css)[?]v=[^&]*[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]$" 365d; }
+# A picture or page someone uploaded must never run a script as if it were ours.
+map \$uri \$gk_upload_csp { default ""; "~*^/(uploads|storage|images|qr_code)/.*\.(svg|html?|xml|xhtml)$" "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:"; }
 server {
     listen 127.0.0.1:80;
     server_name $HOST www.$HOST;
+    server_tokens off;
     root $APP/public;
     index index.php;
     client_max_body_size 310m;   # app uploads (.exe, .apk) in Super admin, App versions
@@ -256,11 +259,12 @@ server {
     location ~ ^/(asset|assets|images|uploads|frequent_changing|qr_code|print_server|Twilio|op)/ {
         location ~ \.php\d?$ { return 404; }
         expires \$gk_expires; access_log off;
+        add_header X-Content-Type-Options nosniff; add_header Content-Security-Policy \$gk_upload_csp;
         try_files \$uri @legacy_static;
     }
-    location @legacy_static { root $APP/legacy; expires \$gk_expires; access_log off; try_files \$uri /index.php?\$query_string; }
+    location @legacy_static { add_header X-Content-Type-Options nosniff; add_header Content-Security-Policy \$gk_upload_csp; root $APP/legacy; expires \$gk_expires; access_log off; try_files \$uri /index.php?\$query_string; }
 
-    location / { try_files \$uri \$uri/ /index.php?\$query_string; }
+    location / { add_header X-Content-Type-Options nosniff; add_header Content-Security-Policy \$gk_upload_csp; try_files \$uri \$uri/ /index.php?\$query_string; }
 
     location ~ \.php$ {
         include snippets/fastcgi-php.conf;

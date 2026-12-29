@@ -160,7 +160,7 @@ class FoodMenu extends Cl_Controller {
     public function get_unit_id($ingredint_unit) {
         $company_id = $this->session->userdata('company_id');
         $user_id = $this->session->userdata('user_id');
-        $id = $this->db->query("SELECT id FROM tbl_units WHERE company_id=$company_id and unit_name=" . $this->db->escape($ingredint_unit) . "")->row('id');
+        $id = $this->db->query("SELECT id FROM tbl_units WHERE company_id=".(int) $company_id." and unit_name=" . $this->db->escape($ingredint_unit) . "")->row('id');
         if ($id != '') {
             return $id;
         } else {
@@ -950,7 +950,7 @@ class FoodMenu extends Cl_Controller {
     public function get_foodmenu_ct_id_byname($category) {
         $company_id = $this->session->userdata('company_id');
         $user_id = $this->session->userdata('user_id');
-        $id = $this->db->query("SELECT id FROM tbl_food_menu_categories WHERE company_id=$company_id and user_id=$user_id and category_name=" . $this->db->escape($category) . " and del_status='Live'")->row('id');
+        $id = $this->db->query("SELECT id FROM tbl_food_menu_categories WHERE company_id=".(int) $company_id." and user_id=".(int) $user_id." and category_name=" . $this->db->escape($category) . " and del_status='Live'")->row('id');
         if ($id != '') {
             return $id;
         } else {
@@ -970,7 +970,7 @@ class FoodMenu extends Cl_Controller {
     public function get_foodmenu_vat_id_byname($vat_name, $vat_percent) {
         $company_id = $this->session->userdata('company_id');
         $user_id = $this->session->userdata('user_id');
-        $id = $this->db->query("SELECT id FROM tbl_vats WHERE company_id=$company_id and name=" . $this->db->escape($vat_name) . "")->row('id');
+        $id = $this->db->query("SELECT id FROM tbl_vats WHERE company_id=".(int) $company_id." and name=" . $this->db->escape($vat_name) . "")->row('id');
         if ($id) {
             return $id;
         } else {

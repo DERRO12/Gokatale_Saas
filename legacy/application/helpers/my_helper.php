@@ -1,4 +1,11 @@
 <?php
+    require_once __DIR__ . '/../../../resources/gk/security.php';
+
+    /** A value put between quotes inside an SQL text, made safe: a quote in it cannot end the text early. */
+    function gk_sql($value) {
+        return get_instance()->db->escape_str(is_scalar($value) ? (string) $value : '');
+    }
+
     /**
      * return  characters to HTML entities.
      * @return string
@@ -17,7 +24,7 @@
         $CI = & get_instance();
         $company_id = 1;
         
-        $id = $CI->db->query("SELECT id FROM tbl_customers WHERE company_id=$company_id and phone='" . $phone . "' and del_status='Live'")->row('id');
+        $id = $CI->db->query("SELECT id FROM tbl_customers WHERE company_id=".(int) $company_id." and phone='" . gk_sql($phone) . "' and del_status='Live'")->row('id');
         if ($id != '') {
             return $id;
         } else {
@@ -670,7 +677,7 @@
     }
     function getOrderNoByOrderId($id) {
         $CI = & get_instance();
-        $user_information = $CI->db->query("SELECT * FROM tbl_kitchen_sales where `id`='$id' AND del_status='Live'")->row();
+        $user_information = $CI->db->query("SELECT * FROM tbl_kitchen_sales where `id`='".gk_sql($id)."' AND del_status='Live'")->row();
 
         if(isset($user_information) && $user_information){
             return $user_information;
@@ -682,7 +689,7 @@
         $CI = & get_instance();
         $company_id = 1;
         if($company_id){
-            $outlet_info = $CI->db->query("SELECT * FROM tbl_companies where `id`='$company_id'")->row();
+            $outlet_info = $CI->db->query("SELECT * FROM tbl_companies where `id`='".gk_sql($company_id)."'")->row();
             return isset($outlet_info->tax_is_gst) && $outlet_info->tax_is_gst?$outlet_info->tax_is_gst:'No';
         }else{
             return "No";
@@ -919,8 +926,8 @@
         static $cache_outlet_id = null;
         if ($cache === null || $cache_outlet_id !== $outlet_id) {
             if ($outlet_id) {
-                $due_rows = $CI->db->query("SELECT customer_id, SUM(due_amount) as due FROM tbl_sales WHERE outlet_id=$outlet_id and del_status='Live' and order_status='3' GROUP BY customer_id")->result();
-                $payment_rows = $CI->db->query("SELECT customer_id, SUM(amount) as amount FROM tbl_customer_due_receives WHERE outlet_id=$outlet_id and del_status='Live' GROUP BY customer_id")->result();
+                $due_rows = $CI->db->query("SELECT customer_id, SUM(due_amount) as due FROM tbl_sales WHERE outlet_id=".(int) $outlet_id." and del_status='Live' and order_status='3' GROUP BY customer_id")->result();
+                $payment_rows = $CI->db->query("SELECT customer_id, SUM(amount) as amount FROM tbl_customer_due_receives WHERE outlet_id=".(int) $outlet_id." and del_status='Live' GROUP BY customer_id")->result();
             } else {
                 $due_rows = $CI->db->query("SELECT customer_id, SUM(due_amount) as due FROM tbl_sales WHERE del_status='Live' and order_status='3' GROUP BY customer_id")->result();
                 $payment_rows = $CI->db->query("SELECT customer_id, SUM(amount) as amount FROM tbl_customer_due_receives WHERE del_status='Live' GROUP BY customer_id")->result();
@@ -964,7 +971,7 @@
             $company_id = $CI->session->userdata('company_id');
         }
         if($service_type && $service_type =="fTzfWnSWR" && str_rot13($company->languge_manifesto?$company->languge_manifesto:'xx') =="fTzfWnSWIR" &&  file_exists(APPPATH.'controllers/Service.php')){
-            $plugin = $result = $CI->db->query("SELECT * FROM tbl_plugins WHERE del_status='Live' AND bestoro='$service_type' AND active_status='Active'")->result();
+            $plugin = $result = $CI->db->query("SELECT * FROM tbl_plugins WHERE del_status='Live' AND bestoro='".gk_sql($service_type)."' AND active_status='Active'")->result();
             if($plugin){
                 if($company_id==1 && $user_id==1){
                     $status = true;
@@ -1016,7 +1023,7 @@
             $company_id = $CI->session->userdata('company_id');
         }
         if($service_type && $service_type =="fTzfWnSWR" && str_rot13($company->languge_manifesto) =="fTzfWnSWIR" &&  file_exists(APPPATH.'controllers/Service.php')){
-            $plugin = $result = $CI->db->query("SELECT * FROM tbl_plugins WHERE del_status='Live' AND bestoro='$service_type' AND active_status='Active'")->row();
+            $plugin = $result = $CI->db->query("SELECT * FROM tbl_plugins WHERE del_status='Live' AND bestoro='".gk_sql($service_type)."' AND active_status='Active'")->row();
             if($plugin){
                 if($company_id==1){
                     $status = true;
@@ -1043,7 +1050,7 @@
         }else{
             $service_type = str_rot13($service_type);
             if($service_type && $service_type =="fTzfWnSWR" && str_rot13($company->languge_manifesto?$company->languge_manifesto:'xx') =="fTzfWnSWIR" &&  file_exists(APPPATH.'controllers/Service.php')){
-                $plugin = $result = $CI->db->query("SELECT * FROM tbl_plugins WHERE del_status='Live' AND bestoro='$service_type' AND active_status='Active'")->row();
+                $plugin = $result = $CI->db->query("SELECT * FROM tbl_plugins WHERE del_status='Live' AND bestoro='".gk_sql($service_type)."' AND active_status='Active'")->row();
                 if(isset($plugin) && $plugin){
                     $status = true;
                 }
@@ -1115,7 +1122,7 @@
         $status = false;
         $service_type = str_rot13($service_type);
         if($service_type && $service_type =="fTzfWnSWR" && str_rot13($company->languge_manifesto?$company->languge_manifesto:'xx') =="fTzfWnSWIR" &&  file_exists(APPPATH.'controllers/Service.php')){
-            $plugin = $result = $CI->db->query("SELECT * FROM tbl_plugins WHERE del_status='Live' AND bestoro='$service_type' AND active_status='Active'")->row();
+            $plugin = $result = $CI->db->query("SELECT * FROM tbl_plugins WHERE del_status='Live' AND bestoro='".gk_sql($service_type)."' AND active_status='Active'")->row();
             if(isset($plugin) && $plugin){
                 $status = true;
             }
@@ -1138,7 +1145,7 @@
     }
     function getParentNameOnly($id) {
         $CI = & get_instance();
-        $food_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='$id'")->row();
+        $food_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='".gk_sql($id)."'")->row();
         return (isset($food_information->name) && $food_information->name?$food_information->name:'');
     }
     function getSaleDetailsBySaleNo($sale_no) {
@@ -1165,7 +1172,7 @@
     
     function getKitchenItemDetails($sale_id,$food_menu_id) {
         $CI = & get_instance();
-        $user_information = $CI->db->query("SELECT * FROM tbl_kitchen_sales_details where `food_menu_id`='$food_menu_id' AND `sales_id`='$sale_id' AND del_status='Live'")->row();
+        $user_information = $CI->db->query("SELECT * FROM tbl_kitchen_sales_details where `food_menu_id`='".gk_sql($food_menu_id)."' AND `sales_id`='".gk_sql($sale_id)."' AND del_status='Live'")->row();
         if(isset($user_information) && $user_information){
             return $user_information;
         }else{
@@ -1326,7 +1333,7 @@
     }
     function getCustomerData($customer_id) {
         $CI = & get_instance();
-        $information = $CI->db->query("SELECT * FROM tbl_customers where `id`='$customer_id'")->row();
+        $information = $CI->db->query("SELECT * FROM tbl_customers where `id`='".gk_sql($customer_id)."'")->row();
 
         if($information){
             return $information;
@@ -1336,7 +1343,7 @@
     }
     function getCustomerDataByEmail($email) {
         $CI = & get_instance();
-        $information = $CI->db->query("SELECT * FROM tbl_customers where `email`='$email' AND del_status='Live'")->row();
+        $information = $CI->db->query("SELECT * FROM tbl_customers where `email`='".gk_sql($email)."' AND del_status='Live'")->row();
 
         if($information){
             return $information;
@@ -2019,12 +2026,12 @@
             return $result;
         }
         if($company_id==1 && $user_id==1){
-            $result = $CI->db->query("SELECT * FROM tbl_outlets WHERE company_id='$company_id' AND del_status='Live'")->result();
+            $result = $CI->db->query("SELECT * FROM tbl_outlets WHERE company_id='".gk_sql($company_id)."' AND del_status='Live'")->result();
         }else{
             if($role=="Admin"){
-                $result = $CI->db->query("SELECT * FROM tbl_outlets WHERE FIND_IN_SET(`company_id`, '$company_id') AND del_status='Live'")->result();
+                $result = $CI->db->query("SELECT * FROM tbl_outlets WHERE FIND_IN_SET(`company_id`, '".gk_sql($company_id)."') AND del_status='Live'")->result();
             }else{
-                $result = $CI->db->query("SELECT * FROM tbl_outlets WHERE FIND_IN_SET(`id`, '$outlets') AND del_status='Live'")->result();
+                $result = $CI->db->query("SELECT * FROM tbl_outlets WHERE FIND_IN_SET(`id`, '".gk_sql($outlets)."') AND del_status='Live'")->result();
             }
 
         }
@@ -2047,7 +2054,7 @@
             $outlets = 1;
         endif;
         
-        $result = $CI->db->query("SELECT * FROM tbl_outlets WHERE company_id='$company_id' AND del_status='Live'")->result();
+        $result = $CI->db->query("SELECT * FROM tbl_outlets WHERE company_id='".gk_sql($company_id)."' AND del_status='Live'")->result();
 
         if(str_rot13($language_manifesto)!="eriutoeri"):
             $result = $CI->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live' AND id=1")->result();
@@ -2075,7 +2082,7 @@
             $company_id = $CI->session->userdata('online_selected_company');  
         }
 
-        $result = $CI->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live' AND `company_id`='$company_id'")->result();
+        $result = $CI->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live' AND `company_id`='".gk_sql($company_id)."'")->result();
         return $result;
     }
     /**
@@ -2088,7 +2095,7 @@
         $CI = & get_instance();
         $company_id = $CI->session->userdata('company_id');
         $company = $CI->db->query("SELECT * FROM tbl_companies WHERE del_status='Live' ORDER BY id LIMIT 1")->row();
-        $outlet_info1 = $CI->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live'AND company_id='$company_id'")->result();
+        $outlet_info1 = $CI->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live'AND company_id='".gk_sql($company_id)."'")->result();
 
         if(str_rot13($company->language_manifesto)=="eriutoeri"){
             $return_menu = "Outlet/outlets";
@@ -2106,7 +2113,7 @@
      */
     function getOutlets($outlets){
         $CI = & get_instance();
-        $outlet_info1 = $CI->db->query("SELECT * FROM tbl_outlets WHERE FIND_IN_SET(`id`, '$outlets') AND del_status='Live'")->result();
+        $outlet_info1 = $CI->db->query("SELECT * FROM tbl_outlets WHERE FIND_IN_SET(`id`, '".gk_sql($outlets)."') AND del_status='Live'")->result();
         $outlet_names = '';
         if($outlet_info1){
             foreach ($outlet_info1 as $key=>$name){
@@ -2121,7 +2128,7 @@
     }
     function getKitchens($kitchens){
         $CI = & get_instance();
-        $outlet_info1 = $CI->db->query("SELECT * FROM tbl_kitchens WHERE FIND_IN_SET(`id`, '$kitchens') AND del_status='Live'")->result();
+        $outlet_info1 = $CI->db->query("SELECT * FROM tbl_kitchens WHERE FIND_IN_SET(`id`, '".gk_sql($kitchens)."') AND del_status='Live'")->result();
         $outlet_names = '';
         if($outlet_info1){
             foreach ($outlet_info1 as $key=>$name){
@@ -2142,7 +2149,7 @@
      */
     function getOutletNameById($outlet_id){
         $CI = & get_instance();
-        $outlet_info1 = $CI->db->query("SELECT * FROM tbl_outlets WHERE id='$outlet_id' AND del_status='Live'")->row();
+        $outlet_info1 = $CI->db->query("SELECT * FROM tbl_outlets WHERE id='".gk_sql($outlet_id)."' AND del_status='Live'")->row();
         if($outlet_info1){
             return $outlet_info1->outlet_name;
         }else{
@@ -2151,7 +2158,7 @@
     }
     function getRole($role_id){
         $CI = & get_instance();
-        $outlet_info1 = $CI->db->query("SELECT * FROM tbl_roles WHERE id='$role_id' AND del_status='Live'")->row();
+        $outlet_info1 = $CI->db->query("SELECT * FROM tbl_roles WHERE id='".gk_sql($role_id)."' AND del_status='Live'")->row();
         if($outlet_info1){
             return $outlet_info1->role_name;
         }else{
@@ -2166,7 +2173,7 @@
      */
     function totalUsers($company_id) {
         $CI = & get_instance();
-        $total_users = $CI->db->query("SELECT * FROM tbl_users where `company_id`='$company_id'")->num_rows();
+        $total_users = $CI->db->query("SELECT * FROM tbl_users where `company_id`='".gk_sql($company_id)."'")->num_rows();
         return $total_users;
     }
 
@@ -2219,21 +2226,21 @@
                     SELECT DISTINCT sale_no
                     FROM tbl_sales
                     WHERE del_status='Live'
-                    AND outlet_id='$outlet_id'
-                    AND company_id='$company_id'
+                    AND outlet_id='".gk_sql($outlet_id)."'
+                    AND company_id='".gk_sql($company_id)."'
                 )
                 AND del_status='Live'
                 AND is_accept=1
-                AND company_id='$company_id'
-                AND outlet_id='$outlet_id'
-                AND order_receiving_id_admin='$user_id'
+                AND company_id='".gk_sql($company_id)."'
+                AND outlet_id='".gk_sql($outlet_id)."'
+                AND order_receiving_id_admin='".gk_sql($user_id)."'
             ")->result();
         }
 
         $counter_filter = '';
         if($designation=="Cashier" && $CI->session->userdata('counter_id')){
             $counter_id = (int)$CI->session->userdata('counter_id');
-            $counter_filter = "AND counter_id='$counter_id'";
+            $counter_filter = "AND counter_id='".gk_sql($counter_id)."'";
         }
 
         if($designation=="Cashier"){
@@ -2249,13 +2256,13 @@
                     SELECT DISTINCT sale_no
                     FROM tbl_sales
                     WHERE del_status='Live'
-                    AND outlet_id='$outlet_id'
-                    AND company_id='$company_id'
+                    AND outlet_id='".gk_sql($outlet_id)."'
+                    AND company_id='".gk_sql($company_id)."'
                 )
                 AND del_status='Live'
                 AND is_accept=1
-                AND company_id='$company_id'
-                AND outlet_id='$outlet_id'
+                AND company_id='".gk_sql($company_id)."'
+                AND outlet_id='".gk_sql($outlet_id)."'
                 $counter_filter
             ")->result();
         }
@@ -2272,14 +2279,14 @@
                 SELECT DISTINCT sale_no
                 FROM tbl_sales
                 WHERE del_status='Live'
-                AND outlet_id='$outlet_id'
-                AND company_id='$company_id'
+                AND outlet_id='".gk_sql($outlet_id)."'
+                AND company_id='".gk_sql($company_id)."'
             )
             AND del_status='Live'
             AND is_accept=1
-            AND company_id='$company_id'
-            AND outlet_id='$outlet_id'
-            AND (user_id='$user_id' OR order_receiving_id='$user_id')
+            AND company_id='".gk_sql($company_id)."'
+            AND outlet_id='".gk_sql($outlet_id)."'
+            AND (user_id='".gk_sql($user_id)."' OR order_receiving_id='".gk_sql($user_id)."')
         ")->result();
     }
 
@@ -2292,16 +2299,16 @@
         $counter_filter = '';
         if($designation=="Cashier" && $CI->session->userdata('counter_id')){
             $counter_id = (int)$CI->session->userdata('counter_id');
-            $counter_filter = "AND counter_id='$counter_id'";
+            $counter_filter = "AND counter_id='".gk_sql($counter_id)."'";
         }
         if($designation=="Cashier"){
             $total_users = $CI->db->query("
                             SELECT id, sale_no, self_order_content 
                             FROM tbl_kitchen_sales 
-                            WHERE NOT FIND_IN_SET(`sale_no`, '$sale_no_all') 
+                            WHERE NOT FIND_IN_SET(`sale_no`, '".gk_sql($sale_no_all)."') 
                             AND is_accept = 1 
-                            AND company_id = '$company_id' 
-                            AND outlet_id = '$outlet_id' 
+                            AND company_id = '".gk_sql($company_id)."' 
+                            AND outlet_id = '".gk_sql($outlet_id)."' 
                             $counter_filter
                             AND del_status = 'Live'
                         ")->result();
@@ -2309,11 +2316,11 @@
             $total_users = $CI->db->query("
                             SELECT id, sale_no, self_order_content 
                             FROM tbl_kitchen_sales 
-                            WHERE NOT FIND_IN_SET(`sale_no`, '$sale_no_all') 
-                            AND (user_id = '$user_id' OR order_receiving_id = '$user_id') 
+                            WHERE NOT FIND_IN_SET(`sale_no`, '".gk_sql($sale_no_all)."') 
+                            AND (user_id = '".gk_sql($user_id)."' OR order_receiving_id = '".gk_sql($user_id)."') 
                             AND is_accept = 1 
-                            AND company_id = '$company_id' 
-                            AND outlet_id = '$outlet_id' 
+                            AND company_id = '".gk_sql($company_id)."' 
+                            AND outlet_id = '".gk_sql($outlet_id)."' 
                             AND del_status = 'Live'
                         ")->result();
         }
@@ -2322,12 +2329,12 @@
 
     function getOrderReceivingId($id) {
         $CI = & get_instance();
-        $data = $CI->db->query("SELECT * FROM tbl_users where `id`='$id'")->row();
+        $data = $CI->db->query("SELECT * FROM tbl_users where `id`='".gk_sql($id)."'")->row();
         return isset($data->order_receiving_id) && $data->order_receiving_id?$data->order_receiving_id:'';
     }
     function getUserDetails($id) {
         $CI = & get_instance();
-        $data = $CI->db->query("SELECT * FROM tbl_users where `id`='$id'")->row();
+        $data = $CI->db->query("SELECT * FROM tbl_users where `id`='".gk_sql($id)."'")->row();
         if($data){
             return $data;
         }else{
@@ -2337,12 +2344,12 @@
     function getOrderReceivingIdAdmin() {
         $CI = & get_instance();
         $company_id = $CI->session->userdata('company_id');
-        $data = $CI->db->query("SELECT * FROM tbl_users where `company_id`='$company_id' AND `role`='Admin' AND del_status='Live'")->row();
+        $data = $CI->db->query("SELECT * FROM tbl_users where `company_id`='".gk_sql($company_id)."' AND `role`='Admin' AND del_status='Live'")->row();
         return isset($data->id) && $data->id?$data->id:'';
     }
     function getOrderReceivingIdAdminAPI($company_id) {
         $CI = & get_instance(); 
-        $data = $CI->db->query("SELECT * FROM tbl_users where `company_id`='$company_id' AND `role`='Admin' AND del_status='Live'")->row();
+        $data = $CI->db->query("SELECT * FROM tbl_users where `company_id`='".gk_sql($company_id)."' AND `role`='Admin' AND del_status='Live'")->row();
         return isset($data->id) && $data->id?$data->id:'';
     }
     function getKitchenNameAndIdByOutletId($outlet_id,$cat_id) {
@@ -2384,17 +2391,17 @@
     }
     function getOnlineSelfOrderReceivingId($id) {
         $CI = & get_instance();
-        $data = $CI->db->query("SELECT * FROM tbl_outlets where `id`='$id'")->row();
+        $data = $CI->db->query("SELECT * FROM tbl_outlets where `id`='".gk_sql($id)."'")->row();
         return isset($data->online_self_order_receiving_id) && $data->online_self_order_receiving_id?$data->online_self_order_receiving_id:'';
     }
     function getOnlineOrderReceivingId($id) {
         $CI = & get_instance();
-        $data = $CI->db->query("SELECT * FROM tbl_outlets where `id`='$id'")->row();
+        $data = $CI->db->query("SELECT * FROM tbl_outlets where `id`='".gk_sql($id)."'")->row();
         return isset($data->online_order_receiving_id) && $data->online_order_receiving_id?$data->online_order_receiving_id:'';
     }
     function getReservationOrderReceivingId($id) {
         $CI = & get_instance();
-        $data = $CI->db->query("SELECT * FROM tbl_outlets where `id`='$id'")->row();
+        $data = $CI->db->query("SELECT * FROM tbl_outlets where `id`='".gk_sql($id)."'")->row();
         return isset($data->reservation_order_receiving_id) && $data->reservation_order_receiving_id?$data->reservation_order_receiving_id:'';
     }
 
@@ -2500,7 +2507,7 @@
 
     function getOrderDetailsForEdit($row_id) {
         $CI = & get_instance();
-        $data = $CI->db->query("SELECT * FROM tbl_kitchen_sales WHERE id='$row_id' AND del_status='Live'")->row();
+        $data = $CI->db->query("SELECT * FROM tbl_kitchen_sales WHERE id='".gk_sql($row_id)."' AND del_status='Live'")->row();
         if($data){
             return $data;
         }else{
@@ -2510,7 +2517,7 @@
 
     function getHoldDetails($row_id) {
         $CI = & get_instance();
-        $data = $CI->db->query("SELECT * FROM tbl_holds WHERE id='$row_id' AND del_status='Live'")->row();
+        $data = $CI->db->query("SELECT * FROM tbl_holds WHERE id='".gk_sql($row_id)."' AND del_status='Live'")->row();
         if($data){
             return $data;
         }else{
@@ -2520,7 +2527,7 @@
     
     function getOrderDetailsForEditSale($row_id) {
         $CI = & get_instance();
-        $data = $CI->db->query("SELECT * FROM tbl_sales WHERE id='$row_id' AND del_status='Live'")->row();
+        $data = $CI->db->query("SELECT * FROM tbl_sales WHERE id='".gk_sql($row_id)."' AND del_status='Live'")->row();
         if($data){
             return $data;
         }else{
@@ -2752,7 +2759,7 @@
     }
     function updatePrice($company_id,$item_id,$price,$sale_price_take_away,$delivery_prices,$sale_price_delivery){
         $CI = & get_instance();
-        $outlet_info1 = $CI->db->query("SELECT * FROM tbl_outlets WHERE company_id='$company_id' AND del_status='Live'")->result();
+        $outlet_info1 = $CI->db->query("SELECT * FROM tbl_outlets WHERE company_id='".gk_sql($company_id)."' AND del_status='Live'")->result();
         if(isset($outlet_info1) && $outlet_info1){
             foreach ($outlet_info1 as $outlet_key=>$outlet){
                 $food_menus = ($outlet->food_menus);
@@ -2847,17 +2854,17 @@
      */
     function userName($user_id) {
         $CI = & get_instance();
-        $user_information = $CI->db->query("SELECT * FROM tbl_users where `id`='$user_id'")->row();
+        $user_information = $CI->db->query("SELECT * FROM tbl_users where `id`='".gk_sql($user_id)."'")->row();
         return isset($user_information->full_name) && $user_information->full_name?$user_information->full_name:'';
     }
     function getCounterName($counter_id) {
         $CI = & get_instance();
-        $user_information = $CI->db->query("SELECT * FROM tbl_counters where `id`='$counter_id'")->row();
+        $user_information = $CI->db->query("SELECT * FROM tbl_counters where `id`='".gk_sql($counter_id)."'")->row();
         return isset($user_information->name) && $user_information->name?$user_information->name:'';
     }
     function getExpenseItemName($user_id) {
         $CI = & get_instance();
-        $user_information = $CI->db->query("SELECT * FROM tbl_expense_items where `id`='$user_id'")->row();
+        $user_information = $CI->db->query("SELECT * FROM tbl_expense_items where `id`='".gk_sql($user_id)."'")->row();
         return isset($user_information->name) && $user_information->name?$user_information->name:'';
     }
     /**
@@ -2868,22 +2875,22 @@
      */
     function getCustomerName($customer_id) {
         $CI = & get_instance();
-        $information = $CI->db->query("SELECT * FROM tbl_customers where `id`='$customer_id'")->row();
+        $information = $CI->db->query("SELECT * FROM tbl_customers where `id`='".gk_sql($customer_id)."'")->row();
         return isset($information->name) && $information->name?$information->name:'';
     }
     function getCustomerAddress($customer_id) {
         $CI = & get_instance();
-        $information = $CI->db->query("SELECT * FROM tbl_customers where `id`='$customer_id'")->row();
+        $information = $CI->db->query("SELECT * FROM tbl_customers where `id`='".gk_sql($customer_id)."'")->row();
         return isset($information->address) && $information->address?$information->address:'';
     }
     function getCustomerGST($customer_id) {
         $CI = & get_instance();
-        $information = $CI->db->query("SELECT * FROM tbl_customers where `id`='$customer_id'")->row();
+        $information = $CI->db->query("SELECT * FROM tbl_customers where `id`='".gk_sql($customer_id)."'")->row();
         return isset($information->gst_number) && $information->gst_number?$information->gst_number:'';
     }
     function getCustomerTaxNumber($customer_id) {
         $CI = & get_instance();
-        $information = $CI->db->query("SELECT tax_number FROM tbl_customers where `id`='$customer_id'")->row();
+        $information = $CI->db->query("SELECT tax_number FROM tbl_customers where `id`='".gk_sql($customer_id)."'")->row();
         return isset($information->tax_number) && $information->tax_number?$information->tax_number:'';
     }
     /**
@@ -2913,7 +2920,7 @@
      */
     function getTableName($table_id) {
         $CI = & get_instance();
-        $information = $CI->db->query("SELECT * FROM tbl_tables where `id`='$table_id'")->row();
+        $information = $CI->db->query("SELECT * FROM tbl_tables where `id`='".gk_sql($table_id)."'")->row();
         return isset($information->name) && $information->name?$information->name:'';
     }
     /**
@@ -2927,7 +2934,7 @@
             return $id;
         }
         $CI = & get_instance();
-        $information = $CI->db->query("SELECT * FROM tbl_areas where `id`='$id'")->row();
+        $information = $CI->db->query("SELECT * FROM tbl_areas where `id`='".gk_sql($id)."'")->row();
         return isset($information->area_name) && $information->area_name?$information->area_name:'';
     }
     /**
@@ -2938,7 +2945,7 @@
      */
     function getConsumptionID($id) {
         $CI = & get_instance();
-        $selectRow = $CI->db->query("SELECT * FROM tbl_sale_consumptions where `sale_id`='$id'")->row();
+        $selectRow = $CI->db->query("SELECT * FROM tbl_sale_consumptions where `sale_id`='".gk_sql($id)."'")->row();
         if (!empty($selectRow)) {
             return $selectRow->id;
         } else {
@@ -2953,7 +2960,7 @@
      */
     function vatName($id){
         $CI = & get_instance();
-        $expense_item_information = $CI->db->query("SELECT * FROM tbl_vats where `id`='$id'")->row();
+        $expense_item_information = $CI->db->query("SELECT * FROM tbl_vats where `id`='".gk_sql($id)."'")->row();
 
         return ($expense_item_information ? $expense_item_information->name : '');
     }
@@ -2965,7 +2972,7 @@
      */
     function expenseItemName($id) {
         $CI = & get_instance();
-        $expense_item_information = $CI->db->query("SELECT * FROM tbl_expense_items where `id`='$id'")->row();
+        $expense_item_information = $CI->db->query("SELECT * FROM tbl_expense_items where `id`='".gk_sql($id)."'")->row();
         return ($expense_item_information ? $expense_item_information->name : '');
     }
     /**
@@ -2976,7 +2983,7 @@
      */
     function employeeName($id) {
         $CI = & get_instance();
-        $employee_information = $CI->db->query("SELECT * FROM tbl_users where `id`='$id'")->row();
+        $employee_information = $CI->db->query("SELECT * FROM tbl_users where `id`='".gk_sql($id)."'")->row();
         if (!empty($employee_information)) {
             return $employee_information->full_name;
         }else{
@@ -2991,7 +2998,7 @@
      */
     function categoryName($category_id) {
         $CI = & get_instance();
-        $category_information = $CI->db->query("SELECT * FROM tbl_ingredient_categories where `id`='$category_id'")->row();
+        $category_information = $CI->db->query("SELECT * FROM tbl_ingredient_categories where `id`='".gk_sql($category_id)."'")->row();
         return ($category_information ? $category_information->category_name : '');
     }
     /**
@@ -3002,7 +3009,7 @@
      */
     function foodMenucategoryName($category_id) {
         $CI = & get_instance();
-        $category_information = $CI->db->query("SELECT * FROM tbl_food_menu_categories where `id`='$category_id'")->row();
+        $category_information = $CI->db->query("SELECT * FROM tbl_food_menu_categories where `id`='".gk_sql($category_id)."'")->row();
         return ($category_information ? $category_information->category_name : '');
     }
     /**
@@ -3013,17 +3020,17 @@
      */
     function foodMenuName($id) {
         $CI = & get_instance();
-        $food_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='$id'")->row();
+        $food_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='".gk_sql($id)."'")->row();
         return ($food_information ? $food_information->name : '');
     }
     function foodMenuRow($id) {
         $CI = & get_instance();
-        $food_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='$id'")->row();
+        $food_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='".gk_sql($id)."'")->row();
         return $food_information;
     }
     function getVariationName($id) {
         $CI = & get_instance();
-        $food_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='$id'")->row();
+        $food_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='".gk_sql($id)."'")->row();
         return isset($food_information->name) && $food_information->name?$food_information->name:'';
     }
     /**
@@ -3034,7 +3041,7 @@
      */
     function foodMenuNameCode($id) {
         $CI = & get_instance();
-        $food_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='$id'")->row();
+        $food_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='".gk_sql($id)."'")->row();
         return "(" . $food_information->code . ")";
     }
     /**
@@ -3045,7 +3052,7 @@
      */
     function unitName($unit_id) {
         $CI = & get_instance();
-        $unit_information = $CI->db->query("SELECT * FROM tbl_units where `id`='$unit_id'")->row();
+        $unit_information = $CI->db->query("SELECT * FROM tbl_units where `id`='".gk_sql($unit_id)."'")->row();
         if (!empty($unit_information)) {
             return $unit_information->unit_name;
         } else {
@@ -3060,7 +3067,7 @@
      */
     function totalIngredients($food_menu_id) {
         $CI = & get_instance();
-        $total_count = $CI->db->query("SELECT * FROM tbl_food_menus_ingredients where `food_menu_id`='$food_menu_id'")->num_rows();
+        $total_count = $CI->db->query("SELECT * FROM tbl_food_menus_ingredients where `food_menu_id`='".gk_sql($food_menu_id)."'")->num_rows();
         return $total_count;
     }
     /**
@@ -3071,7 +3078,7 @@
      */
     function foodMenuIngredients($food_menu_id) {
         $CI = & get_instance();
-        $food_menu_ingredients = $CI->db->query("SELECT * FROM tbl_food_menus_ingredients where `food_menu_id`='$food_menu_id'")->result();
+        $food_menu_ingredients = $CI->db->query("SELECT * FROM tbl_food_menus_ingredients where `food_menu_id`='".gk_sql($food_menu_id)."'")->result();
         return $food_menu_ingredients;
     }
     function getDetailsCombo($food_menu_id) {
@@ -3108,7 +3115,7 @@
      */
     function modifierIngredients($modifier_id) {
         $CI = & get_instance();
-        $food_menu_ingredients = $CI->db->query("SELECT * FROM tbl_modifier_ingredients where `modifier_id`='$modifier_id'")->result();
+        $food_menu_ingredients = $CI->db->query("SELECT * FROM tbl_modifier_ingredients where `modifier_id`='".gk_sql($modifier_id)."'")->result();
         return $food_menu_ingredients;
     }
     /**
@@ -3119,7 +3126,7 @@
      */
     function getPaymentName($id,$online_payment_details=null) {
         $CI = & get_instance();
-        $getPaymentName = $CI->db->query("SELECT * FROM tbl_payment_methods where `id`='$id'")->row();
+        $getPaymentName = $CI->db->query("SELECT * FROM tbl_payment_methods where `id`='".gk_sql($id)."'")->row();
         if(isset($getPaymentName->name) && $getPaymentName->name){
             return $getPaymentName->name;
         }else{
@@ -3192,18 +3199,18 @@
         $outlet_id = $CI->session->userdata('outlet_id');
         $where = '';
         $getFMIds = getFMIds($outlet_id);
-        $result = $CI->db->query("SELECT ingr_tbl.*,i.id as food_menu_id,ingr_cat_tbl.category_name,ingr_unit_tbl.unit_name,ingr_unit_tbl2.unit_name as unit_name2, (select SUM(quantity_amount) from tbl_purchase_ingredients where ingredient_id=i.id AND outlet_id=$outlet_id AND del_status='Live') total_purchase, 
-    (select SUM(consumption) from tbl_sale_consumptions_of_menus where ingredient_id=i.id AND outlet_id=$outlet_id AND del_status='Live') total_consumption,
-    (select SUM(consumption) from tbl_sale_consumptions_of_modifiers_of_menus where ingredient_id=i.id AND outlet_id=$outlet_id AND  del_status='Live') total_modifiers_consumption,
-    (select SUM(waste_amount) from tbl_waste_ingredients  where ingredient_id=i.id AND outlet_id=$outlet_id AND tbl_waste_ingredients.del_status='Live') total_waste,
-    (select SUM(consumption_amount) from tbl_inventory_adjustment_ingredients  where ingredient_id=i.id AND outlet_id=$outlet_id AND  tbl_inventory_adjustment_ingredients.del_status='Live' AND  tbl_inventory_adjustment_ingredients.consumption_status='Plus') total_consumption_plus,
-    (select SUM(consumption_amount) from tbl_inventory_adjustment_ingredients  where ingredient_id=i.id AND outlet_id=$outlet_id AND  tbl_inventory_adjustment_ingredients.del_status='Live' AND  tbl_inventory_adjustment_ingredients.consumption_status='Minus') total_consumption_minus,
-    (select SUM(quantity_amount) from tbl_production_ingredients  where ingredient_id=i.id AND outlet_id=$outlet_id AND  tbl_production_ingredients.del_status='Live' AND tbl_production_ingredients.status=1) total_production,
-    (select SUM(quantity_amount) from tbl_transfer_ingredients  where ingredient_id=i.id AND to_outlet_id=$outlet_id AND  tbl_transfer_ingredients.del_status='Live' AND  tbl_transfer_ingredients.status=1 AND tbl_transfer_ingredients.transfer_type=1) total_transfer_plus,
-    (select SUM(quantity_amount) from tbl_transfer_ingredients  where ingredient_id=i.id AND from_outlet_id=$outlet_id AND  tbl_transfer_ingredients.del_status='Live' AND (tbl_transfer_ingredients.status=1) AND tbl_transfer_ingredients.transfer_type=1) total_transfer_minus,
-    (select SUM(quantity_amount) from tbl_transfer_received_ingredients  where ingredient_id=i.id AND to_outlet_id=$outlet_id AND  tbl_transfer_received_ingredients.del_status='Live' AND  tbl_transfer_received_ingredients.status=1) total_transfer_plus_2,
-    (select SUM(quantity_amount) from tbl_transfer_received_ingredients  where ingredient_id=i.id AND from_outlet_id=$outlet_id AND  tbl_transfer_received_ingredients.del_status='Live' AND (tbl_transfer_received_ingredients.status=1)) total_transfer_minus_2
-    FROM tbl_ingredients i  LEFT JOIN (select * from tbl_ingredients where del_status='Live') ingr_tbl ON ingr_tbl.id = i.id LEFT JOIN (select * from tbl_ingredient_categories where del_status='Live') ingr_cat_tbl ON ingr_cat_tbl.id = ingr_tbl.category_id LEFT JOIN (select * from tbl_units where del_status='Live') ingr_unit_tbl ON ingr_unit_tbl.id = ingr_tbl.unit_id  LEFT JOIN (select * from tbl_units where del_status='Live') ingr_unit_tbl2 ON ingr_unit_tbl2.id = ingr_tbl.purchase_unit_id WHERE  i.company_id= '$company_id' AND i.del_status='Live' $where  GROUP BY i.id")->result();
+        $result = $CI->db->query("SELECT ingr_tbl.*,i.id as food_menu_id,ingr_cat_tbl.category_name,ingr_unit_tbl.unit_name,ingr_unit_tbl2.unit_name as unit_name2, (select SUM(quantity_amount) from tbl_purchase_ingredients where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND del_status='Live') total_purchase, 
+    (select SUM(consumption) from tbl_sale_consumptions_of_menus where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND del_status='Live') total_consumption,
+    (select SUM(consumption) from tbl_sale_consumptions_of_modifiers_of_menus where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND  del_status='Live') total_modifiers_consumption,
+    (select SUM(waste_amount) from tbl_waste_ingredients  where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND tbl_waste_ingredients.del_status='Live') total_waste,
+    (select SUM(consumption_amount) from tbl_inventory_adjustment_ingredients  where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND  tbl_inventory_adjustment_ingredients.del_status='Live' AND  tbl_inventory_adjustment_ingredients.consumption_status='Plus') total_consumption_plus,
+    (select SUM(consumption_amount) from tbl_inventory_adjustment_ingredients  where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND  tbl_inventory_adjustment_ingredients.del_status='Live' AND  tbl_inventory_adjustment_ingredients.consumption_status='Minus') total_consumption_minus,
+    (select SUM(quantity_amount) from tbl_production_ingredients  where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND  tbl_production_ingredients.del_status='Live' AND tbl_production_ingredients.status=1) total_production,
+    (select SUM(quantity_amount) from tbl_transfer_ingredients  where ingredient_id=i.id AND to_outlet_id=".(int) $outlet_id." AND  tbl_transfer_ingredients.del_status='Live' AND  tbl_transfer_ingredients.status=1 AND tbl_transfer_ingredients.transfer_type=1) total_transfer_plus,
+    (select SUM(quantity_amount) from tbl_transfer_ingredients  where ingredient_id=i.id AND from_outlet_id=".(int) $outlet_id." AND  tbl_transfer_ingredients.del_status='Live' AND (tbl_transfer_ingredients.status=1) AND tbl_transfer_ingredients.transfer_type=1) total_transfer_minus,
+    (select SUM(quantity_amount) from tbl_transfer_received_ingredients  where ingredient_id=i.id AND to_outlet_id=".(int) $outlet_id." AND  tbl_transfer_received_ingredients.del_status='Live' AND  tbl_transfer_received_ingredients.status=1) total_transfer_plus_2,
+    (select SUM(quantity_amount) from tbl_transfer_received_ingredients  where ingredient_id=i.id AND from_outlet_id=".(int) $outlet_id." AND  tbl_transfer_received_ingredients.del_status='Live' AND (tbl_transfer_received_ingredients.status=1)) total_transfer_minus_2
+    FROM tbl_ingredients i  LEFT JOIN (select * from tbl_ingredients where del_status='Live') ingr_tbl ON ingr_tbl.id = i.id LEFT JOIN (select * from tbl_ingredient_categories where del_status='Live') ingr_cat_tbl ON ingr_cat_tbl.id = ingr_tbl.category_id LEFT JOIN (select * from tbl_units where del_status='Live') ingr_unit_tbl ON ingr_unit_tbl.id = ingr_tbl.unit_id  LEFT JOIN (select * from tbl_units where del_status='Live') ingr_unit_tbl2 ON ingr_unit_tbl2.id = ingr_tbl.purchase_unit_id WHERE  i.company_id= '".gk_sql($company_id)."' AND i.del_status='Live' $where  GROUP BY i.id")->result();
         $alertCount = 0;
         foreach ($result as $value) {
             $conversion_rate = (int)$value->conversion_rate?$value->conversion_rate:1;
@@ -3271,7 +3278,7 @@
         static $cache = array();
         if (!array_key_exists($id, $cache)) {
             $CI = & get_instance();
-            $food_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='$id'")->row();
+            $food_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='".gk_sql($id)."'")->row();
             $cache[$id] = (isset($food_information->name) && $food_information->name?getPlanText($food_information->name)." ":'');
         }
         return $cache[$id];
@@ -3292,18 +3299,18 @@
         $company_id = $CI->session->userdata('company_id');
         $outlet_id = $CI->session->userdata('outlet_id');
         $where = '';
-        $result = $this->db->query("SELECT ingr_tbl.*,i.food_menu_id,ingr_cat_tbl.category_name,ingr_unit_tbl.unit_name, (select SUM(quantity_amount) from tbl_purchase_ingredients where ingredient_id=i.ingredient_id AND outlet_id=$outlet_id AND del_status='Live') total_purchase, 
-            (select SUM(consumption) from tbl_sale_consumptions_of_menus where ingredient_id=i.ingredient_id AND outlet_id=$outlet_id AND del_status='Live') total_consumption,
-            (select SUM(consumption) from tbl_sale_consumptions_of_modifiers_of_menus where ingredient_id=i.ingredient_id AND outlet_id=$outlet_id AND  del_status='Live') total_modifiers_consumption,
-            (select SUM(waste_amount) from tbl_waste_ingredients  where ingredient_id=i.ingredient_id AND outlet_id=$outlet_id AND tbl_waste_ingredients.del_status='Live') total_waste,
-            (select SUM(consumption_amount) from tbl_inventory_adjustment_ingredients  where ingredient_id=i.ingredient_id AND outlet_id=$outlet_id AND  tbl_inventory_adjustment_ingredients.del_status='Live' AND  tbl_inventory_adjustment_ingredients.consumption_status='Plus') total_consumption_plus,
-            (select SUM(consumption_amount) from tbl_inventory_adjustment_ingredients  where ingredient_id=i.ingredient_id AND outlet_id=$outlet_id AND  tbl_inventory_adjustment_ingredients.del_status='Live' AND  tbl_inventory_adjustment_ingredients.consumption_status='Minus') total_consumption_minus,
-            (select SUM(quantity_amount) from tbl_transfer_ingredients  where ingredient_id=i.id AND to_outlet_id=$outlet_id AND  tbl_transfer_ingredients.del_status='Live' AND  tbl_transfer_ingredients.status=1 AND tbl_transfer_ingredients.transfer_type=1) total_transfer_plus,
-            (select SUM(quantity_amount) from tbl_transfer_ingredients  where ingredient_id=i.id AND from_outlet_id=$outlet_id AND  tbl_transfer_ingredients.del_status='Live' AND (tbl_transfer_ingredients.status=1) AND tbl_transfer_ingredients.transfer_type=1) total_transfer_minus,
-    (select SUM(quantity_amount) from tbl_transfer_received_ingredients  where ingredient_id=i.id AND to_outlet_id=$outlet_id AND  tbl_transfer_received_ingredients.del_status='Live' AND  tbl_transfer_received_ingredients.status=1) total_transfer_plus_2,
-    (select SUM(quantity_amount) from tbl_transfer_received_ingredients  where ingredient_id=i.id AND from_outlet_id=$outlet_id AND  tbl_transfer_received_ingredients.del_status='Live' AND (tbl_transfer_received_ingredients.status=1)) total_transfer_minus_2
+        $result = $this->db->query("SELECT ingr_tbl.*,i.food_menu_id,ingr_cat_tbl.category_name,ingr_unit_tbl.unit_name, (select SUM(quantity_amount) from tbl_purchase_ingredients where ingredient_id=i.ingredient_id AND outlet_id=".(int) $outlet_id." AND del_status='Live') total_purchase, 
+            (select SUM(consumption) from tbl_sale_consumptions_of_menus where ingredient_id=i.ingredient_id AND outlet_id=".(int) $outlet_id." AND del_status='Live') total_consumption,
+            (select SUM(consumption) from tbl_sale_consumptions_of_modifiers_of_menus where ingredient_id=i.ingredient_id AND outlet_id=".(int) $outlet_id." AND  del_status='Live') total_modifiers_consumption,
+            (select SUM(waste_amount) from tbl_waste_ingredients  where ingredient_id=i.ingredient_id AND outlet_id=".(int) $outlet_id." AND tbl_waste_ingredients.del_status='Live') total_waste,
+            (select SUM(consumption_amount) from tbl_inventory_adjustment_ingredients  where ingredient_id=i.ingredient_id AND outlet_id=".(int) $outlet_id." AND  tbl_inventory_adjustment_ingredients.del_status='Live' AND  tbl_inventory_adjustment_ingredients.consumption_status='Plus') total_consumption_plus,
+            (select SUM(consumption_amount) from tbl_inventory_adjustment_ingredients  where ingredient_id=i.ingredient_id AND outlet_id=".(int) $outlet_id." AND  tbl_inventory_adjustment_ingredients.del_status='Live' AND  tbl_inventory_adjustment_ingredients.consumption_status='Minus') total_consumption_minus,
+            (select SUM(quantity_amount) from tbl_transfer_ingredients  where ingredient_id=i.id AND to_outlet_id=".(int) $outlet_id." AND  tbl_transfer_ingredients.del_status='Live' AND  tbl_transfer_ingredients.status=1 AND tbl_transfer_ingredients.transfer_type=1) total_transfer_plus,
+            (select SUM(quantity_amount) from tbl_transfer_ingredients  where ingredient_id=i.id AND from_outlet_id=".(int) $outlet_id." AND  tbl_transfer_ingredients.del_status='Live' AND (tbl_transfer_ingredients.status=1) AND tbl_transfer_ingredients.transfer_type=1) total_transfer_minus,
+    (select SUM(quantity_amount) from tbl_transfer_received_ingredients  where ingredient_id=i.id AND to_outlet_id=".(int) $outlet_id." AND  tbl_transfer_received_ingredients.del_status='Live' AND  tbl_transfer_received_ingredients.status=1) total_transfer_plus_2,
+    (select SUM(quantity_amount) from tbl_transfer_received_ingredients  where ingredient_id=i.id AND from_outlet_id=".(int) $outlet_id." AND  tbl_transfer_received_ingredients.del_status='Live' AND (tbl_transfer_received_ingredients.status=1)) total_transfer_minus_2
 
-            FROM tbl_food_menus_ingredients i  LEFT JOIN (select * from tbl_ingredients where del_status='Live') ingr_tbl ON ingr_tbl.id = i.ingredient_id LEFT JOIN (select * from tbl_ingredient_categories where del_status='Live') ingr_cat_tbl ON ingr_cat_tbl.id = ingr_tbl.category_id LEFT JOIN (select * from tbl_units where del_status='Live') ingr_unit_tbl ON ingr_unit_tbl.id = ingr_tbl.unit_id WHERE FIND_IN_SET(`food_menu_id`, '$getFMIds') AND i.company_id= '$company_id' AND i.del_status='Live' $where  GROUP BY i.ingredient_id")->row();
+            FROM tbl_food_menus_ingredients i  LEFT JOIN (select * from tbl_ingredients where del_status='Live') ingr_tbl ON ingr_tbl.id = i.ingredient_id LEFT JOIN (select * from tbl_ingredient_categories where del_status='Live') ingr_cat_tbl ON ingr_cat_tbl.id = ingr_tbl.category_id LEFT JOIN (select * from tbl_units where del_status='Live') ingr_unit_tbl ON ingr_unit_tbl.id = ingr_tbl.unit_id WHERE FIND_IN_SET(`food_menu_id`, '".gk_sql($getFMIds)."') AND i.company_id= '".gk_sql($company_id)."' AND i.del_status='Live' $where  GROUP BY i.ingredient_id")->row();
         return $result;
 
         $alertCount = 0;
@@ -3320,7 +3327,7 @@
         $CI = & get_instance();
         $company_id = $CI->session->userdata('company_id');
         if($company_id){
-            $outlet_info = $CI->db->query("SELECT * FROM tbl_companies where `id`='$company_id'")->row();
+            $outlet_info = $CI->db->query("SELECT * FROM tbl_companies where `id`='".gk_sql($company_id)."'")->row();
             return isset($outlet_info->tax_is_gst) && $outlet_info->tax_is_gst?$outlet_info->tax_is_gst:'No';
         }else{
             return "No";
@@ -3435,7 +3442,7 @@
      */
     function getIngredientNameById($id) {
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_ingredients where `id`='$id'")->row();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_ingredients where `id`='".gk_sql($id)."'")->row();
         if (!empty($ig_information)) {
             return $ig_information->name;
         } else {
@@ -3450,7 +3457,7 @@
      */
     function getOutletIdByArea($id) {
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_areas where `id`='$id'")->row();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_areas where `id`='".gk_sql($id)."'")->row();
         if (!empty($ig_information)) {
             return $ig_information->outlet_id;
         } else {
@@ -3465,7 +3472,7 @@
      */
     function getIngredient($id) {
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_ingredients where `id`='$id'")->row();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_ingredients where `id`='".gk_sql($id)."'")->row();
         if (!empty($ig_information)) {
             return $ig_information;
         } else {
@@ -3480,7 +3487,7 @@
      */
     function getModifierNameById($id) {
         $CI = & get_instance();
-        $m_information = $CI->db->query("SELECT * FROM tbl_modifiers where `id`='$id'")->row();
+        $m_information = $CI->db->query("SELECT * FROM tbl_modifiers where `id`='".gk_sql($id)."'")->row();
         if (!empty($m_information)) {
             return $m_information->name;
         } else {
@@ -3489,7 +3496,7 @@
     }
     function getModifierDetails($id) {
         $CI = & get_instance();
-        $m_information = $CI->db->query("SELECT * FROM tbl_modifiers where `id`='$id'")->row();
+        $m_information = $CI->db->query("SELECT * FROM tbl_modifiers where `id`='".gk_sql($id)."'")->row();
         if (!empty($m_information)) {
             return $m_information;
         } else {
@@ -3498,7 +3505,7 @@
     }   
     function getFoodMenuNameById($id) {
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='$id'")->row();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='".gk_sql($id)."'")->row();
         if (!empty($ig_information)) {
             return getParentNameTemp($ig_information->parent_id).$ig_information->name;
         } else {
@@ -3507,7 +3514,7 @@
     }
     function getAlternativeNameById($id) {
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='$id'")->row();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='".gk_sql($id)."'")->row();
         if (!empty($ig_information->alternative_name)) {
             return "(".$ig_information->alternative_name.")";
         } else {
@@ -3516,7 +3523,7 @@
     }
     function getFoodMenuNameCodeById($id) {
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='$id'")->row();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='".gk_sql($id)."'")->row();
         if (!empty($ig_information)) {
             return getPlanText($ig_information->name)."(".$ig_information->code.")";
         } else {
@@ -3531,7 +3538,7 @@
      */
     function getIngredientCodeById($id) {
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_ingredients where `id`='$id'")->row();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_ingredients where `id`='".gk_sql($id)."'")->row();
         return ($ig_information ? $ig_information->code : '');
     }
     /**
@@ -3542,7 +3549,7 @@
      */
     function getFoodMenuCodeById($id) {
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='$id'")->row();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='".gk_sql($id)."'")->row();
         return ($ig_information ? $ig_information->code : '');
     }
     /**
@@ -3566,7 +3573,7 @@
                 }
             }
             $modified_string = implode(',', $filtered_parts);
-            $ig_information = $CI->db->query("SELECT `id`, `name`, `code`, `category_id`, `description`, `sale_price`, `photo`,parent_id,product_type,alternative_name, `tax_information`, `tax_string` FROM tbl_food_menus where FIND_IN_SET(`id`, '$modified_string') AND `del_status`='Live'")->result();
+            $ig_information = $CI->db->query("SELECT `id`, `name`, `code`, `category_id`, `description`, `sale_price`, `photo`,parent_id,product_type,alternative_name, `tax_information`, `tax_string` FROM tbl_food_menus where FIND_IN_SET(`id`, '".gk_sql($modified_string)."') AND `del_status`='Live'")->result();
             return $ig_information;
         }else{
             return [];
@@ -3584,7 +3591,7 @@
                 }
             }
             $modified_string = implode(',', $filtered_parts);
-            $ig_information = $CI->db->query("SELECT `id`, `name`, `code`, `category_id`, `description`, `sale_price`, `photo`,parent_id,product_type,alternative_name, `tax_information`, `tax_string` FROM tbl_food_menus where FIND_IN_SET(`id`, '$modified_string') AND `del_status`='Live'")->result();
+            $ig_information = $CI->db->query("SELECT `id`, `name`, `code`, `category_id`, `description`, `sale_price`, `photo`,parent_id,product_type,alternative_name, `tax_information`, `tax_string` FROM tbl_food_menus where FIND_IN_SET(`id`, '".gk_sql($modified_string)."') AND `del_status`='Live'")->result();
             return $ig_information;
         }else{
             return false;
@@ -3599,7 +3606,7 @@
             $company_id = $CI->session->userdata('online_selected_company');  
         }
 
-        $ig_information = $CI->db->query("SELECT * FROM tbl_food_menu_categories WHERE `del_status` = 'Live' AND `company_id`='$company_id'")->result();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_food_menu_categories WHERE `del_status` = 'Live' AND `company_id`='".gk_sql($company_id)."'")->result();
         return $ig_information;
     }
     function getModifiersForMenuPage() {
@@ -3611,12 +3618,12 @@
             $company_id = $CI->session->userdata('online_selected_company');  
         }
 
-        $ig_information = $CI->db->query("SELECT * FROM tbl_modifiers where  `del_status`='Live' AND `company_id`='$company_id'")->result();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_modifiers where  `del_status`='Live' AND `company_id`='".gk_sql($company_id)."'")->result();
         return $ig_information;
     }
     function getFoodMenuCateCodeById($id) {
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_food_menu_categories where `id`='$id'")->row();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_food_menu_categories where `id`='".gk_sql($id)."'")->row();
         return ($ig_information ? $ig_information->category_name : '');
     }
 
@@ -3635,7 +3642,7 @@
             }
             
             $modified_string = implode(',', $filtered_parts);
-        $ig_information = $CI->db->query("SELECT COUNT(*) AS total FROM tbl_food_menus where FIND_IN_SET(`id`, '$modified_string') AND  `category_id`='$id' AND `del_status` = 'Live'")->row();
+        $ig_information = $CI->db->query("SELECT COUNT(*) AS total FROM tbl_food_menus where FIND_IN_SET(`id`, '".gk_sql($modified_string)."') AND  `category_id`='".gk_sql($id)."' AND `del_status` = 'Live'")->row();
         return ($ig_information ? $ig_information->total : '');
         }else{
             return false;
@@ -3649,7 +3656,7 @@
 
     function getRating($id){
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT AVG(rating) as rating FROM tbl_food_menu_ratings where `food_menu_id`='$id'")->row();
+        $ig_information = $CI->db->query("SELECT AVG(rating) as rating FROM tbl_food_menu_ratings where `food_menu_id`='".gk_sql($id)."'")->row();
         return number_format($ig_information->rating, 2) ?? 0;
     }
 
@@ -3660,8 +3667,8 @@
 
     function getOrderHistory($id, $limit, $offset){
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT self_order_content, self_order_status,sale_no,date_time,total_payable,is_invoice FROM tbl_kitchen_sales where customer_id='$id' AND del_status='Live' order by id DESC")->result();
-        $ig_information_sales = $CI->db->query("SELECT self_order_content, self_order_status,sale_no,date_time,total_payable,is_invoice FROM tbl_sales where customer_id='$id' AND del_status='Live' order by id DESC")->result();
+        $ig_information = $CI->db->query("SELECT self_order_content, self_order_status,sale_no,date_time,total_payable,is_invoice FROM tbl_kitchen_sales where customer_id='".gk_sql($id)."' AND del_status='Live' order by id DESC")->result();
+        $ig_information_sales = $CI->db->query("SELECT self_order_content, self_order_status,sale_no,date_time,total_payable,is_invoice FROM tbl_sales where customer_id='".gk_sql($id)."' AND del_status='Live' order by id DESC")->result();
         
         // Merge the results
         $combined_results = array_merge($ig_information, $ig_information_sales);
@@ -3678,7 +3685,7 @@
      */
     function getTotalOrders($customerId) {
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT COUNT(*) as total FROM tbl_kitchen_sales where `customer_id`='$customerId' AND del_status='Live'")->row();
+        $ig_information = $CI->db->query("SELECT COUNT(*) as total FROM tbl_kitchen_sales where `customer_id`='".gk_sql($customerId)."' AND del_status='Live'")->row();
         return ($ig_information ? $ig_information->total : '');
     }
 
@@ -3688,17 +3695,17 @@
 
     function getOrderDetails($id){
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_kitchen_sales where `sale_no`='$id' AND del_status='Live'")->row();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_kitchen_sales where `sale_no`='".gk_sql($id)."' AND del_status='Live'")->row();
         return $ig_information;
     }
     function getOrderDetails1($id){
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_kitchen_sales where `id`='$id' AND del_status='Live'")->row();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_kitchen_sales where `id`='".gk_sql($id)."' AND del_status='Live'")->row();
         return $ig_information;
     }
     function getOrderDetailsSaleTable($id){
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_sales where `sale_no`='$id' AND del_status='Live'")->row();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_sales where `sale_no`='".gk_sql($id)."' AND del_status='Live'")->row();
         return $ig_information;
     }
     /**
@@ -3707,12 +3714,12 @@
 
     function getOrderItems($id){
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_kitchen_sales_details where `sales_id`='$id' AND del_status='Live'")->result();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_kitchen_sales_details where `sales_id`='".gk_sql($id)."' AND del_status='Live'")->result();
         return $ig_information;
     }
     function getOrderItemsSaleTable($id){
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_sales_details where `sales_id`='$id' AND del_status='Live'")->result();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_sales_details where `sales_id`='".gk_sql($id)."' AND del_status='Live'")->result();
         return $ig_information;
     }
 
@@ -3725,7 +3732,7 @@
      */
     function getSupplierNameById($id) {
         $CI = & get_instance();
-        $supplier_information = $CI->db->query("SELECT * FROM tbl_suppliers where `id`='$id'")->row();
+        $supplier_information = $CI->db->query("SELECT * FROM tbl_suppliers where `id`='".gk_sql($id)."'")->row();
         return ($supplier_information ? $supplier_information->name : '');
     }
     /**
@@ -3736,7 +3743,7 @@
      */
     function getSupplier($id) {
         $CI = & get_instance();
-        $supplier_information = $CI->db->query("SELECT * FROM tbl_suppliers where `id`='$id'")->row();
+        $supplier_information = $CI->db->query("SELECT * FROM tbl_suppliers where `id`='".gk_sql($id)."'")->row();
         return $supplier_information;
     }
     /**
@@ -3747,7 +3754,7 @@
      */
     function getUnitIdByIgId($id) {
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_ingredients where `id`='$id'")->row();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_ingredients where `id`='".gk_sql($id)."'")->row();
         if (!empty($ig_information)) {
             return $ig_information->unit_id;
         } else {
@@ -3756,7 +3763,7 @@
     }
     function getPurchaseUnitIdByIgId($id) {
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_ingredients where `id`='$id'")->row();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_ingredients where `id`='".gk_sql($id)."'")->row();
         if (!empty($ig_information)) {
             return $ig_information->purchase_unit_id;
         } else {
@@ -3771,8 +3778,8 @@
      */
     function getLastPurchaseAmount($id) {
         $CI = & get_instance();
-        $ings = $CI->db->query("SELECT * FROM tbl_ingredients where `id`='$id'")->row();
-        $purchase_ingredients = $CI->db->query("SELECT * FROM tbl_purchase_ingredients where `ingredient_id`='$id' ORDER BY id DESC")->row();
+        $ings = $CI->db->query("SELECT * FROM tbl_ingredients where `id`='".gk_sql($id)."'")->row();
+        $purchase_ingredients = $CI->db->query("SELECT * FROM tbl_purchase_ingredients where `ingredient_id`='".gk_sql($id)."' ORDER BY id DESC")->row();
         if (!empty($purchase_ingredients)) {
             $returnPrice = $purchase_ingredients->unit_price;
         } else {
@@ -3788,7 +3795,7 @@
      */
     function getPurchaseIngredients($id) {
         $CI = & get_instance();
-        $purchase_ingredients = $CI->db->query("SELECT * FROM tbl_purchase_ingredients where `purchase_id`='$id'")->result();
+        $purchase_ingredients = $CI->db->query("SELECT * FROM tbl_purchase_ingredients where `purchase_id`='".gk_sql($id)."'")->result();
         if (!empty($purchase_ingredients)) {
             $pur_ingr_all = "";
             $key = 1;
@@ -3812,13 +3819,13 @@
         $CI = & get_instance();
         $purchase_info = $CI->db->query("SELECT *
             FROM tbl_purchase_ingredients
-            WHERE ingredient_id = $ingredient_id
+            WHERE ingredient_id = ".(int) $ingredient_id."
             ORDER BY id DESC
             LIMIT 1")->row();
         if (!empty($purchase_info)) {
             return $purchase_info->unit_price;
         } else {
-            $ig_information = $CI->db->query("SELECT * FROM tbl_ingredients where `id`='$ingredient_id'")->row();
+            $ig_information = $CI->db->query("SELECT * FROM tbl_ingredients where `id`='".gk_sql($ingredient_id)."'")->row();
             return ($ig_information ? $ig_information->purchase_price : '');
         }
     }
@@ -3832,7 +3839,7 @@
         $CI = & get_instance();
         $ingredient_count = $CI->db->query("SELECT COUNT(*) AS ingredient_count
             FROM tbl_waste_ingredients
-            WHERE waste_id = $id")->row();
+            WHERE waste_id = ".(int) $id)->row();
         return ($ingredient_count ? $ingredient_count->ingredient_count : '');
     }
     /**
@@ -3845,7 +3852,7 @@
         $CI = & get_instance();
         $ingredient_count = $CI->db->query("SELECT COUNT(*) AS ingredient_count
             FROM tbl_inventory_adjustment_ingredients
-            WHERE inventory_adjustment_id = $id")->row();
+            WHERE inventory_adjustment_id = ".(int) $id)->row();
         return ($ingredient_count ? $ingredient_count->ingredient_count : '');
     }
     /**
@@ -3856,7 +3863,7 @@
      */
     function companyInformation($company_id) {
         $CI = & get_instance();
-        $company_info = $CI->db->query("SELECT * FROM tbl_companies where `id`='$company_id'")->row();
+        $company_info = $CI->db->query("SELECT * FROM tbl_companies where `id`='".gk_sql($company_id)."'")->row();
         return $company_info;
     }
     /**
@@ -3915,7 +3922,7 @@
 
     function getOutletById($outlet_id){
         $CI = & get_instance();
-        $outlet_info1 = $CI->db->query("SELECT * FROM tbl_outlets WHERE id='$outlet_id' AND del_status='Live'")->row();
+        $outlet_info1 = $CI->db->query("SELECT * FROM tbl_outlets WHERE id='".gk_sql($outlet_id)."' AND del_status='Live'")->row();
         if($outlet_info1){
             return $outlet_info1;
         }else{
@@ -3968,7 +3975,7 @@
      */
     function getPlanName($id) {
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_pricing_plans where `id`='$id'")->row();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_pricing_plans where `id`='".gk_sql($id)."'")->row();
         if (!empty($ig_information)) {
             return $ig_information->plan_name;
         } else {
@@ -3977,7 +3984,7 @@
     }
     function getPrinter($id) {
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_printers where `id`='$id'")->row();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_printers where `id`='".gk_sql($id)."'")->row();
         if (!empty($ig_information)) {
             return $ig_information->title;
         } else {
@@ -3988,7 +3995,7 @@
         $CI = & get_instance();
         $is_loyalty_enable = $CI->session->userdata('is_loyalty_enable');
         if($is_loyalty_enable=="enable" && $is_ignore==''){
-            $ig_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='$id'")->row();
+            $ig_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='".gk_sql($id)."'")->row();
             if (!empty($ig_information)) {
                 return $ig_information->loyalty_point;
             } else {
@@ -4004,7 +4011,7 @@
         $company = companyInformation($company_id);
         $is_loyalty_enable = $company->is_loyalty_enable;
         if($is_loyalty_enable=="enable" && $is_ignore==''){
-            $ig_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='$id'")->row();
+            $ig_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='".gk_sql($id)."'")->row();
             if (!empty($ig_information)) {
                 return $ig_information->loyalty_point;
             } else {
@@ -4133,7 +4140,7 @@
 
     function getPUnitIdByIgId($id) {
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_ingredients where `id`='$id'")->row();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_ingredients where `id`='".gk_sql($id)."'")->row();
         if (!empty($ig_information)) {
             return $ig_information->purchase_unit_id;
         } else {
@@ -4149,7 +4156,7 @@
         // Gokatale: this restaurant's own methods. The shared "Cash" (platform company 1) is only
         // added when the restaurant has no Cash of its own; Restora added every tenant's Cash here.
         $company_id = (int) $company_id;
-        $CI->db->where("(company_id = $company_id OR (company_id = 1 AND name = 'Cash' AND NOT EXISTS (SELECT 1 FROM tbl_payment_methods pm WHERE pm.company_id = $company_id AND pm.name = 'Cash' AND pm.del_status = 'Live')))", null, false);
+        $CI->db->where("(company_id = ".(int) $company_id." OR (company_id = 1 AND name = 'Cash' AND NOT EXISTS (SELECT 1 FROM tbl_payment_methods pm WHERE pm.company_id = ".(int) $company_id." AND pm.name = 'Cash' AND pm.del_status = 'Live')))", null, false);
         $CI->db->where("del_status", 'Live'); // Apply this condition to both groups
         if($is_ignore_loyalty!=''){
             $CI->db->where("id!=", '5');
@@ -4203,7 +4210,7 @@
      */
     function getLastPaymentDate($id) {
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_payment_histories where `company_id`='$id' AND del_status='Live' ORDER BY id DESC")->row();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_payment_histories where `company_id`='".gk_sql($id)."' AND del_status='Live' ORDER BY id DESC")->row();
         if (!empty($ig_information)) {
             return (date($CI->session->userdata('date_format'), strtotime($ig_information->payment_date)));
         } else {
@@ -4311,7 +4318,7 @@
         if($company_id==1){
             return true;
         }
-        $data = $CI->db->query("SELECT * FROM tbl_companies where `id`='$company_id' AND del_status='Live'")->row();
+        $data = $CI->db->query("SELECT * FROM tbl_companies where `id`='".gk_sql($company_id)."' AND del_status='Live'")->row();
         if ($data) {
         
             $start_date = date("Y-m-01");
@@ -4356,7 +4363,7 @@
         if($company_id==1){
             return true;
         }
-        $data = $CI->db->query("SELECT * FROM tbl_companies where `id`='$company_id' AND del_status='Live'")->row();
+        $data = $CI->db->query("SELECT * FROM tbl_companies where `id`='".gk_sql($company_id)."' AND del_status='Live'")->row();
         if ($data) {
             $start_date = date("Y-m-01");
             $end_date = date("Y-m-31");
@@ -4397,7 +4404,7 @@
         if($company_id==1){
             return true;
         }
-        $data = $CI->db->query("SELECT * FROM tbl_companies where `id`='$company_id' AND del_status='Live'")->row();
+        $data = $CI->db->query("SELECT * FROM tbl_companies where `id`='".gk_sql($company_id)."' AND del_status='Live'")->row();
         if ($data) {
         
             $start_date = date("Y-m-01");
@@ -4434,7 +4441,7 @@
      */
     function getRefAttendance($date,$employee_id) {
         $CI = & get_instance();
-        $exist_data = $CI->db->query("SELECT * FROM tbl_attendance where `date`='$date' AND `employee_id`='$employee_id' AND `del_status`='Live'")->row();
+        $exist_data = $CI->db->query("SELECT * FROM tbl_attendance where `date`='".gk_sql($date)."' AND `employee_id`='".gk_sql($employee_id)."' AND `del_status`='Live'")->row();
         if($exist_data){
             return false;
         }else{
@@ -4466,7 +4473,7 @@
      */
     function checkAttendance($date,$employee_id) {
         $CI = & get_instance();
-        $exist_data = $CI->db->query("SELECT * FROM tbl_attendance where `date`='$date' AND `employee_id`='$employee_id' AND `del_status`='Live'")->row();
+        $exist_data = $CI->db->query("SELECT * FROM tbl_attendance where `date`='".gk_sql($date)."' AND `employee_id`='".gk_sql($employee_id)."' AND `del_status`='Live'")->row();
         if($exist_data){
             return $exist_data;
         }else{
@@ -4484,7 +4491,7 @@
         $CI = & get_instance();
         $result = $CI->db->query("SELECT *
                 FROM tbl_user_menu_access
-                WHERE user_id=$user_id 
+                WHERE user_id=".(int) $user_id." 
                 ")->row();
         if($result){
             return true;
@@ -5460,7 +5467,7 @@
             if(isset($separate[1]) && $separate[1]){
                 $time = " <span class='time_design'>".$separate[1]."</span>";
             }
-            return (date($dateFormate, strtotime($paramDate)))."".$time;
+            return (date($dateFormate, strtotime($paramDate))).$time;
         }
     }
 
@@ -5555,7 +5562,7 @@
 
     function getFoodMenuDetails($id) {
         $CI = & get_instance();
-        $ig_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='$id'")->row();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_food_menus where `id`='".gk_sql($id)."'")->row();
         if (!empty($ig_information)) {
             return $ig_information;
         } else {
@@ -5576,7 +5583,7 @@
             }
             
             $modified_string = implode(',', $filtered_parts);
-        $ig_information = $CI->db->query("SELECT * FROM tbl_food_menus where FIND_IN_SET(`id`, '$modified_string') AND  `category_id`='$id' AND `del_status` = 'Live'")->result();
+        $ig_information = $CI->db->query("SELECT * FROM tbl_food_menus where FIND_IN_SET(`id`, '".gk_sql($modified_string)."') AND  `category_id`='".gk_sql($id)."' AND `del_status` = 'Live'")->result();
         
         return $ig_information;
         }else{

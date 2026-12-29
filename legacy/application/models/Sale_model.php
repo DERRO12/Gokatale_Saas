@@ -28,7 +28,7 @@ class Sale_model extends CI_Model {
           INNER JOIN tbl_customers c ON(s.customer_id=c.id)
           LEFT JOIN tbl_users u ON(s.user_id=u.id)
           LEFT JOIN tbl_payment_methods m ON(s.payment_method_id=m.id) 
-          WHERE s.order_status = '3' AND s.del_status = 'Live' AND s.outlet_id=$outlet_id ORDER BY s.id DESC")->result();
+          WHERE s.order_status = '3' AND s.del_status = 'Live' AND s.outlet_id=".(int) $outlet_id." ORDER BY s.id DESC")->result();
         return $result;
     }
     /**
@@ -40,7 +40,7 @@ class Sale_model extends CI_Model {
     public function getItemMenuCategories($company_id) {
         $result = $this->db->query("SELECT * 
           FROM tbl_ingredient_categories 
-          WHERE company_id=$company_id AND del_status = 'Live'  
+          WHERE company_id=".(int) $company_id." AND del_status = 'Live'  
           ORDER BY category_name");
         $result = $this->db->get();
 
@@ -119,7 +119,7 @@ class Sale_model extends CI_Model {
     public function getItemMenus($outlet_id) {
         $result = $this->db->query("SELECT * 
           FROM tbl_ingredients 
-          WHERE outlet_id=$outlet_id AND del_status = 'Live'  
+          WHERE outlet_id=".(int) $outlet_id." AND del_status = 'Live'  
           ORDER BY name");
         $result = $this->db->get();
 
@@ -139,7 +139,7 @@ class Sale_model extends CI_Model {
         $result = $this->db->query("SELECT tbl_ingredients.id, tbl_ingredients.name, tbl_units.unit_name 
           FROM tbl_ingredients 
           JOIN tbl_units ON tbl_ingredients.unit_id = tbl_units.id
-          WHERE outlet_id=$outlet_id AND tbl_ingredients.del_status = 'Live'  
+          WHERE outlet_id=".(int) $outlet_id." AND tbl_ingredients.del_status = 'Live'  
           ORDER BY tbl_ingredients.name ASC");
         $result = $this->db->get();
 
@@ -203,7 +203,7 @@ class Sale_model extends CI_Model {
         $result = $this->db->query("SELECT tbl_food_menus.id, tbl_food_menus.code, tbl_food_menus.name, tbl_food_menus.sale_price, tbl_food_menus.photo, tbl_food_menu_categories.category_name
           FROM tbl_food_menus 
           LEFT JOIN tbl_food_menu_categories ON tbl_food_menus.category_id = tbl_food_menu_categories.id
-          WHERE tbl_food_menus.company_id=$company_id AND tbl_food_menus.del_status = 'Live' AND parent_id =  '0' 
+          WHERE tbl_food_menus.company_id=".(int) $company_id." AND tbl_food_menus.del_status = 'Live' AND parent_id =  '0' 
           ORDER BY tbl_food_menus.name ASC");
         $result = $this->db->get();
 
@@ -247,7 +247,7 @@ class Sale_model extends CI_Model {
           LEFT JOIN tbl_users u ON(s.user_id=u.id)
           LEFT JOIN tbl_payment_methods m ON(s.payment_method_id=m.id)
           LEFT JOIN tbl_tables tbl ON(s.table_id=tbl.id) 
-          WHERE s.id=$sales_id AND s.del_status = 'Live' AND s.outlet_id=$outlet_id")->row();
+          WHERE s.id=".(int) $sales_id." AND s.del_status = 'Live' AND s.outlet_id=".(int) $outlet_id)->row();
         return $result;
     }
     /**
@@ -261,7 +261,7 @@ class Sale_model extends CI_Model {
         $result = $this->db->query("SELECT sd.*,fm.code
           FROM tbl_sales_details sd
           LEFT JOIN tbl_food_menus fm ON(sd.food_menu_id=fm.id)
-          WHERE sd.sales_id=$sales_id AND sd.outlet_id=$outlet_id AND sd.del_status = 'Live'  
+          WHERE sd.sales_id=".(int) $sales_id." AND sd.outlet_id=".(int) $outlet_id." AND sd.del_status = 'Live'  
           ORDER BY sd.id ASC");
         $result = $this->db->get();
 
@@ -280,7 +280,7 @@ class Sale_model extends CI_Model {
     public function generateToken_no($outlet_id) {
         $year = date('ymd', strtotime('today'));
         $sale_count = $this->db->query("SELECT count(id) as sale_count
-               FROM tbl_sales where outlet_id=$outlet_id")->row('sale_count');
+               FROM tbl_sales where outlet_id=".(int) $outlet_id)->row('sale_count');
         $token_no = $year . str_pad($sale_count + 1, 2, '0', STR_PAD_LEFT);
         return $token_no;
     }
@@ -1070,7 +1070,7 @@ class Sale_model extends CI_Model {
         $this->db->from('tbl_payment_methods');
         // Gokatale: this restaurant's methods; the shared Cash only when it has no Cash of its own.
         $company_id = (int) $company_id;
-        $this->db->where("(company_id = $company_id OR (company_id = 1 AND name = 'Cash' AND NOT EXISTS (SELECT 1 FROM tbl_payment_methods pm WHERE pm.company_id = $company_id AND pm.name = 'Cash' AND pm.del_status = 'Live')))", null, false);
+        $this->db->where("(company_id = ".(int) $company_id." OR (company_id = 1 AND name = 'Cash' AND NOT EXISTS (SELECT 1 FROM tbl_payment_methods pm WHERE pm.company_id = ".(int) $company_id." AND pm.name = 'Cash' AND pm.del_status = 'Live')))", null, false);
         $this->db->where("del_status", 'Live'); // Apply this condition to both groups
         $this->db->order_by("order_by", 'ASC');
 
@@ -1096,7 +1096,7 @@ class Sale_model extends CI_Model {
       $this->db->from('tbl_payment_methods');
         // Gokatale: this restaurant's methods; the shared Cash only when it has no Cash of its own.
         $company_id = (int) $company_id;
-        $this->db->where("(company_id = $company_id OR (company_id = 1 AND name = 'Cash' AND NOT EXISTS (SELECT 1 FROM tbl_payment_methods pm WHERE pm.company_id = $company_id AND pm.name = 'Cash' AND pm.del_status = 'Live')))", null, false);
+        $this->db->where("(company_id = ".(int) $company_id." OR (company_id = 1 AND name = 'Cash' AND NOT EXISTS (SELECT 1 FROM tbl_payment_methods pm WHERE pm.company_id = ".(int) $company_id." AND pm.name = 'Cash' AND pm.del_status = 'Live')))", null, false);
       $this->db->where("del_status", 'Live');
       
       $this->db->order_by("order_by", 'ASC');
@@ -2191,7 +2191,7 @@ class Sale_model extends CI_Model {
     public function getAllFoodMenusAPI($outlet_id,$company_id){
       $getFM = getApiFMIds($outlet_id,$company_id);
       $result = $this->db->query("SELECT fm.*,fmc.category_name, COUNT(sd.food_menu_id) as item_sold,kitchen_id 
-      FROM tbl_food_menus fm  LEFT JOIN (select * from tbl_food_menu_categories where del_status='Live') fmc ON fmc.id = fm.category_id LEFT JOIN (select * from tbl_sales_details where del_status='Live') sd ON sd.food_menu_id = fm.id LEFT JOIN (select kitchen_id,cat_id from tbl_kitchen_categories where del_status='Live') kt_cat ON kt_cat.cat_id = fm.category_id WHERE FIND_IN_SET(fm.id, '$getFM') AND fm.del_status='Live' GROUP BY fm.id order BY name ASC")->result();
+      FROM tbl_food_menus fm  LEFT JOIN (select * from tbl_food_menu_categories where del_status='Live') fmc ON fmc.id = fm.category_id LEFT JOIN (select * from tbl_sales_details where del_status='Live') sd ON sd.food_menu_id = fm.id LEFT JOIN (select kitchen_id,cat_id from tbl_kitchen_categories where del_status='Live') kt_cat ON kt_cat.cat_id = fm.category_id WHERE FIND_IN_SET(fm.id, '".gk_sql($getFM)."') AND fm.del_status='Live' GROUP BY fm.id order BY name ASC")->result();
       if($result != false){
         return $result;
       }else{

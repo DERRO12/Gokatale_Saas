@@ -88,7 +88,7 @@ class Waste_model extends CI_Model {
      */
     public function generateWasteRefNo($outlet_id) {
         $waste_count = $this->db->query("SELECT count(id) as waste_count
-               FROM tbl_wastes where outlet_id=$outlet_id")->row('waste_count');
+               FROM tbl_wastes where outlet_id=".(int) $outlet_id)->row('waste_count');
         $ingredient_code = str_pad($waste_count + 1, 6, '0', STR_PAD_LEFT);
         return $ingredient_code;
     }

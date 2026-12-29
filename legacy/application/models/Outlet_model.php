@@ -24,7 +24,7 @@ class Outlet_model extends CI_Model {
     public function generateOutletCode() {
         $company_id = $this->session->userdata('company_id');
         $count = $this->db->query("SELECT count(id) as count
-               FROM tbl_outlets WHERE company_id='$company_id'")->row('count');
+               FROM tbl_outlets WHERE company_id='".gk_sql($company_id)."'")->row('count');
         $code = str_pad($count + 1, 6, '0', STR_PAD_LEFT);
         return $code;
     }

@@ -127,7 +127,7 @@ if (!function_exists('gk_sync_restora_access')) {
     function gk_sync_restora_access($company_id) {
         $CI =& get_instance();
         $c = $CI->db->where('id', $company_id)->get('tbl_companies')->row();
-        if (!$c || (int) $c->id === 1) return;
+        if (!$c || (int) $c->id === 1 || $c->del_status !== 'Live') return;   // a deleted one keeps its status, for a restore
         $state = gk_subscription_state($c);
         // A trial that ends unpaid carries on with the free plan, so the restaurant keeps selling.
         if ($state['status'] === 'expired' && $c->subscription_status === 'trial') {
@@ -312,7 +312,7 @@ if (!function_exists('gk_provision_restaurant')) {
             'full_name' => substr($d['owner_name'], 0, 25),
             'phone' => $d['phone'],
             'email_address' => $d['email'],
-            'password' => md5($d['password']),
+            'password' => gk_password_hash($d['password']),
             'designation' => 'Owner',
             'will_login' => 'Yes',
             'role' => 'Admin',
@@ -399,6 +399,22 @@ if (!function_exists('gk_api_issue_token')) {
     }
 }
 
+if (!function_exists('gk_removed_business')) {
+    /**
+     * The API's answer when the super admin deleted this business, or null. removed: "waiting" while it can still
+     * be restored (then its tills go on by themselves), "erased" once its data is gone for good.
+     */
+    function gk_removed_business($company_id) {
+        $CI =& get_instance();
+        $c = $CI->db->select('del_status')->where('id', (int) $company_id)->get('tbl_companies')->row();
+        if ($c && $c->del_status === 'Live') return null;
+        $d = $CI->db->select('started_at')->where('company_id', (int) $company_id)->get('gk_deleted_businesses')->row();
+        if (!$d) return null;
+        return array('code' => 402, 'removed' => $d->started_at ? 'erased' : 'waiting',
+            'error' => 'This business was removed from Gokatale. Sales made here stay on this computer and are not on the website. Please contact Gokatale support.');
+    }
+}
+
 if (!function_exists('gk_api_resolve')) {
     /**
      * Resolves a bearer token to its context, or returns array('error'=>..., 'code'=>...).
@@ -409,6 +425,8 @@ if (!function_exists('gk_api_resolve')) {
         $plain = $plain === null ? gk_api_bearer() : $plain;
         if ($plain === '') return array('error' => 'Missing API token.', 'code' => 401);
         $t = $CI->db->where('token_hash', hash('sha256', $plain))->get('gk_api_tokens')->row();
+        // A deleted business: 402, not 401, so the till says why and keeps its unsent sales instead of asking to sign in.
+        if ($t && ($gone = gk_removed_business($t->company_id))) return $gone;
         if (!$t || $t->revoked_at || ($t->expires_at && $t->expires_at < date('Y-m-d H:i:s'))) {
             return array('error' => 'This device is signed out. Please log in again.', 'code' => 401);
         }

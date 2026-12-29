@@ -145,6 +145,7 @@
             {{ \Carbon\Carbon::parse($e->created_at)->format('j M Y H:i') }}{{ $e->by ? ' by '.$e->by : '' }}{{ $e->reason ? ': '.$e->reason : '' }}</div>
         @endforeach
       @endif
+      <p style="margin:16px 0 0;padding-top:12px;border-top:1px solid var(--gk-line);font-size:13px"><a href="{{ route('admin.restaurants.delete', $c) }}" style="color:var(--gk-danger)">Delete this business and free its space</a></p>
     </div>
   </div>
 </div>

@@ -141,7 +141,7 @@ class Master extends Cl_Controller {
 
         $company_id = $this->session->userdata('company_id');
         $user_id = $this->session->userdata('user_id');
-        $id = $this->db->query("SELECT id FROM tbl_food_menus WHERE company_id=$company_id and user_id=$user_id and name=" . $this->db->escape($foodingredints) . "")->row('id');
+        $id = $this->db->query("SELECT id FROM tbl_food_menus WHERE company_id=".(int) $company_id." and user_id=".(int) $user_id." and name=" . $this->db->escape($foodingredints) . "")->row('id');
         if ($id) {
             return $id;
         } else {
@@ -159,7 +159,7 @@ class Master extends Cl_Controller {
 
         $company_id = $this->session->userdata('company_id');
         $user_id = $this->session->userdata('user_id');
-        $id = $this->db->query("SELECT id FROM tbl_ingredients WHERE company_id=$company_id and user_id=$user_id and name=" . $this->db->escape($foodingredints) . "")->row('id');
+        $id = $this->db->query("SELECT id FROM tbl_ingredients WHERE company_id=".(int) $company_id." and user_id=".(int) $user_id." and name=" . $this->db->escape($foodingredints) . "")->row('id');
         if ($id) {
             return $id;
         } else {

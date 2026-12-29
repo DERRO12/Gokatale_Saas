@@ -454,7 +454,7 @@ class Purchase extends Cl_Controller {
     public function getSupplierList() {
         $company_id = $this->session->userdata('company_id');
         $data1 = $this->db->query("SELECT * FROM tbl_suppliers 
-              WHERE company_id=$company_id")->result();
+              WHERE company_id=".(int) $company_id)->result();
         //generate html content for view
         echo '<option value="">Select</option>';
         foreach ($data1 as $value) {

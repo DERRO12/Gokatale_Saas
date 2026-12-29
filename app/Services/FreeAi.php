@@ -192,13 +192,22 @@ class FreeAi
     {
         $left = (int) ($until - microtime(true));
         if ($left < 2) throw new FreeAiException($s['name'].' took too long to answer.');
-        $http = Http::acceptJson()->connectTimeout(min(10, $left))->timeout(min(40, $left));
+        $http = Http::acceptJson()->connectTimeout(min(10, $left))->timeout(min(40, $left))
+            ->withOptions(['force_ip_resolve' => 'v4']);   // as the installer does: IPv6 on the server is not relied on
         $http = $s['id'] === 'gemini' ? $http->withHeaders(['x-goog-api-key' => $s['key']])
             : $http->withToken($s['key'])->withHeaders(['HTTP-Referer' => url('/'), 'X-Title' => PlatformSetting::read('platform_name') ?: 'Gokatale POS']);
         try {
             $res = $http->post($url, $body);
-        } catch (ConnectionException) {
-            throw new FreeAiException('No connection to '.$s['name'].' from this server, or it took too long.', 0, 60);
+        } catch (ConnectionException $e) {
+            // The address and curl's own error number, never the key: enough to tell a blocked server from a slow service.
+            $c = $e->getPrevious() instanceof \GuzzleHttp\Exception\ConnectException ? $e->getPrevious()->getHandlerContext() : [];
+            $no = (int) ($c['errno'] ?? 0);
+            throw new FreeAiException(match (true) {
+                $no === 6 => 'This server could not find the address of '.$s['name'].' (DNS problem on the server).',
+                $no === 28 && ($c['appconnect_time'] ?? 0) > 0 => $s['name'].' was reached but did not answer in time. Try again in a minute.',
+                in_array($no, [7, 28], true) => 'This server cannot open a connection to '.$s['name'].'. The key was not checked. The server\'s outgoing connections (port 443) may be blocked: ask the VPS company.',
+                default => 'No secure connection to '.$s['name'].' from this server. The key was not checked.',
+            }.($no ? ' (code '.$no.')' : ''), 0, 60);
         }
         if ($res->successful()) return $res;
 

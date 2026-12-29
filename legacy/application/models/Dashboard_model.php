@@ -26,8 +26,8 @@ class Dashboard_model extends CI_Model {
         $outlet_id = $this->session->userdata('outlet_id');
         $ppaid = $this->db->query("SELECT IFNULL(SUM(p.paid),0) as ppaid
         FROM tbl_purchase p  
-        WHERE p.outlet_id=$outlet_id AND p.del_status = 'Live'
-        AND p.date LIKE '$month%' ")->row('ppaid');
+        WHERE p.outlet_id=".(int) $outlet_id." AND p.del_status = 'Live'
+        AND p.date LIKE '".gk_sql($month)."%' ")->row('ppaid');
         return $ppaid;
     }
     /**
@@ -57,8 +57,8 @@ class Dashboard_model extends CI_Model {
         $outlet_id = $this->session->userdata('outlet_id');
         $totalPurchase = $this->db->query("SELECT IFNULL(SUM(p.grand_total),0) as totalPurchase
         FROM tbl_purchase p  
-        WHERE p.outlet_id=$outlet_id AND p.del_status = 'Live'
-        AND p.date LIKE '$month%' ")->row('totalPurchase');
+        WHERE p.outlet_id=".(int) $outlet_id." AND p.del_status = 'Live'
+        AND p.date LIKE '".gk_sql($month)."%' ")->row('totalPurchase');
         return $totalPurchase;
     }
      /**
@@ -71,8 +71,8 @@ class Dashboard_model extends CI_Model {
         $outlet_id = $this->session->userdata('outlet_id');
         $partypaid = $this->db->query("SELECT IFNULL(SUM(p.amount),0) as partypaid
         FROM tbl_supplier_payments p  
-        WHERE p.outlet_id=$outlet_id AND p.del_status = 'Live'
-        AND p.date LIKE '$month%' ")->row('partypaid');
+        WHERE p.outlet_id=".(int) $outlet_id." AND p.del_status = 'Live'
+        AND p.date LIKE '".gk_sql($month)."%' ")->row('partypaid');
         return $partypaid;
     }
      /**
@@ -86,12 +86,12 @@ class Dashboard_model extends CI_Model {
         $outlet_id = $this->session->userdata('outlet_id');
         $condition = " ";
         if ($payment_method_id != FALSE) {
-            $condition = " AND s.payment_method_id=$payment_method_id";
+            $condition = " AND s.payment_method_id=".(int) $payment_method_id;
         }
         $totalSale = $this->db->query("SELECT IFNULL(SUM(s.total_payable),0) as totalSale
         FROM tbl_sales s  
-        WHERE s.outlet_id=$outlet_id AND s.del_status = 'Live'
-        AND s.sale_date LIKE '$month%' $condition")->row('totalSale');
+        WHERE s.outlet_id=".(int) $outlet_id." AND s.del_status = 'Live'
+        AND s.sale_date LIKE '".gk_sql($month)."%' $condition")->row('totalSale');
         return $totalSale;
     }
      /**
@@ -130,8 +130,8 @@ class Dashboard_model extends CI_Model {
         $outlet_id = $this->session->userdata('outlet_id');
         $totalSaleVat = $this->db->query("SELECT IFNULL(SUM(s.vat),0) as totalSaleVat
         FROM tbl_sales s  
-        WHERE s.outlet_id=$outlet_id AND s.del_status = 'Live'
-        AND s.sale_date LIKE '$month%'")->row('totalSaleVat');
+        WHERE s.outlet_id=".(int) $outlet_id." AND s.del_status = 'Live'
+        AND s.sale_date LIKE '".gk_sql($month)."%'")->row('totalSaleVat');
         return $totalSaleVat;
     }
      /**
@@ -144,8 +144,8 @@ class Dashboard_model extends CI_Model {
         $outlet_id = $this->session->userdata('outlet_id');
         $totalWaste = $this->db->query("SELECT IFNULL(SUM(w.total_loss),0) as totalWaste
         FROM tbl_wastes w  
-        WHERE w.outlet_id=$outlet_id AND w.del_status = 'Live'
-        AND w.date LIKE '$month%'")->row('totalWaste');
+        WHERE w.outlet_id=".(int) $outlet_id." AND w.del_status = 'Live'
+        AND w.date LIKE '".gk_sql($month)."%'")->row('totalWaste');
         return $totalWaste;
     }
      /**
@@ -158,8 +158,8 @@ class Dashboard_model extends CI_Model {
         $outlet_id = $this->session->userdata('outlet_id');
         $totalExpense = $this->db->query("SELECT IFNULL(SUM(w.amount),0) as totalExpense
         FROM tbl_expenses w  
-        WHERE w.outlet_id=$outlet_id AND w.del_status = 'Live'
-        AND w.date LIKE '$month%'")->row('totalExpense');
+        WHERE w.outlet_id=".(int) $outlet_id." AND w.del_status = 'Live'
+        AND w.date LIKE '".gk_sql($month)."%'")->row('totalExpense');
         return $totalExpense;
     }
      /**
@@ -172,12 +172,12 @@ class Dashboard_model extends CI_Model {
         $company_id = $this->session->userdata('company_id');
         $outlet_id = $this->session->userdata('outlet_id');
 
-        $result = $this->db->query("SELECT i.*,(select SUM(quantity_amount) from tbl_purchase_ingredients where ingredient_id=i.id AND outlet_id=$outlet_id AND del_status='Live') total_purchase, 
-                (select SUM(consumption) from tbl_sale_consumptions_of_menus where ingredient_id=i.id AND outlet_id=$outlet_id AND del_status='Live') total_consumption,
-                (select SUM(waste_amount) from tbl_waste_ingredients  where ingredient_id=i.id AND outlet_id=$outlet_id AND tbl_waste_ingredients.del_status='Live') total_waste,
+        $result = $this->db->query("SELECT i.*,(select SUM(quantity_amount) from tbl_purchase_ingredients where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND del_status='Live') total_purchase, 
+                (select SUM(consumption) from tbl_sale_consumptions_of_menus where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND del_status='Live') total_consumption,
+                (select SUM(waste_amount) from tbl_waste_ingredients  where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND tbl_waste_ingredients.del_status='Live') total_waste,
                 (select category_name from tbl_ingredient_categories where id=i.category_id  AND del_status='Live') category_name,
                 (select unit_name from tbl_units where id=i.unit_id AND del_status='Live') unit_name
-                FROM tbl_ingredients i WHERE i.del_status='Live' AND i.company_id= '$company_id' ORDER BY i.name ASC")->result();
+                FROM tbl_ingredients i WHERE i.del_status='Live' AND i.company_id= '".gk_sql($company_id)."' ORDER BY i.name ASC")->result();
         $grandTotal = 0;
         foreach ($result as $value) {
             $totalStock = $value->total_purchase - $value->total_consumption - $value->total_waste;
@@ -254,9 +254,9 @@ class Dashboard_model extends CI_Model {
         require_once FCPATH . '../resources/gk/dues.php';
         $outlet_id = (int) $outlet_id;
         return $this->db->query("SELECT x.customer_id, c.name, c.phone, SUM(x.amount) as due_amount FROM (
-                SELECT customer_id, due_amount as amount FROM tbl_sales WHERE outlet_id=$outlet_id AND del_status='Live' AND order_status=3 AND due_amount<>0
+                SELECT customer_id, due_amount as amount FROM tbl_sales WHERE outlet_id=".(int) $outlet_id." AND del_status='Live' AND order_status=3 AND due_amount<>0
                 UNION ALL SELECT customer_id, total FROM gk_docs WHERE " . gk_invoiced_where($outlet_id) . "
-                UNION ALL SELECT customer_id, -amount FROM tbl_customer_due_receives WHERE outlet_id=$outlet_id AND del_status='Live'
+                UNION ALL SELECT customer_id, -amount FROM tbl_customer_due_receives WHERE outlet_id=".(int) $outlet_id." AND del_status='Live'
             ) x LEFT JOIN tbl_customers c ON c.id=x.customer_id GROUP BY x.customer_id, c.name, c.phone HAVING due_amount>0.01 ORDER BY due_amount DESC")->result();
     }
      /**
@@ -268,8 +268,8 @@ class Dashboard_model extends CI_Model {
     public function supplier_payable($outlet_id) {
         $outlet_id = (int) $outlet_id;
         return $this->db->query("SELECT x.supplier_id, s.name, s.phone, SUM(x.amount) as due FROM (
-                SELECT supplier_id, due as amount FROM tbl_purchase WHERE outlet_id=$outlet_id AND del_status='Live'
-                UNION ALL SELECT supplier_id, -amount FROM tbl_supplier_payments WHERE outlet_id=$outlet_id AND del_status='Live'
+                SELECT supplier_id, due as amount FROM tbl_purchase WHERE outlet_id=".(int) $outlet_id." AND del_status='Live'
+                UNION ALL SELECT supplier_id, -amount FROM tbl_supplier_payments WHERE outlet_id=".(int) $outlet_id." AND del_status='Live'
             ) x LEFT JOIN tbl_suppliers s ON s.id=x.supplier_id GROUP BY x.supplier_id, s.name, s.phone HAVING due>0.01 ORDER BY due DESC")->result();
     }
      /**
@@ -511,7 +511,7 @@ class Dashboard_model extends CI_Model {
      */
     public function comparison_sale_report($start_date, $end_date) {
         $outlet_id = $this->session->userdata('outlet_id');
-        $query = $this->db->query("select year(sale_date) as year, month(sale_date) as month, sum(total_payable) as total_amount from tbl_sales WHERE `sale_date` BETWEEN '$start_date' AND '$end_date' AND outlet_id='$outlet_id' group by year(sale_date), month(sale_date)");
+        $query = $this->db->query("select year(sale_date) as year, month(sale_date) as month, sum(total_payable) as total_amount from tbl_sales WHERE `sale_date` BETWEEN '".gk_sql($start_date)."' AND '".gk_sql($end_date)."' AND outlet_id='".gk_sql($outlet_id)."' group by year(sale_date), month(sale_date)");
         return $query->row();
     }
      /**
@@ -594,7 +594,7 @@ class Dashboard_model extends CI_Model {
      */
     public function countData($table_name){
         $company_id = $this->session->userdata('company_id');
-        return $data_count = $this->db->query("select count(*) as data_count from $table_name where company_id=$company_id and del_status='Live'")->row();
+        return $data_count = $this->db->query("select count(*) as data_count from $table_name where company_id=".(int) $company_id." and del_status='Live'")->row();
     }
      /**
      * get Inventory Alert List
@@ -604,18 +604,18 @@ class Dashboard_model extends CI_Model {
      */
     public function getInventoryAlertList($outlet_id) {
         $company_id = $this->session->userdata('company_id');
-        $result = $this->db->query("SELECT ingr_tbl.*,i.id as food_menu_id,ingr_cat_tbl.category_name,ingr_unit_tbl.unit_name, (select SUM(quantity_amount) from tbl_purchase_ingredients where ingredient_id=i.id AND outlet_id=$outlet_id AND del_status='Live') total_purchase, 
-(select SUM(consumption) from tbl_sale_consumptions_of_menus where ingredient_id=i.id AND outlet_id=$outlet_id AND del_status='Live') total_consumption,
-(select SUM(consumption) from tbl_sale_consumptions_of_modifiers_of_menus where ingredient_id=i.id AND outlet_id=$outlet_id AND  del_status='Live') total_modifiers_consumption,
-(select SUM(waste_amount) from tbl_waste_ingredients  where ingredient_id=i.id AND outlet_id=$outlet_id AND tbl_waste_ingredients.del_status='Live') total_waste,
-(select SUM(consumption_amount) from tbl_inventory_adjustment_ingredients  where ingredient_id=i.id AND outlet_id=$outlet_id AND  tbl_inventory_adjustment_ingredients.del_status='Live' AND  tbl_inventory_adjustment_ingredients.consumption_status='Plus') total_consumption_plus,
-(select SUM(consumption_amount) from tbl_inventory_adjustment_ingredients  where ingredient_id=i.id AND outlet_id=$outlet_id AND  tbl_inventory_adjustment_ingredients.del_status='Live' AND  tbl_inventory_adjustment_ingredients.consumption_status='Minus') total_consumption_minus,
-        (select SUM(quantity_amount) from tbl_transfer_ingredients  where ingredient_id=i.id AND to_outlet_id=$outlet_id AND  tbl_transfer_ingredients.del_status='Live' AND  tbl_transfer_ingredients.status=1 AND tbl_transfer_ingredients.transfer_type=1) total_transfer_plus,
-        (select SUM(quantity_amount) from tbl_transfer_ingredients  where ingredient_id=i.id AND from_outlet_id=$outlet_id AND  tbl_transfer_ingredients.del_status='Live' AND (tbl_transfer_ingredients.status=1) AND tbl_transfer_ingredients.transfer_type=1) total_transfer_minus,
-(select SUM(quantity_amount) from tbl_transfer_received_ingredients  where ingredient_id=i.id AND to_outlet_id=$outlet_id AND  tbl_transfer_received_ingredients.del_status='Live' AND  tbl_transfer_received_ingredients.status=1) total_transfer_plus_2,
-(select SUM(quantity_amount) from tbl_transfer_received_ingredients  where ingredient_id=i.id AND from_outlet_id=$outlet_id AND  tbl_transfer_received_ingredients.del_status='Live' AND (tbl_transfer_received_ingredients.status=1)) total_transfer_minus_2
+        $result = $this->db->query("SELECT ingr_tbl.*,i.id as food_menu_id,ingr_cat_tbl.category_name,ingr_unit_tbl.unit_name, (select SUM(quantity_amount) from tbl_purchase_ingredients where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND del_status='Live') total_purchase, 
+(select SUM(consumption) from tbl_sale_consumptions_of_menus where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND del_status='Live') total_consumption,
+(select SUM(consumption) from tbl_sale_consumptions_of_modifiers_of_menus where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND  del_status='Live') total_modifiers_consumption,
+(select SUM(waste_amount) from tbl_waste_ingredients  where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND tbl_waste_ingredients.del_status='Live') total_waste,
+(select SUM(consumption_amount) from tbl_inventory_adjustment_ingredients  where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND  tbl_inventory_adjustment_ingredients.del_status='Live' AND  tbl_inventory_adjustment_ingredients.consumption_status='Plus') total_consumption_plus,
+(select SUM(consumption_amount) from tbl_inventory_adjustment_ingredients  where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND  tbl_inventory_adjustment_ingredients.del_status='Live' AND  tbl_inventory_adjustment_ingredients.consumption_status='Minus') total_consumption_minus,
+        (select SUM(quantity_amount) from tbl_transfer_ingredients  where ingredient_id=i.id AND to_outlet_id=".(int) $outlet_id." AND  tbl_transfer_ingredients.del_status='Live' AND  tbl_transfer_ingredients.status=1 AND tbl_transfer_ingredients.transfer_type=1) total_transfer_plus,
+        (select SUM(quantity_amount) from tbl_transfer_ingredients  where ingredient_id=i.id AND from_outlet_id=".(int) $outlet_id." AND  tbl_transfer_ingredients.del_status='Live' AND (tbl_transfer_ingredients.status=1) AND tbl_transfer_ingredients.transfer_type=1) total_transfer_minus,
+(select SUM(quantity_amount) from tbl_transfer_received_ingredients  where ingredient_id=i.id AND to_outlet_id=".(int) $outlet_id." AND  tbl_transfer_received_ingredients.del_status='Live' AND  tbl_transfer_received_ingredients.status=1) total_transfer_plus_2,
+(select SUM(quantity_amount) from tbl_transfer_received_ingredients  where ingredient_id=i.id AND from_outlet_id=".(int) $outlet_id." AND  tbl_transfer_received_ingredients.del_status='Live' AND (tbl_transfer_received_ingredients.status=1)) total_transfer_minus_2
 
-FROM tbl_ingredients i  LEFT JOIN (select * from tbl_ingredients where del_status='Live') ingr_tbl ON ingr_tbl.id = i.id LEFT JOIN (select * from tbl_ingredient_categories where del_status='Live') ingr_cat_tbl ON ingr_cat_tbl.id = ingr_tbl.category_id LEFT JOIN (select * from tbl_units where del_status='Live') ingr_unit_tbl ON ingr_unit_tbl.id = ingr_tbl.unit_id WHERE i.company_id= '$company_id' AND i.del_status='Live'  GROUP BY i.id")->result();
+FROM tbl_ingredients i  LEFT JOIN (select * from tbl_ingredients where del_status='Live') ingr_tbl ON ingr_tbl.id = i.id LEFT JOIN (select * from tbl_ingredient_categories where del_status='Live') ingr_cat_tbl ON ingr_cat_tbl.id = ingr_tbl.category_id LEFT JOIN (select * from tbl_units where del_status='Live') ingr_unit_tbl ON ingr_unit_tbl.id = ingr_tbl.unit_id WHERE i.company_id= '".gk_sql($company_id)."' AND i.del_status='Live'  GROUP BY i.id")->result();
         return $result;
     }
      /**
@@ -630,18 +630,18 @@ FROM tbl_ingredients i  LEFT JOIN (select * from tbl_ingredients where del_statu
     public function getInventory($outlet_id) {
 
         $company_id = $this->session->userdata('company_id');
-        $result = $this->db->query("SELECT ingr_tbl.*,i.id as food_menu_id,ingr_cat_tbl.category_name,ingr_unit_tbl.unit_name, (select SUM(quantity_amount) from tbl_purchase_ingredients where ingredient_id=i.id AND outlet_id=$outlet_id AND del_status='Live') total_purchase, 
-(select SUM(consumption) from tbl_sale_consumptions_of_menus where ingredient_id=i.id AND outlet_id=$outlet_id AND del_status='Live') total_consumption,
-(select SUM(consumption) from tbl_sale_consumptions_of_modifiers_of_menus where ingredient_id=i.id AND outlet_id=$outlet_id AND  del_status='Live') total_modifiers_consumption,
-(select SUM(waste_amount) from tbl_waste_ingredients  where ingredient_id=i.id AND outlet_id=$outlet_id AND tbl_waste_ingredients.del_status='Live') total_waste,
-(select SUM(consumption_amount) from tbl_inventory_adjustment_ingredients  where ingredient_id=i.id AND outlet_id=$outlet_id AND  tbl_inventory_adjustment_ingredients.del_status='Live' AND  tbl_inventory_adjustment_ingredients.consumption_status='Plus') total_consumption_plus,
-(select SUM(consumption_amount) from tbl_inventory_adjustment_ingredients  where ingredient_id=i.id AND outlet_id=$outlet_id AND  tbl_inventory_adjustment_ingredients.del_status='Live' AND  tbl_inventory_adjustment_ingredients.consumption_status='Minus') total_consumption_minus,
-        (select SUM(quantity_amount) from tbl_transfer_ingredients  where ingredient_id=i.id AND to_outlet_id=$outlet_id AND  tbl_transfer_ingredients.del_status='Live' AND  tbl_transfer_ingredients.status=1 AND tbl_transfer_ingredients.transfer_type=1) total_transfer_plus,
-        (select SUM(quantity_amount) from tbl_transfer_ingredients  where ingredient_id=i.id AND from_outlet_id=$outlet_id AND  tbl_transfer_ingredients.del_status='Live' AND (tbl_transfer_ingredients.status=1) AND tbl_transfer_ingredients.transfer_type=1) total_transfer_minus,
-(select SUM(quantity_amount) from tbl_transfer_received_ingredients  where ingredient_id=i.id AND to_outlet_id=$outlet_id AND  tbl_transfer_received_ingredients.del_status='Live' AND  tbl_transfer_received_ingredients.status=1) total_transfer_plus_2,
-(select SUM(quantity_amount) from tbl_transfer_received_ingredients  where ingredient_id=i.id AND from_outlet_id=$outlet_id AND  tbl_transfer_received_ingredients.del_status='Live' AND (tbl_transfer_received_ingredients.status=1)) total_transfer_minus_2
+        $result = $this->db->query("SELECT ingr_tbl.*,i.id as food_menu_id,ingr_cat_tbl.category_name,ingr_unit_tbl.unit_name, (select SUM(quantity_amount) from tbl_purchase_ingredients where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND del_status='Live') total_purchase, 
+(select SUM(consumption) from tbl_sale_consumptions_of_menus where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND del_status='Live') total_consumption,
+(select SUM(consumption) from tbl_sale_consumptions_of_modifiers_of_menus where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND  del_status='Live') total_modifiers_consumption,
+(select SUM(waste_amount) from tbl_waste_ingredients  where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND tbl_waste_ingredients.del_status='Live') total_waste,
+(select SUM(consumption_amount) from tbl_inventory_adjustment_ingredients  where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND  tbl_inventory_adjustment_ingredients.del_status='Live' AND  tbl_inventory_adjustment_ingredients.consumption_status='Plus') total_consumption_plus,
+(select SUM(consumption_amount) from tbl_inventory_adjustment_ingredients  where ingredient_id=i.id AND outlet_id=".(int) $outlet_id." AND  tbl_inventory_adjustment_ingredients.del_status='Live' AND  tbl_inventory_adjustment_ingredients.consumption_status='Minus') total_consumption_minus,
+        (select SUM(quantity_amount) from tbl_transfer_ingredients  where ingredient_id=i.id AND to_outlet_id=".(int) $outlet_id." AND  tbl_transfer_ingredients.del_status='Live' AND  tbl_transfer_ingredients.status=1 AND tbl_transfer_ingredients.transfer_type=1) total_transfer_plus,
+        (select SUM(quantity_amount) from tbl_transfer_ingredients  where ingredient_id=i.id AND from_outlet_id=".(int) $outlet_id." AND  tbl_transfer_ingredients.del_status='Live' AND (tbl_transfer_ingredients.status=1) AND tbl_transfer_ingredients.transfer_type=1) total_transfer_minus,
+(select SUM(quantity_amount) from tbl_transfer_received_ingredients  where ingredient_id=i.id AND to_outlet_id=".(int) $outlet_id." AND  tbl_transfer_received_ingredients.del_status='Live' AND  tbl_transfer_received_ingredients.status=1) total_transfer_plus_2,
+(select SUM(quantity_amount) from tbl_transfer_received_ingredients  where ingredient_id=i.id AND from_outlet_id=".(int) $outlet_id." AND  tbl_transfer_received_ingredients.del_status='Live' AND (tbl_transfer_received_ingredients.status=1)) total_transfer_minus_2
 
-FROM tbl_ingredients i  LEFT JOIN (select * from tbl_ingredients where del_status='Live') ingr_tbl ON ingr_tbl.id = i.id LEFT JOIN (select * from tbl_ingredient_categories where del_status='Live') ingr_cat_tbl ON ingr_cat_tbl.id = ingr_tbl.category_id LEFT JOIN (select * from tbl_units where del_status='Live') ingr_unit_tbl ON ingr_unit_tbl.id = ingr_tbl.unit_id WHERE i.company_id= '$company_id' AND i.del_status='Live' GROUP BY i.id")->result();
+FROM tbl_ingredients i  LEFT JOIN (select * from tbl_ingredients where del_status='Live') ingr_tbl ON ingr_tbl.id = i.id LEFT JOIN (select * from tbl_ingredient_categories where del_status='Live') ingr_cat_tbl ON ingr_cat_tbl.id = ingr_tbl.category_id LEFT JOIN (select * from tbl_units where del_status='Live') ingr_unit_tbl ON ingr_unit_tbl.id = ingr_tbl.unit_id WHERE i.company_id= '".gk_sql($company_id)."' AND i.del_status='Live' GROUP BY i.id")->result();
         return $result;
     }
      /**
@@ -651,7 +651,7 @@ FROM tbl_ingredients i  LEFT JOIN (select * from tbl_ingredients where del_statu
      * @param int
      */
     public function countDataFood($outlet_id){
-        $data_count = $this->db->query("select * from tbl_outlets where id=$outlet_id and del_status='Live'")->row();
+        $data_count = $this->db->query("select * from tbl_outlets where id=".(int) $outlet_id." and del_status='Live'")->row();
         $tmp  = explode(',',$data_count->food_menus);
         return sizeof($tmp);
 

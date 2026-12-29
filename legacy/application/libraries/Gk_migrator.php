@@ -1156,4 +1156,47 @@ class Gk_migrator {
         $this->addColumn('tbl_kitchen_sales_details', 'print_count', 'INT(11) NOT NULL DEFAULT 0 AFTER `is_print`');
         $this->addColumn('tbl_kitchen_sales_details', 'manual_print_confirmed', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER `print_count`');
     }
+
+    /** Sign-in tries, to stop guessing, and passwords kept in a form that cannot be guessed quickly from a copy of the database. */
+    public function m20261229_9_login_safety() {
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_login_attempts (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            account VARCHAR(130) NOT NULL,
+            ip VARCHAR(45) NOT NULL DEFAULT '',
+            ok TINYINT(1) NOT NULL DEFAULT 0,
+            created_at DATETIME NOT NULL,
+            KEY ix_account (account, ip, ok, id),
+            KEY ix_account_time (account, created_at),
+            KEY ix_ip (ip, created_at),
+            KEY ix_time (created_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $this->db->query("ALTER TABLE tbl_users MODIFY password VARCHAR(255) NOT NULL DEFAULT ''");
+        // The passwords themselves are not known here, so the old MD5 is locked inside a bcrypt; the next sign-in stores the password's own.
+        foreach ($this->db->query("SELECT id, password FROM tbl_users WHERE CHAR_LENGTH(password)=32")->result() as $u) {
+            if (!preg_match('/^[a-f0-9]{32}$/', $u->password)) continue;
+            $this->db->query('UPDATE tbl_users SET password=? WHERE id=? AND password=?', array('m$' . password_hash($u->password, PASSWORD_BCRYPT), $u->id, $u->password));
+        }
+    }
+
+    /** Businesses the super admin deleted: kept 30 days so they can be restored, then their data is erased and only this row stays. */
+    public function m20261229_7_deleted_businesses() {
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_deleted_businesses (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            company_id INT NOT NULL,
+            business_name VARCHAR(255) NOT NULL,
+            slug VARCHAR(100) NULL,
+            reason VARCHAR(255) NULL,
+            was_blocked VARCHAR(10) NULL,
+            deleted_by INT NULL,
+            deleted_at DATETIME NOT NULL,
+            purge_at DATETIME NOT NULL,
+            started_at DATETIME NULL,
+            erased_at DATETIME NULL,
+            rows_erased BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            files_erased INT UNSIGNED NOT NULL DEFAULT 0,
+            bytes_freed BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            UNIQUE KEY uq_deleted_company (company_id),
+            KEY idx_deleted_purge (erased_at, purge_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
 }

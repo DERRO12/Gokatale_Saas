@@ -55,7 +55,7 @@ class Inventory_adjustment_model extends CI_Model {
      */
     public function generateReferenceNo($outlet_id) {
         $inventory_adjustment_count = $this->db->query("SELECT count(id) as inventory_adjustment_count
-               FROM tbl_inventory_adjustment where outlet_id=$outlet_id")->row('inventory_adjustment_count');
+               FROM tbl_inventory_adjustment where outlet_id=".(int) $outlet_id)->row('inventory_adjustment_count');
         $reference_no = str_pad($inventory_adjustment_count + 1, 6, '0', STR_PAD_LEFT);
         return $reference_no;
     }

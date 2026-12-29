@@ -382,7 +382,7 @@ class Ingredient extends Cl_Controller {
     public function get_unit_id($ingredint_unit) {
         $company_id = $this->session->userdata('company_id');
         $user_id = $this->session->userdata('user_id');
-        $id = $this->db->query("SELECT id FROM tbl_units WHERE company_id=$company_id and unit_name=" . $this->db->escape($ingredint_unit) . "")->row('id');
+        $id = $this->db->query("SELECT id FROM tbl_units WHERE company_id=".(int) $company_id." and unit_name=" . $this->db->escape($ingredint_unit) . "")->row('id');
         if ($id != '') {
             return $id;
         } else {
@@ -401,7 +401,7 @@ class Ingredient extends Cl_Controller {
     public function get_cat_id($ingredint_category) {
         $company_id = $this->session->userdata('company_id');
         $user_id = $this->session->userdata('user_id');
-        $id = $this->db->query("SELECT id FROM tbl_ingredient_categories WHERE user_id=$user_id and company_id=$company_id and category_name=" . $this->db->escape($ingredint_category) . "")->row('id');
+        $id = $this->db->query("SELECT id FROM tbl_ingredient_categories WHERE user_id=".(int) $user_id." and company_id=".(int) $company_id." and category_name=" . $this->db->escape($ingredint_category) . "")->row('id');
         if ($id != '') {
             return $id;
         } else {

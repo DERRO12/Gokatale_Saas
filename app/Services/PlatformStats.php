@@ -188,7 +188,7 @@ class PlatformStats
 
     public function topBusinesses(int $limit = 8): array
     {
-        return $this->sales()->join('tbl_companies as c', 'c.id', '=', 's.company_id')
+        return $this->sales()->join('tbl_companies as c', 'c.id', '=', 's.company_id')->where('c.del_status', 'Live')
             ->whereBetween('s.sale_date', [$this->from->toDateString(), $this->to->toDateString()])
             ->groupBy('c.id', 'c.business_name', 'c.currency', 'c.subscription_status')->orderByDesc('n')->limit($limit)
             ->get(['c.id', 'c.business_name', 'c.currency', 'c.subscription_status', DB::raw('COUNT(*) n'), DB::raw('SUM(s.total_payable) v'), DB::raw('MAX(s.sale_date) last')])->all();

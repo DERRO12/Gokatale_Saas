@@ -67,7 +67,7 @@ class Attendance extends Cl_Controller {
     public function attendances() { 
         $company_id = $this->session->userdata('company_id');
         $data = array();
-        $data['attendances'] = $this->db->query("select * from tbl_attendance where company_id=$company_id and del_status='Live' order by id desc")->result(); 
+        $data['attendances'] = $this->db->query("select * from tbl_attendance where company_id=".(int) $company_id." and del_status='Live' order by id desc")->result(); 
         $data['main_content'] = $this->load->view('attendance/attendances', $data, TRUE);
         $this->load->view('userHome', $data);
     }
@@ -167,10 +167,10 @@ class Attendance extends Cl_Controller {
      * @param no
      */
     public function inOrOut(){
-        $employee_id = $_GET['employee_id']; 
-        $date = $_GET['date'];  
+        $employee_id = (int) $this->input->get('employee_id'); 
+        $date = (string) $this->input->get('date');  
 
-        $in_or_out = $this->db->query("select * from tbl_attendance where date=$date and employee_id=$employee_id and del_status='Live'")->row(); 
+        $in_or_out = $this->db->query("select * from tbl_attendance where date='".gk_sql($date)."' and employee_id=".(int) $employee_id." and del_status='Live'")->row(); 
 
         if (!empty($in_or_out)) {
             echo "Out";

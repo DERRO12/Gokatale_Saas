@@ -5,11 +5,7 @@ namespace App\Auth;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Contracts\Auth\Authenticatable;
 
-/**
- * Signs users in against tbl_users, which stores MD5 passwords because the Restora back office
- * (legacy/) still reads them. Accepts bcrypt too, so passwords can move to bcrypt once every
- * login screen is in Laravel.
- */
+/** Signs users in against tbl_users. How passwords are stored: resources/gk/security.php. */
 class LegacyUserProvider extends EloquentUserProvider
 {
     public function retrieveByCredentials(array $credentials)
@@ -26,20 +22,13 @@ class LegacyUserProvider extends EloquentUserProvider
 
     public function validateCredentials(Authenticatable $user, array $credentials): bool
     {
-        $plain = (string) ($credentials['password'] ?? '');
-        $hash = (string) $user->getAuthPassword();
-        if ($plain === '' || $hash === '') {
-            return false;
-        }
-        if (str_starts_with($hash, '$2y$')) {
-            return password_verify($plain, $hash);
-        }
-
-        return hash_equals($hash, md5($plain));
+        return gk_password_verify((string) ($credentials['password'] ?? ''), (string) $user->getAuthPassword());
     }
 
     public function rehashPasswordIfRequired(Authenticatable $user, array $credentials, bool $force = false): void
     {
-        // Keep MD5 while legacy/ still checks it.
+        if ($force || gk_password_is_old((string) $user->getAuthPassword())) {
+            $user->forceFill(['password' => gk_password_hash((string) $credentials['password'])])->saveQuietly();
+        }
     }
 }

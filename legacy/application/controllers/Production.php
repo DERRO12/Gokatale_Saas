@@ -198,7 +198,7 @@ class Production extends Cl_Controller {
             $id = $this->Common_model->insertInformation($fmi, "tbl_production_ingredients");
 
             $preparation_id = $_POST['ingredient_id'][$row];
-            $food_menu_ingredients = $this->db->query("SELECT * FROM tbl_premade_ingredients WHERE pre_made_id=$preparation_id")->result();
+            $food_menu_ingredients = $this->db->query("SELECT * FROM tbl_premade_ingredients WHERE pre_made_id=".(int) $preparation_id)->result();
 
             foreach($food_menu_ingredients as $single_ingredient){
                 $inline_total = $single_ingredient->cost*$_POST['quantity_amount'][$row];
@@ -264,7 +264,7 @@ class Production extends Cl_Controller {
     public function getSupplierList() {
         $company_id = $this->session->userdata('company_id');
         $data1 = $this->db->query("SELECT * FROM tbl_suppliers 
-              WHERE company_id=$company_id")->result();
+              WHERE company_id=".(int) $company_id)->result();
         //generate html content for view
         echo '<option value="">Select</option>';
         foreach ($data1 as $value) {

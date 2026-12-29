@@ -132,7 +132,7 @@ class Order extends Cl_Controller {
                 $query = $this->db->insert('tbl_sales_details', $item_data);
                 $sales_details_id = $this->db->insert_id();
                 ///////////////////////////////
-                $food_menu_ingredients = $this->db->query("SELECT * FROM tbl_food_menus_ingredients WHERE food_menu_id=$food_menu_id")->result();
+                $food_menu_ingredients = $this->db->query("SELECT * FROM tbl_food_menus_ingredients WHERE food_menu_id=".(int) $food_menu_id)->result();
 
                 foreach($food_menu_ingredients as $single_ingredient){                    
                     $data_sale_consumptions_detail = array();
@@ -164,7 +164,7 @@ class Order extends Cl_Controller {
                         $modifier_data['customer_id'] =$this->session->userdata('customer_id');
                         $query = $this->db->insert('tbl_sales_details_modifiers', $modifier_data);
                         
-                        $modifier_ingredients = $this->db->query("SELECT * FROM tbl_modifier_ingredients WHERE modifier_id=$single_modifier_id")->result();
+                        $modifier_ingredients = $this->db->query("SELECT * FROM tbl_modifier_ingredients WHERE modifier_id=".(int) $single_modifier_id)->result();
 
                         foreach($modifier_ingredients as $single_ingredient){
                             $data_sale_consumptions_detail = array();

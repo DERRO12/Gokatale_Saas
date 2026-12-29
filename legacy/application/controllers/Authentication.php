@@ -315,16 +315,27 @@ class Authentication extends Cl_Controller {
        
         if($active_login_button==1){
             $this->form_validation->set_rules('email_address', lang('email_address'), 'required|max_length[50]');
-            $this->form_validation->set_rules('password', lang('password'), "required|max_length[25]");
+            $this->form_validation->set_rules('password', lang('password'), "required|max_length[72]");
         }else{
             $this->form_validation->set_rules('login_pin', lang('login_pin'), 'required|max_length[4]');
         }
 
         if ($this->form_validation->run() == TRUE) {
             $email_address =htmlspecialcharscustom($this->input->post($this->security->xss_clean('email_address')));
-            $password = md5($this->input->post($this->security->xss_clean('password')));
+            $password = (string) $this->input->post('password');
             $login_pin =htmlspecialcharscustom($this->input->post($this->security->xss_clean('login_pin')));
+            // Guessing: too many wrong tries for one account or from one place stop for a while (resources/gk/security.php).
+            $gk_db = function ($sql, $v) { $q = $this->db->query($sql, $v); return is_object($q) ? $q->result_array() : array(); };
+            $gk_account = $active_login_button==1 ? 'e:'.$email_address : 'b:'.(string) $this->input->post('restaurant_code', true);
+            if (gk_login_blocked($gk_db, $gk_account, gk_client_ip())) {
+                $this->session->set_flashdata('exception_1', GK_LOGIN_BLOCKED);
+                $this->session->set_flashdata('active_login_button', $active_login_button);
+                redirect('Authentication/index');
+            }
             $user_information = $this->Authentication_model->getUserInformation($email_address, $password,$login_pin,$active_login_button);
+            gk_login_note($gk_db, $gk_account, gk_client_ip(), (bool) $user_information);
+            // A new session number at every sign-in, so that one planted in the browser before it is worth nothing.
+            if ($user_information) $this->session->sess_regenerate(true);
         
             //If user exists
             if ($user_information) {
@@ -483,7 +494,7 @@ class Authentication extends Cl_Controller {
                                 
                                 if(isFoodCourt() && $user_information->id!=1){
                                     if(isset($user_information->outlet_id) && $user_information->outlet_id){
-                                        $outlet_info = $this->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live' AND active_status='active' AND id=$user_information->outlet_id")->row();
+                                        $outlet_info = $this->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live' AND active_status='active' AND id=".(int) $user_information->outlet_id)->row();
                                     }else{
                                         $outlet_info = $this->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live' AND active_status='active'")->row();
                                     }
@@ -572,7 +583,7 @@ class Authentication extends Cl_Controller {
                                     }
                                     $this->trackUserSessionLogin($user_information->id,$company_info->id,$user_information->outlet_id);
 
-                                    $outlet_info = $this->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live' AND active_status='active' AND id='$user_information->outlet_id'")->row();
+                                    $outlet_info = $this->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live' AND active_status='active' AND id='".gk_sql($user_information->outlet_id)."'")->row();
                                     $outlet_session = array();
                                     if(isset($outlet_info) && $outlet_info):
                                         $outlet_session['outlet_id'] = $outlet_info->id;
@@ -594,7 +605,7 @@ class Authentication extends Cl_Controller {
 
                                     $outlets_count = explode(",",$user_information->outlets);
                                     if(sizeof($outlets_count)==1 && $user_information->role != 'Admin'){
-                                       $outlet_info = $this->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live' AND active_status='active' AND id='$user_information->outlet_id'")->row();
+                                       $outlet_info = $this->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live' AND active_status='active' AND id='".gk_sql($user_information->outlet_id)."'")->row();
                                        $outlet_session = array();
                                        if(isset($outlet_info) && $outlet_info):
                                            $outlet_session['outlet_id'] = $outlet_info->id;
@@ -684,7 +695,7 @@ class Authentication extends Cl_Controller {
 
                                     $outlets_count = explode(",",$user_information->outlets);
                                      if(sizeof($outlets_count)==1 && $user_information->role != 'Admin'){
-                                        $outlet_info = $this->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live' AND active_status='active' AND id='$user_information->outlet_id'")->row();
+                                        $outlet_info = $this->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live' AND active_status='active' AND id='".gk_sql($user_information->outlet_id)."'")->row();
                                         $outlet_session = array();
                                         if(isset($outlet_info) && $outlet_info):
                                             $outlet_session['outlet_id'] = $outlet_info->id;
@@ -827,7 +838,7 @@ class Authentication extends Cl_Controller {
 
         $user_id = $this->session->userdata('user_id');
         $data = array();
-        $data['attendances'] = $this->db->query("select * from tbl_attendance where employee_id=$user_id and del_status='Live' order by id desc")->result();
+        $data['attendances'] = $this->db->query("select * from tbl_attendance where employee_id=".(int) $user_id." and del_status='Live' order by id desc")->result();
         $data['main_content'] = $this->load->view('authentication/check_in_out', $data, TRUE);
         $this->load->view('userHome', $data);
     }
@@ -945,14 +956,10 @@ class Authentication extends Cl_Controller {
                 $old_password =htmlspecialcharscustom($this->input->post($this->security->xss_clean('old_password')));
                 $user_id = $this->session->userdata('user_id');
 
-                $password_check = $this->Authentication_model->passwordCheck(md5($old_password), $user_id);
+                $password_check = $this->Authentication_model->passwordCheck((string) $this->input->post('old_password'), $user_id);
 
                 if ($password_check) {
-                    $new_password =htmlspecialcharscustom($this->input->post($this->security->xss_clean('new_password')));
-
-                    $this->Authentication_model->updatePassword(md5($new_password), $user_id);
-
-                    mail($this->session->userdata['email_address'], "Change Password", "Your new password is : " . $new_password);
+                    $this->Authentication_model->updatePassword(gk_password_hash((string) $this->input->post('new_password')), $user_id);
 
                     $this->session->set_flashdata('exception',lang('password_changed'));
                     redirect('Authentication/changePassword');
@@ -1012,8 +1019,6 @@ class Authentication extends Cl_Controller {
                 if ($pin_check) {
                     $new_pin =htmlspecialcharscustom($this->input->post($this->security->xss_clean('new_pin')));
                     $this->Authentication_model->updatePin(($new_pin), $user_id);
-
-                    mail($this->session->userdata['email_address'], "Change Pin", "Your new pin is : " . $new_pin);
 
                     $this->session->set_flashdata('exception',lang('pin_changed'));
                     redirect('Authentication/changePin');
@@ -1348,7 +1353,7 @@ class Authentication extends Cl_Controller {
      */
     private function trackUserSessionLogin($user_id,$company_id,$outlet_id=0){
         $login_time = date("Y-m-d H:i:s");
-        $this->db->query("UPDATE tbl_user_sessions SET logout_at='$login_time', status='Closed', duration_minutes=TIMESTAMPDIFF(MINUTE, login_at, '$login_time') WHERE user_id='$user_id' AND status='Open'");
+        $this->db->query("UPDATE tbl_user_sessions SET logout_at='".gk_sql($login_time)."', status='Closed', duration_minutes=TIMESTAMPDIFF(MINUTE, login_at, '".gk_sql($login_time)."') WHERE user_id='".gk_sql($user_id)."' AND status='Open'");
         $data = array();
         $data['user_id'] = $user_id;
         $data['company_id'] = $company_id;
@@ -1374,9 +1379,9 @@ class Authentication extends Cl_Controller {
         $logout_time = date("Y-m-d H:i:s");
         $session_track_id = $this->session->userdata('user_session_track_id');
         if($session_track_id){
-            $this->db->query("UPDATE tbl_user_sessions SET logout_at='$logout_time', status='Closed', duration_minutes=TIMESTAMPDIFF(MINUTE, login_at, '$logout_time') WHERE id='$session_track_id' AND user_id='$user_id'");
+            $this->db->query("UPDATE tbl_user_sessions SET logout_at='".gk_sql($logout_time)."', status='Closed', duration_minutes=TIMESTAMPDIFF(MINUTE, login_at, '".gk_sql($logout_time)."') WHERE id='".gk_sql($session_track_id)."' AND user_id='".gk_sql($user_id)."'");
         }else{
-            $this->db->query("UPDATE tbl_user_sessions SET logout_at='$logout_time', status='Closed', duration_minutes=TIMESTAMPDIFF(MINUTE, login_at, '$logout_time') WHERE user_id='$user_id' AND status='Open'");
+            $this->db->query("UPDATE tbl_user_sessions SET logout_at='".gk_sql($logout_time)."', status='Closed', duration_minutes=TIMESTAMPDIFF(MINUTE, login_at, '".gk_sql($logout_time)."') WHERE user_id='".gk_sql($user_id)."' AND status='Open'");
         }
     }
     public function logout_online_order() {
@@ -1856,7 +1861,7 @@ class Authentication extends Cl_Controller {
                 $admin_data['full_name'] = htmlspecialcharscustom($this->input->post($this->security->xss_clean('admin_name')));
                 $admin_data['phone'] = htmlspecialcharscustom($this->input->post($this->security->xss_clean('phone')));
                 $admin_data['email_address'] = htmlspecialcharscustom($this->input->post($this->security->xss_clean('email')));
-                $admin_data['password'] = md5(($this->input->post($this->security->xss_clean('password'))));
+                $admin_data['password'] = gk_password_hash((string) $this->input->post('password'));
                 $admin_data['designation'] = "Admin User";
                 $admin_data['role'] = "Admin";
                 $admin_data['company_id'] = $id;
@@ -2341,7 +2346,7 @@ class Authentication extends Cl_Controller {
         if ($this->form_validation->run() == TRUE) {
             $password = htmlspecialcharscustom($this->input->post($this->security->xss_clean('password')));
             $user_id = htmlspecialcharscustom($this->input->post($this->security->xss_clean('id')));
-            $this->Authentication_model->updatePassword(md5($password), $user_id);
+            $this->Authentication_model->updatePassword(gk_password_hash($password), $user_id);
 
             $this->session->set_flashdata('exception',"Set successfully!");
             redirect('Authentication/index');
@@ -3863,7 +3868,7 @@ class Authentication extends Cl_Controller {
                                 
                                 if(isFoodCourt() && $user_information->id!=1){
                                     if(isset($user_information->outlet_id) && $user_information->outlet_id){
-                                        $outlet_info = $this->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live' AND active_status='active' AND id=$user_information->outlet_id")->row();
+                                        $outlet_info = $this->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live' AND active_status='active' AND id=".(int) $user_information->outlet_id)->row();
                                     }else{
                                         $outlet_info = $this->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live' AND active_status='active'")->row();
                                     }
@@ -3950,7 +3955,7 @@ class Authentication extends Cl_Controller {
                                         $this->Common_model->insertInformation($attendance, "tbl_attendance");
                                     }
 
-                                    $outlet_info = $this->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live' AND active_status='active' AND id='$user_information->outlet_id'")->row();
+                                    $outlet_info = $this->db->query("SELECT * FROM tbl_outlets WHERE del_status='Live' AND active_status='active' AND id='".gk_sql($user_information->outlet_id)."'")->row();
                                     $outlet_session = array();
                                     if(isset($outlet_info) && $outlet_info):
                                         $outlet_session['outlet_id'] = $outlet_info->id;
@@ -4244,9 +4249,16 @@ class Authentication extends Cl_Controller {
         $another_image = escape_output($_POST['another_image']);
         $checked_value = escape_output($_POST['checked_value']);
 
-        list(, $data)      = explode(',', $data);
+        list(, $data)      = array_pad(explode(',', $data, 2), 2, '');
         $data = base64_decode($data);
-        $imageName = time().'.png';
+        // Only a real picture is kept in the web folder.
+        $type_of = $data ? @getimagesizefromstring($data) : false;
+        if (!$type_of || !in_array($type_of[2], array(IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_WEBP, IMAGETYPE_GIF), true)) {
+            http_response_code(422);
+            echo json_encode(array('image_name' => ''));
+            return;
+        }
+        $imageName = time().'_'.bin2hex(random_bytes(3)).'.png';
         file_put_contents('uploads/website/'.$imageName, $data);
         $data_return['image_name'] = $imageName;
         $this->updateOnlineFoodInfo($imageName,$food_menu_id,$hidden_outlet_id,$type,$another_image,$checked_value);

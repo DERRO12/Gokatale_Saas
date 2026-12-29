@@ -23,7 +23,7 @@ class Production_model extends CI_Model {
      */
     public function generatePurRefNo($outlet_id) {
         $production_count = $this->db->query("SELECT count(id) as production_count
-               FROM tbl_production where outlet_id=$outlet_id")->row('production_count');
+               FROM tbl_production where outlet_id=".(int) $outlet_id)->row('production_count');
         $ingredient_code = str_pad($production_count + 1, 6, '0', STR_PAD_LEFT);
         return $ingredient_code;
     }
@@ -37,7 +37,7 @@ class Production_model extends CI_Model {
         $result = $this->db->query("SELECT tbl_ingredients.id, tbl_ingredients.name, tbl_ingredients.code, tbl_ingredients.purchase_price, tbl_ingredients.consumption_unit_cost, tbl_units.unit_name
           FROM tbl_ingredients 
           left JOIN tbl_units ON tbl_ingredients.unit_id = tbl_units.id
-          WHERE tbl_ingredients.company_id=$company_id AND tbl_ingredients.del_status = 'Live'   AND tbl_ingredients.ing_type = 'Pre-made Item'  
+          WHERE tbl_ingredients.company_id=".(int) $company_id." AND tbl_ingredients.del_status = 'Live'   AND tbl_ingredients.ing_type = 'Pre-made Item'  
           ORDER BY tbl_ingredients.name ASC")->result();
         return $result;
     }
