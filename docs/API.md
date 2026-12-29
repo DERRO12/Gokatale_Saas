@@ -9,7 +9,7 @@ Tokens last 180 days, and the restaurant owner or the platform admin can revoke 
 | HTTP code | Meaning |
 | --- | --- |
 | 401 | Missing, expired or revoked token, or wrong login details. Log in again. |
-| 402 | The restaurant's subscription has ended or it is suspended. `subscription` explains why. |
+| 402 | The restaurant's subscription has ended or it is suspended. `subscription` explains why. When the business was deleted by the platform, `removed` is `waiting` (it can still be restored; keep unsent sales and keep trying) or `erased` (gone for good). |
 | 403 | The user may not use this outlet or endpoint. |
 | 422 | Missing or invalid input. |
 

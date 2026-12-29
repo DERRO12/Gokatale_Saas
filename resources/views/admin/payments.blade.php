@@ -8,7 +8,7 @@
     @forelse ($rows as $r)
       <tr>
         <td>{{ $r->created_at ?? $r->payment_date }}</td>
-        <td><a href="{{ route('admin.restaurants.show', $r->company_id) }}">{{ $r->company?->business_name }}</a></td>
+        <td>@if ($r->company)<a href="{{ route('admin.restaurants.show', $r->company_id) }}">{{ $r->company->business_name }}</a>@else{{ $deleted[$r->company_id] ?? '' }} <small class="gk-help">(deleted)</small>@endif</td>
         <td>{{ $r->plan?->plan_name }}</td>
         <td>{{ $r->period_start ? $r->period_start->toDateString() . ' to ' . $r->period_end?->toDateString() : '' }}</td>
         <td><b>{{ number_format($r->amount) }}</b> {{ $r->currency }}</td>

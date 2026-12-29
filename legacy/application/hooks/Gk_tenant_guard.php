@@ -90,6 +90,8 @@ class Gk_tenant_guard {
             $reason = 'Your account was changed by your administrator. Please log in again.';
         } elseif ((int) $user->company_id !== (int) $CI->session->userdata('company_id')) {
             $reason = 'Please log in again.';
+        } elseif (!$company || $company->del_status !== 'Live') {
+            $reason = 'This business was removed from Gokatale. Please contact support.';
         } elseif ($company && (int) $company->id !== 1 && !$CI->session->userdata('gk_impersonated_by')) {
             // Support sessions from the super admin can open an expired or suspended restaurant.
             $state = gk_subscription_state($company);

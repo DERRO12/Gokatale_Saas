@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DeletedBusinessController;
 use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\PlanController;
@@ -28,6 +29,13 @@ Route::middleware(['auth', 'super-admin'])->group(function () {
 
     Route::controller(RestaurantController::class)->prefix('businesses')->name('restaurants.')->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::controller(DeletedBusinessController::class)->group(function () {
+            Route::get('deleted', 'index')->name('deleted');
+            Route::get('{company}/delete', 'confirm')->whereNumber('company')->name('delete');
+            Route::delete('{company}', 'destroy')->whereNumber('company')->middleware('throttle:10,1')->name('destroy');
+            Route::post('{company}/restore', 'restore')->whereNumber('company')->name('restore');
+            Route::post('{company}/erase', 'erase')->whereNumber('company')->middleware('throttle:10,1')->name('erase');
+        });
         Route::get('{company}', 'show')->name('show');
         Route::post('{company}/payments', 'recordPayment')->name('payments.store');
         Route::post('{company}/extend', 'extend')->name('extend');

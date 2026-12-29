@@ -72,6 +72,9 @@ async function api(method, p, body) {
   let j = null;
   try { j = await r.json(); } catch (e) { j = null; }
   if (!j) throw Object.assign(new Error('The website did not answer properly (' + r.status + ').'), { status: r.status });
+  // The business was deleted on the website: "waiting" while it can be restored, then "erased".
+  if (j.removed) { db.set('removed', j.removed); blocked = j.error; push(); }
+  else if (t && r.ok && p !== 'auth/login' && db.get('removed')) { db.del('removed'); blocked = ''; push(); }
   return { status: r.status, j };
 }
 
@@ -86,11 +89,11 @@ function profile() { return db.get('profile'); }
 
 function state() {
   return {
-    signedIn: !!token() && !!profile(), profile: profile(), catalog: db.catalog(), counts: db.counts(), online, needsLogin, blocked,
+    signedIn: !!token() && !!profile(), profile: profile(), catalog: db.catalog(), counts: db.counts(), online, needsLogin, blocked, removed: db.get('removed'),
     version: app.getVersion(), server: server(), lastSync: db.get('last_sync'), stock: stockNow(), printKot: cfg.printKot,
   };
 }
-function push() { if (win && !win.isDestroyed()) win.webContents.send('status', { counts: db.counts(), online, needsLogin, blocked, lastSync: db.get('last_sync'), stock: stockNow() }); }
+function push() { if (win && !win.isDestroyed()) win.webContents.send('status', { counts: db.counts(), online, needsLogin, blocked, removed: db.get('removed'), lastSync: db.get('last_sync'), stock: stockNow() }); }
 
 /* Shops: what is left of each item. The website counts it; sales made here since that count are taken off. */
 function stockNow() {
@@ -374,6 +377,7 @@ const handlers = {
     try { res = await api('POST', 'auth/login', body); } catch (e) { return { ok: false, error: e.offline ? 'No internet. The first sign-in needs internet; after that the app works offline.' : e.message }; }
     if (!res.j.ok) return { ok: false, error: res.j.error || 'Wrong login details.' };
     const prev = profile();
+    if (db.get('removed') === 'erased') { db.leaveUnsent(); db.del('removed'); }
     if (prev && db.counts().waiting && String(prev.restaurant && prev.restaurant.id) !== String(res.j.restaurant && res.j.restaurant.id)) {
       return { ok: false, error: 'This computer still has sales of ' + (prev.restaurant ? prev.restaurant.name : 'another business') + ' waiting to be sent. Connect and let them send first.' };
     }
@@ -386,6 +390,7 @@ const handlers = {
     return { ok: true, state: state() };
   },
   'auth:logout': async () => {
+    if (db.get('removed') === 'erased') { db.leaveUnsent(); db.del('removed'); }
     const c = db.counts();
     if (c.waiting || c.problem) return { ok: false, error: 'Some sales are not on the website yet. Connect to the internet and wait until they are sent.' };
     try { await api('POST', 'auth/logout'); } catch (e) {}

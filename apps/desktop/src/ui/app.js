@@ -168,8 +168,8 @@
     const n = $('notice');
     if (S.needsLogin) { n.className = 'notice bad'; n.innerHTML = 'The website asks you to sign in again. Selling continues; sales are kept until you do. <a href="#" id="reLogin">Sign in again</a>'; n.hidden = false;
       $('reLogin').onclick = (e) => { e.preventDefault(); showLogin(); }; }
-    else if (S.blocked) { n.className = 'notice bad'; n.innerHTML = esc(S.blocked) + ' <a href="#" id="planLink">See my plan</a>'; n.hidden = false;
-      $('planLink').onclick = (e) => { e.preventDefault(); gk.call('backoffice:open', 'plan'); }; }
+    else if (S.blocked) { n.className = 'notice bad'; n.innerHTML = esc(S.blocked) + (S.removed ? '' : ' <a href="#" id="planLink">See my plan</a>'); n.hidden = false;
+      if (!S.removed) $('planLink').onclick = (e) => { e.preventDefault(); gk.call('backoffice:open', 'plan'); }; }
     else n.hidden = true;
     $('heldCount').hidden = !held.length; $('heldCount').textContent = held.length;
   }
@@ -496,7 +496,7 @@
         <span class="muted">${rows.length} sale(s) · <b>${money(total)}</b></span><button class="btn" id="sSync" style="flex:0 0 auto">Send now</button></div>
       ${rows.length ? `<div class="list">${rows.map((r) => `<div><span class="grow"><b>${esc(r.sale_no)}</b> <span class="muted small">${esc(new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))} · ${esc(r.payment)}${r.customer && r.customer !== 'Walk-in Customer' ? ' · ' + esc(r.customer) : ''}</span>
         ${r.error && r.status !== 'sent' ? `<br><span class="small" style="color:#c0392b">${esc(r.error)}</span>` : ''}</span>
-        <span class="badge ${r.status === 'sent' ? '' : r.status === 'problem' ? 'bad' : 'wait'}">${r.status === 'sent' ? 'On the website' : r.status === 'problem' ? 'Problem' : 'Waiting'}</span>
+        <span class="badge ${r.status === 'sent' ? '' : r.status === 'waiting' ? 'wait' : 'bad'}">${r.status === 'sent' ? 'On the website' : r.status === 'problem' ? 'Problem' : r.status === 'removed' ? 'Only on this computer' : 'Waiting'}</span>
         <b>${money(r.total)}</b><button class="btn" data-re="${esc(r.uid)}">Reprint</button></div>`).join('')}</div>` : '<p class="muted">No sales on this day.</p>'}
       <p class="muted small">Full reports for all tills are in the back office.</p>`, (b) => {
       b.querySelector('#sDay').onchange = (e) => openSales(e.target.value);

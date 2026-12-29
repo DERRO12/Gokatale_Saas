@@ -1164,4 +1164,26 @@ class Gk_migrator {
             $this->db->query('UPDATE tbl_users SET password=? WHERE id=? AND password=?', array('m$' . password_hash($u->password, PASSWORD_BCRYPT), $u->id, $u->password));
         }
     }
+
+    /** Businesses the super admin deleted: kept 30 days so they can be restored, then their data is erased and only this row stays. */
+    public function m20261229_7_deleted_businesses() {
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_deleted_businesses (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            company_id INT NOT NULL,
+            business_name VARCHAR(255) NOT NULL,
+            slug VARCHAR(100) NULL,
+            reason VARCHAR(255) NULL,
+            was_blocked VARCHAR(10) NULL,
+            deleted_by INT NULL,
+            deleted_at DATETIME NOT NULL,
+            purge_at DATETIME NOT NULL,
+            started_at DATETIME NULL,
+            erased_at DATETIME NULL,
+            rows_erased BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            files_erased INT UNSIGNED NOT NULL DEFAULT 0,
+            bytes_freed BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            UNIQUE KEY uq_deleted_company (company_id),
+            KEY idx_deleted_purge (erased_at, purge_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
 }

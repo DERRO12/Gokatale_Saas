@@ -48,6 +48,9 @@ class SubscriptionService
             return;
         }
         $c->refresh();
+        if ($c->del_status !== 'Live') {
+            return;   // deleted: its status stays as it was, for a restore
+        }
         $state = $this->state($c);
         // A trial that ends unpaid carries on with the free plan, so the restaurant keeps selling.
         if ($state['status'] === 'expired' && $c->subscription_status === 'trial'
