@@ -27,6 +27,7 @@
       <li>Its staff are logged out at once, and its online page closes.</li>
       <li>For {{ $days }} days you can restore it with everything in it.</li>
       <li>On {{ now()->addDays($days)->format('j M Y') }} its sales, stock, staff, customers and pictures are erased. That cannot be undone.</li>
+      <li>To keep it for longer, <a href="{{ route('admin.restaurants.data.show', $c) }}">download its backup</a> first. You can import that even after it is erased.</li>
       @if ($devices->isNotEmpty())<li>Sales a Windows till has not sent yet stay on that computer. They are sent only if you restore the business.</li>@endif
     </ul>
     <form method="post" action="{{ route('admin.restaurants.destroy', $c) }}" autocomplete="off">@csrf @method('DELETE')
