@@ -35,7 +35,7 @@ function receipt(sale, cat, opts = {}) {
     ${co.collect_tax === 'Yes' && co.tax_registration_no ? `<div class="c muted">${esc(co.tax_title)} no: ${esc(co.tax_registration_no)}</div>` : ''}
     <div class="line"></div>
     <table><tr><td>Receipt: <b>${esc(o.sale_no)}</b></td></tr><tr><td>${esc(new Date(o.date_time.replace(' ', 'T')).toLocaleString())}</td></tr>
-      <tr><td>${esc(TYPES[o.order_type] || '')}${o.orders_table_text ? ' · ' + esc(o.orders_table_text) : ''} · ${esc(o.waiter_name || o.user_name)}</td></tr>
+      <tr><td>${co.gk_business_type === 'retail' ? 'Served by ' : esc(TYPES[o.order_type] || '') + (o.orders_table_text ? ' · ' + esc(o.orders_table_text) : '') + ' · '}${esc(o.waiter_name || o.user_name)}</td></tr>
       ${o.customer_name && o.customer_id !== String(co.default_customer) ? `<tr><td>Customer: ${esc(o.customer_name)}</td></tr>` : ''}</table>
     <div class="line"></div>
     <table><tr class="b"><td>Item</td><td class="r">Qty</td><td class="r">Amount</td></tr>${rows}</table>

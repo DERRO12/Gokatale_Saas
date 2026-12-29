@@ -255,22 +255,7 @@
 
         <br><br>
 
-<div class="row">
-    <h3 class="text-center"><?php echo lang('print_server_instruction_title_1'); ?></h3>
-    <div class="col-md-6 offset-md-3">
-        <section class="alert-wrapper"><div class="alert alert-warning alert-dismissible fade show"> 
-                <div class="alert-body"> 
-                    
-                <a href="https://www.youtube.com/watch?v=NpwOAp3oT3Q" target="_blank" class="printer_server_setting"><?php echo lang('print_server_instruction_title_2'); ?></a> <br>
-                <a href="https://www.youtube.com/watch?v=XM9-ofDABJo" target="_blank" class="printer_server_setting"><?php echo lang('print_server_instruction_title_3'); ?></a> <br>
-                <a href="https://www.youtube.com/watch?v=KpHdyknH694" target="_blank" class="printer_server_setting"><?php echo lang('print_server_instruction_title_4'); ?></a> <br>
-                <a href="https://www.youtube.com/watch?v=V3Ay0JkBEwY" target="_blank" class="printer_server_setting"><?php echo lang('print_server_instruction_title_5'); ?></a>
-            </div></div>
-       </section>          
-    </div>
-
-   
-</div>
+<?php $this->load->view('printer/_help'); ?>
 
     </div>
    

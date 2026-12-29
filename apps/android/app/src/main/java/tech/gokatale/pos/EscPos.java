@@ -32,7 +32,7 @@ public final class EscPos {
         cmd(o, ESC, 'E', 0);
         cmd(o, ESC, 'a', 0);                               // left
         String info = t.optString("info");
-        if (!info.isEmpty()) for (String l : wrap(info, cols)) line(o, l);
+        if (!info.isEmpty()) for (String part : info.split("\n")) for (String l : wrap(part, cols)) line(o, l);
         line(o, repeat('-', cols));
         JSONArray items = t.optJSONArray("items");
         if (items != null) for (int i = 0; i < items.length(); i++) {
@@ -56,6 +56,63 @@ public final class EscPos {
         cmd(o, ESC, 'd', 4);                               // feed
         cmd(o, GS, 'V', 66, 0);                            // cut (printers without a cutter ignore it)
         return o.toByteArray();
+    }
+
+    /** A receipt or bill from the lines the page read: {l, r, c, b, big}, {hr: 1} or {qr: "text"}. */
+    public static byte[] receipt(JSONArray lines, int cols) {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        cmd(o, ESC, '@');
+        cmd(o, ESC, 't', 0);
+        for (int i = 0; i < lines.length(); i++) {
+            JSONObject t = lines.optJSONObject(i);
+            if (t == null) continue;
+            if (t.optInt("hr") == 1) { line(o, repeat('-', cols)); continue; }
+            String qr = t.optString("qr");
+            if (!qr.isEmpty()) { qr(o, qr); continue; }
+            String l = t.optString("l"), r = ascii(t.optString("r")).trim();
+            boolean big = t.optInt("big") == 1 && r.isEmpty(), centre = t.optInt("c") == 1 && r.isEmpty();
+            cmd(o, ESC, 'a', centre ? 1 : 0);
+            cmd(o, ESC, 'E', t.optInt("b") == 1 || big ? 1 : 0);
+            if (big) cmd(o, GS, '!', 0x11);
+            if (r.isEmpty()) for (String x : wrap(l, big ? cols / 2 : cols)) line(o, x);
+            else for (String x : leftRight(l, r, cols)) line(o, x);
+            if (big) cmd(o, GS, '!', 0);
+            cmd(o, ESC, 'E', 0);
+        }
+        cmd(o, ESC, 'a', 0);
+        cmd(o, ESC, 'd', 4);
+        cmd(o, GS, 'V', 66, 0);
+        return o.toByteArray();
+    }
+
+    /** "Pilau 1 X 12,000      12,000": the amount stays at the right edge, a long name wraps before it. */
+    static List<String> leftRight(String l, String r, int cols) {
+        List<String> out = new ArrayList<>();
+        if (r.length() > cols / 2) {                       // no room side by side
+            if (!l.trim().isEmpty()) out.addAll(wrap(l, cols));
+            for (String x : wrap(r, cols)) out.add(repeat(' ', cols - x.length()) + x);
+            return out;
+        }
+        List<String> left = wrap(l, cols - r.length() - 1);
+        for (int i = 0; i < left.size(); i++) {
+            String x = left.get(i);
+            out.add(i < left.size() - 1 ? x : x + repeat(' ', cols - x.length() - r.length()) + r);
+        }
+        return out;
+    }
+
+    /** QR code drawn by the printer itself (GS ( k). */
+    private static void qr(ByteArrayOutputStream o, String text) {
+        byte[] d = text.getBytes(StandardCharsets.UTF_8);
+        int n = d.length + 3;
+        cmd(o, ESC, 'a', 1);
+        cmd(o, GS, '(', 'k', 4, 0, 49, 65, 50, 0);         // model 2
+        cmd(o, GS, '(', 'k', 3, 0, 49, 67, 5);             // dot size
+        cmd(o, GS, '(', 'k', 3, 0, 49, 69, 48);            // error correction L
+        cmd(o, GS, '(', 'k', n & 255, n >> 8, 49, 80, 48);
+        o.write(d, 0, d.length);
+        cmd(o, GS, '(', 'k', 3, 0, 49, 81, 48);            // print
+        o.write('\n');
     }
 
     /** Short ticket for "Test print" in the settings. */

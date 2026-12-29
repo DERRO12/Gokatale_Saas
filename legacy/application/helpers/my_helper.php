@@ -1894,7 +1894,7 @@
 
     if(! function_exists('printText')) {
         function printText($text, $size) {
-            $line = wordwrap($text, $size, "\\n");
+            $line = wordwrap((string) $text, max(1, (int) $size), "\n", true);
             return $line;
         }
     }

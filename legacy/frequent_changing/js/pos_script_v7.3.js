@@ -3296,7 +3296,7 @@
                                 <h3 class="invoice-print-title"> `+outlet_name+` </h3> 
                                 `+text_no_str+`
                                     <p class="p_txt">
-                                        `+inv_address+`: `+outlet_address+`<br>
+                                        `+(outlet_address ? inv_address+`: `+outlet_address+`<br>` : ``)+`
                                         `+inv_phone+`: ` +outlet_phone+`<br>
                                     </p>
                                 </div>
@@ -3635,7 +3635,7 @@
                                 <h3 class="invoice-print-title"> `+outlet_name+` </h3> 
                                 `+text_no_str+`
                                     <p class="p_txt">
-                                        `+inv_address+`: `+outlet_address+`<br>
+                                        `+(outlet_address ? inv_address+`: `+outlet_address+`<br>` : ``)+`
                                         `+inv_phone+`: ` +outlet_phone+`<br>
                                     </p>
                                 </div>
@@ -5461,27 +5461,7 @@
                                       success: function (data) {
                                           console.log("[PRINT][BILL] printSaleBillByAjax response", data);
                                           if (data.printer_server_url) {
-                                              $.ajax({
-                                                  url:
-                                                  data.printer_server_url +
-                                                  "print_server/irestora_printer_server.php",
-                                                  method: "post",
-                                                  dataType: "json",
-                                                  data: {
-                                                      content_data: JSON.stringify(data.content_data),print_type:data.print_type,
-                                                  },
-                                                  success: function (res) {
-                                                      console.log("[PRINT][BILL] print_server success", res);
-                                                  },
-                                                  error: function (xhr, textStatus, errorThrown) {
-                                                      console.error("[PRINT][BILL] print_server error", {
-                                                          textStatus: textStatus,
-                                                          errorThrown: errorThrown,
-                                                          responseText: xhr && xhr.responseText ? xhr.responseText : ""
-                                                      });
-                                                      toastr['error']("Bill network print failed. Check printer server URL/network.", '');
-                                                  },
-                                              });
+                                              direct_print_server_request(data.printer_server_url, JSON.stringify(data.content_data), data.print_type, "[PRINT][BILL]");
                                           } else {
                                               console.warn("[PRINT][BILL] Missing printer_server_url", data);
                                               toastr['error']("No network bill printer configured on this counter.", '');
@@ -12126,47 +12106,48 @@
       ).toFixed(ir_precision);
     }
     //KOT
+    // Sends one job to the print server program in the shop. The address without a print server is tried next;
+    // a printer that did not print is reported and not tried again, so nothing prints twice.
     function direct_print_server_request(printer_server_url, content_data, print_type, log_prefix) {
       let base = (printer_server_url || "").replace(/\/+$/, "");
+      if (base && !/^https?:\/\//i.test(base)) base = "http://" + base;
       let endpoints = [
-        base + "/printserver/irestora_printer_server.php",
         base + "/print_server/irestora_printer_server.php",
+        base + "/printserver/irestora_printer_server.php",
         base + "/irestora_printer_server.php"
       ];
-      let idx = 0;
-
-      function tryNext() {
+      let what = print_type === "KOT" ? "Kitchen ticket" : (print_type === "Bill" ? "Bill" : "Receipt");
+      function failed(text) {
+        toastr['error'](what + " not printed. " + text, '');
+      }
+      function tryNext(idx) {
         if (idx >= endpoints.length) {
-          console.error(log_prefix + " direct print failed on all endpoints", { target_server_url: printer_server_url, endpoints: endpoints });
-          toastr['error']("Direct printer request failed. Ensure printer service is reachable and allows CORS.", '');
+          failed("The print server at " + base + " does not answer. Check that it is running on the printer's computer.");
           return;
         }
-        let endpoint = endpoints[idx++];
         $.ajax({
-          url: endpoint,
+          url: endpoints[idx],
           method: "post",
           dataType: "text",
-          timeout: 10000,
-          data: {
-            content_data: content_data,
-            print_type: print_type
-          },
+          timeout: 15000,
+          data: { content_data: content_data, print_type: print_type },
           success: function (res) {
-            console.log(log_prefix + " direct print success", { endpoint: endpoint, responseText: res });
+            if (/"status":"error"|Fatal error|Uncaught/.test(res || "")) {
+              console.error(log_prefix + " printer error", { endpoint: endpoints[idx], responseText: res });
+              failed("The printer is off, out of paper or not connected.");
+            }
           },
-          error: function (xhr, textStatus, errorThrown) {
-            console.error(log_prefix + " direct print error", {
-              endpoint: endpoint,
-              textStatus: textStatus,
-              errorThrown: errorThrown,
-              responseText: xhr && xhr.responseText ? xhr.responseText : ""
-            });
-            tryNext();
+          error: function (xhr, textStatus) {
+            if (textStatus === "timeout" || xhr.status >= 500) {
+              console.error(log_prefix + " printer error", { endpoint: endpoints[idx], textStatus: textStatus });
+              failed("The printer is off, out of paper or not connected.");
+              return;
+            }
+            tryNext(idx + 1);
           }
         });
       }
-
-      tryNext();
+      tryNext(0);
     }
 
     function relay_print_server_request(printer_server_url, content_data, print_type, log_prefix) {
@@ -14241,27 +14222,7 @@
                         success: function (data) {
                             console.log("[PRINT][INVOICE] printSaleByAjax response", data);
                             if (data.printer_server_url) {
-                                $.ajax({
-                                    url:
-                                    data.printer_server_url +
-                                    "print_server/irestora_printer_server.php",
-                                    method: "post",
-                                    dataType: "json",
-                                    data: {
-                                        content_data: JSON.stringify(data.content_data),print_type:data.print_type,
-                                    },
-                                    success: function (res) {
-                                        console.log("[PRINT][INVOICE] print_server success", res);
-                                    },
-                                    error: function (xhr, textStatus, errorThrown) {
-                                        console.error("[PRINT][INVOICE] print_server error", {
-                                            textStatus: textStatus,
-                                            errorThrown: errorThrown,
-                                            responseText: xhr && xhr.responseText ? xhr.responseText : ""
-                                        });
-                                        toastr['error']("Invoice network print failed. Check printer server URL/network.", '');
-                                    },
-                                });
+                                direct_print_server_request(data.printer_server_url, JSON.stringify(data.content_data), data.print_type, "[PRINT][INVOICE]");
                             } else {
                                 console.warn("[PRINT][INVOICE] Missing printer_server_url", data);
                                 toastr['error']("No network invoice printer configured on this counter.", '');
@@ -14308,27 +14269,7 @@
                         success: function (data) {
                             console.log("[PRINT][INVOICE] printSaleByAjax (resent) response", data);
                             if (data.printer_server_url) {
-                                $.ajax({
-                                    url:
-                                    data.printer_server_url +
-                                    "print_server/irestora_printer_server.php",
-                                    method: "post",
-                                    dataType: "json",
-                                    data: {
-                                        content_data: JSON.stringify(data.content_data),print_type:data.print_type,
-                                    },
-                                    success: function (res) {
-                                        console.log("[PRINT][INVOICE] print_server (resent) success", res);
-                                    },
-                                    error: function (xhr, textStatus, errorThrown) {
-                                        console.error("[PRINT][INVOICE] print_server (resent) error", {
-                                            textStatus: textStatus,
-                                            errorThrown: errorThrown,
-                                            responseText: xhr && xhr.responseText ? xhr.responseText : ""
-                                        });
-                                        toastr['error']("Invoice reprint failed at network printer server.", '');
-                                    },
-                                });
+                                direct_print_server_request(data.printer_server_url, JSON.stringify(data.content_data), data.print_type, "[PRINT][INVOICE]");
                             } else {
                                 console.warn("[PRINT][INVOICE] Missing printer_server_url for reprint", data);
                                 toastr['error']("No network invoice printer configured for reprint.", '');
@@ -16106,13 +16047,9 @@
           clearInterval(time2);
           clearInterval(time15);
           $("#order_" + get_plan_string(sale_no)).css("backgroundColor", "white");
-          $(".main_left").toggleClass("active");
-          $(".overlayForCalculator").fadeToggle(100);
-          if ($(this).attr("data-isActive") === "false") {
-            $(this).attr("data-isActive", "true");
-          } else {
-            $(this).attr("data-isActive", "false");
-          }
+          // Close the running orders list if a phone shows it. Nothing may be opened here: the see-through layer
+          // used to come up over the whole till a few seconds after an order and swallow the next tap.
+          if ($(".main_left").hasClass("active")) $(".overlayForCalculator").trigger("click");
         }, 4300);
       }, 500);
     }

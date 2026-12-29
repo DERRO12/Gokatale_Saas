@@ -40,8 +40,8 @@
                         endif;
                             ?>
                     <p>
-                    <?php echo lang('address'); ?>: <?php echo escape_output($this->session->userdata('address')); ?>
-                        <br>
+                    <?php if ($this->session->userdata('address')) { ?><?php echo lang('address'); ?>: <?php echo escape_output($this->session->userdata('address')); ?>
+                        <br><?php } ?>
                        <?php echo lang('phone'); ?>: <?php echo escape_output($this->session->userdata('phone')); ?>
                         
                      

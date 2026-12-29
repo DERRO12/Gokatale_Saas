@@ -26,7 +26,7 @@ function print_kitchen_printers($data_arr) {
             $printer->setJustification(Printer::JUSTIFY_CENTER);
             $printer->setEmphasis(true);
             $printer->setTextSize(2, 2);
-            $printer->text(printText($data->store_name,$data->characters_per_line)."\n");
+            $printer->text(printText($data->store_name,(int) ($data->characters_per_line / 2))."\n");
             $printer->setEmphasis(false);
             $printer->setTextSize(1, 1);
 
@@ -42,7 +42,7 @@ function print_kitchen_printers($data_arr) {
             $printer->text($data->lang_Sales_Associate.": ".($data->sales_associate)."\n");
             $printer->text($data->lang_customer.": ".($data->customer_name)."\n");
             if($data->customer_address!=NULL  && $data->customer_address!=""){
-                $printer->text($data->lang_address.": ".$data->lang_address."\n");
+                $printer->text($data->lang_address.": ".$data->customer_address."\n");
             }
 
             if($data->waiter_name!=''){
@@ -79,18 +79,18 @@ function print_receipt($data) {
     $printer->setJustification(Printer::JUSTIFY_CENTER);
     $printer->setEmphasis(true);
     $printer->setTextSize(2, 2);
-    $printer->text(printText($data->store_name,$data->characters_per_line)."\n");
+    $printer->text(printText($data->store_name,(int) ($data->characters_per_line / 2))."\n");
     $printer->setEmphasis(false);
     $printer->setTextSize(1, 1);
 
     $printer->setJustification(Printer::JUSTIFY_CENTER);
     $printer->setEmphasis(true);
     $printer->text(printText($data->address,$data->characters_per_line)."\n");
-    $printer->text("Phone: ".$data->phone."\n");
+    if($data->phone){ $printer->text("Phone: ".$data->phone."\n"); }
     if($data->collect_tax =='Yes' && $data->tax_registration_no){
         $printer->text("Tax Registration No: ".$data->tax_registration_no."\n");
     }
-    $printer->text("Order Type: ".($data->sale_type)."\n");
+    if($data->sale_type!=""){ $printer->text("Order Type: ".($data->sale_type)."\n"); }
     $printer->text("Invoice No: ".$data->sale_no_p."\n");
     $printer->feed();
     $printer->setEmphasis(false);
@@ -101,7 +101,7 @@ function print_receipt($data) {
     if($data->customer_address!=NULL  && $data->customer_address!=""){
         $printer->text("Address: ".$data->customer_address."\n");
     }
-    if($data->gst_number!=NULL  && $data->gst_number!=""){
+    if(!empty($data->gst_number)){
         $printer->text("GST Number: ".$data->gst_number."\n");
     }
     if($data->waiter_name!=''){
@@ -158,14 +158,14 @@ function print_receipt_bill($data) {
     $printer->setJustification(Printer::JUSTIFY_CENTER);
     $printer->setEmphasis(true);
     $printer->setTextSize(2, 2);
-    $printer->text(printText($data->store_name,$data->characters_per_line)."\n");
+    $printer->text(printText($data->store_name,(int) ($data->characters_per_line / 2))."\n");
     $printer->setEmphasis(false);
     $printer->setTextSize(1, 1);
 
     $printer->setJustification(Printer::JUSTIFY_CENTER);
     $printer->setEmphasis(true);
     $printer->text(printText($data->address,$data->characters_per_line)."\n");
-    $printer->text("Order Type: ".($data->sale_type)."\n");
+    if($data->sale_type!=""){ $printer->text("Order Type: ".($data->sale_type)."\n"); }
     $printer->text("Bill No: ".$data->sale_no_p."\n");
     $printer->feed();
     $printer->setEmphasis(false);
@@ -177,7 +177,7 @@ function print_receipt_bill($data) {
         $printer->text("Address: ".$data->customer_address."\n");
     }
 
-    if($data->gst_number!=NULL  && $data->gst_number!=""){
+    if(!empty($data->gst_number)){
         $printer->text("GST Number: ".$data->gst_number."\n");
     }
     if($data->waiter_name!=''){

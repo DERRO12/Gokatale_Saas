@@ -224,7 +224,7 @@ function kitchenIdByName(name, cat) {
 function printFailed(label, device, err, again) {
   if (!win || win.isDestroyed()) return;
   try { fs.appendFileSync(path.join(app.getPath('userData'), 'print.log'), new Date().toISOString() + ' FAILED ' + label + ' on ' + (device || 'default printer') + ': ' + err + '\n'); } catch (e) {}
-  try { shell.beep(); } catch (e) {}
+  if (process.platform === 'win32') shell.beep();
   const what = /^kot-/.test(label) ? 'Kitchen ticket (' + label.slice(4) + ')' : label === 'receipt' ? 'Receipt' : label;
   const id = String(++failSeq); failed.set(id, again);
   printerReason(device).then((why) => win.webContents.send('printfail', { id, what, printer: device || 'Windows default printer', reason: why || plainError(err) })).catch(() => {});
@@ -465,9 +465,16 @@ ipcMain.handle('gk:print', async (e, kind, parts) => {
     if (owner && owner !== site && owner !== win && !owner.isDestroyed()) setTimeout(() => { if (!owner.isDestroyed()) owner.close(); }, 400);
     return true;
   }
+  const device = kot ? cfg.kitchenPrinter : cfg.receiptPrinter, label = kot ? 'kot-kitchen' : 'receipt';
+  const html = await contents.executeJavaScript("'<!doctype html>' + document.documentElement.outerHTML.replace(/<script[\\s\\S]*?<\\/script>/gi, '')").catch(() => '');
+  // Like the till's own receipts: one that did not print is reported, with a button to print it again.
+  const report = (err) => printFailed(label, device, err, () => printHtml(html, device, 1, label));
+  let ok = true;
   if (process.env.GK_PRINT_LOG) fs.appendFileSync(process.env.GK_PRINT_LOG, 'site-' + kind + '\n');
-  const ok = process.env.GK_PRINT_LOG ? true : await new Promise((resolve) => contents.print({ silent: !!cfg.silent, printBackground: true,
-    deviceName: (kot ? cfg.kitchenPrinter : cfg.receiptPrinter) || undefined, copies: 1, margins: { marginType: 'none' } }, (s) => resolve(s)));
+  else ok = await new Promise((resolve) => contents.print({ silent: !!cfg.silent, printBackground: true, deviceName: device || undefined, copies: 1, margins: { marginType: 'none' } }, (s, err) => {
+    if (!s && err && !/cancel/i.test(err)) report(err);
+    resolve(s);
+  }));
   const owner = BrowserWindow.fromWebContents(contents);
   if (owner && owner !== site && owner !== win && !owner.isDestroyed()) setTimeout(() => { if (!owner.isDestroyed()) owner.close(); }, 400);
   return ok;

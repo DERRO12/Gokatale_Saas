@@ -45,6 +45,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
+ * Receipts and bills print on the receipt printer set here (none set: Android's print screen).
  * Kitchen printers: each kitchen gets its own printer (Wi-Fi/network or Bluetooth), and its kitchen tickets
  * print there automatically. "All other kitchens" catches kitchens with no printer of their own.
  * Settings are kept on this phone.
@@ -52,6 +53,8 @@ import java.util.concurrent.Executors;
 final class Printers {
     static final int BT_PERMISSION = 31;
     private static final String OTHER = "*";
+    /** Receipts and bills (kitchen names never start with #). */
+    private static final String RECEIPT = "#receipt";
     private static final UUID SPP = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
 
     private final Activity act;
@@ -234,6 +237,38 @@ final class Printers {
                 .setNegativeButton("Close", null).show();
     }
 
+    /* ------------------------------------------------------------------ receipts and bills from the POS */
+
+    /** Called by the page with a receipt's lines. "1" when a receipt printer takes it, else the page opens the print screen. */
+    String handleReceipt(String json) {
+        List<JSONObject> ps = phonePrinters(RECEIPT);
+        if (ps.isEmpty()) return "0";
+        try {
+            JSONArray lines = new JSONArray(json);
+            if (lines.length() == 0) return "0";
+            for (JSONObject p : ps) printReceipt(p, lines);
+            return "1";
+        } catch (Exception e) { return "0"; }
+    }
+
+    private void printReceipt(JSONObject p, JSONArray lines) {
+        final int cols = cols();
+        queue.execute(() -> {
+            try {
+                send(p, EscPos.receipt(lines, cols));
+                ui.post(() -> Toast.makeText(act, "Printed", Toast.LENGTH_SHORT).show());
+            } catch (Exception e) {
+                ui.post(() -> {
+                    if (act.isFinishing()) return;
+                    new AlertDialog.Builder(act).setTitle("Receipt not printed")
+                            .setMessage("The receipt printer (" + describe(p) + ") did not print.\n\n" + reason(e))
+                            .setPositiveButton("Try again", (d, w) -> printReceipt(p, lines))
+                            .setNegativeButton("Close", null).show();
+                });
+            }
+        });
+    }
+
     private static String reason(Exception e) {
         String m = e.getMessage() == null ? "" : e.getMessage();
         if (e instanceof SecurityException) return "Allow \"Nearby devices\" for Gokatale POS in the phone settings.";
@@ -270,7 +305,7 @@ final class Printers {
                 .append(Html.escapeHtml(t.optString("title"))).append("</h2>");
         JSONArray meta = t.optJSONArray("meta");
         if (meta != null) for (int i = 0; i < meta.length(); i++) h.append("<div style='text-align:center'><b>").append(Html.escapeHtml(meta.optString(i))).append("</b></div>");
-        h.append("<p>").append(Html.escapeHtml(t.optString("info"))).append("</p><hr>");
+        h.append("<p>").append(Html.escapeHtml(t.optString("info")).replace("&#10;", "\n").replace("\n", "<br>")).append("</p><hr>");
         JSONArray items = t.optJSONArray("items");
         if (items != null) for (int i = 0; i < items.length(); i++) {
             JSONObject it = items.optJSONObject(i);
@@ -314,31 +349,33 @@ final class Printers {
         JSONArray seen = cfg().optJSONArray("seen");
         if (seen != null) for (int i = 0; i < seen.length(); i++) if (!names.containsKey(key(seen.optString(i)))) names.put(key(seen.optString(i)), seen.optString(i));
         JSONObject map = cfg().optJSONObject("map");
-        if (map != null) for (java.util.Iterator<String> it = map.keys(); it.hasNext(); ) { String k = it.next(); if (!k.equals(OTHER) && !names.containsKey(k)) names.put(k, k); }
+        if (map != null) for (java.util.Iterator<String> it = map.keys(); it.hasNext(); ) { String k = it.next(); if (!k.equals(OTHER) && !k.equals(RECEIPT) && !names.containsKey(k)) names.put(k, k); }
 
         final List<String> keys = new ArrayList<>(names.keySet());
         final List<String> labels = new ArrayList<>();
+        labels.add("Receipts and bills\n" + describeAll(phonePrinters(RECEIPT)));
         for (String k : keys) {
             List<JSONObject> own = phonePrinters(k);
             labels.add(names.get(k) + "\n" + (own.isEmpty() && sitePrinter(k) == null && !phonePrinters(OTHER).isEmpty()
                     ? "Uses: " + describeAll(phonePrinters(OTHER)) : describeAll(printersFor(k))));
         }
+        keys.add(0, RECEIPT);
         keys.add(OTHER);
         labels.add("All other kitchens (default KOT printer)\n" + describeAll(phonePrinters(OTHER)));
         keys.add("#cols");
         labels.add("Paper width\n" + (cols() >= 48 ? "80 mm" : "58 mm"));
 
         TextView head = new TextView(act);
-        head.setText(fromSite.isEmpty() && keys.size() <= 2
-                ? "Sign in, then open this again to see your kitchens. Kitchens also appear here after their first ticket."
-                : "Where things print: tap a kitchen to add its printers (Wi-Fi or Bluetooth). Each order's items print at their own kitchen the moment it is placed, on every printer added there.");
+        head.setText(fromSite.isEmpty() && keys.size() <= 3
+                ? "Tap Receipts and bills to add your receipt printer (Wi-Fi or Bluetooth). Sign in, then open this again to see your kitchens."
+                : "Where things print: tap a line to add its printers (Wi-Fi or Bluetooth). Each order's items print at their own kitchen the moment it is placed, on every printer added there.");
         head.setPadding(dp(22), dp(8), dp(22), dp(4));
 
-        new AlertDialog.Builder(act).setTitle("Kitchen printers")
+        new AlertDialog.Builder(act).setTitle("Printers")
                 .setItems(labels.toArray(new String[0]), (d, w) -> {
                     String k = keys.get(w);
                     if (k.equals("#cols")) chooseWidth();
-                    else choose(k, k.equals(OTHER) ? "All other kitchens" : names.get(k));
+                    else choose(k, k.equals(OTHER) ? "All other kitchens" : k.equals(RECEIPT) ? "Receipts and bills" : names.get(k));
                 })
                 .setView(head)
                 .setNegativeButton("Done", null).show();
@@ -356,7 +393,7 @@ final class Printers {
 
     private void choose(String k, String label) {
         final List<JSONObject> own = phonePrinters(k);
-        final JSONObject site = k.equals(OTHER) ? null : sitePrinter(k);
+        final JSONObject site = k.equals(OTHER) || k.equals(RECEIPT) ? null : sitePrinter(k);
         final List<String> opts = new ArrayList<>();
         final List<Runnable> acts = new ArrayList<>();
         opts.add(own.isEmpty() ? "Add a Wi-Fi / network printer" : "Add another Wi-Fi / network printer");
@@ -368,7 +405,7 @@ final class Printers {
             opts.add("Remove · " + describe(p)); acts.add(() -> { List<JSONObject> l = phonePrinters(k); for (int i = l.size() - 1; i >= 0; i--) if (same(l.get(i), p)) l.remove(i); savePrinters(k, l); open(); });
         }
         if (own.isEmpty() && site != null) { opts.add("Test print · " + describe(site)); acts.add(() -> test(label, site)); }
-        String now = own.isEmpty() ? (site != null ? describe(site) : (k.equals(OTHER) ? describe(null) : "Uses the default KOT printer")) : describeAll(own);
+        String now = own.isEmpty() ? (site != null ? describe(site) : (k.equals(OTHER) || k.equals(RECEIPT) ? describe(null) : "Uses the default KOT printer")) : describeAll(own);
         new AlertDialog.Builder(act).setTitle(label + "\n" + now)
                 .setItems(opts.toArray(new String[0]), (d, w) -> acts.get(w).run())
                 .setNegativeButton("Back", (d, w) -> open()).show();

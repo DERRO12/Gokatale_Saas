@@ -43,8 +43,8 @@ import java.util.UUID;
 
 /**
  * Gokatale POS for Android: the Gokatale website (same features and rights as on the web) in an app, plus
- * printing (receipts through Android print; kitchen tickets straight to each kitchen's own Wi-Fi or Bluetooth
- * printer, see Printers), WhatsApp/phone links opening the right app, file pick for photos and imports, downloads,
+ * printing (receipts and kitchen tickets straight to their own Wi-Fi or Bluetooth printers, see Printers; anything
+ * else through Android print), WhatsApp/phone links opening the right app, file pick for photos and imports, downloads,
  * a no-internet screen, and update checks against Super admin > App versions.
  */
 public class MainActivity extends Activity {
@@ -215,6 +215,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
         /** Kitchen tickets read from a KOT pop-up; returns the ones sent to kitchen printers. */
         @JavascriptInterface public String kot(String json) { return printers.handleKot(json); }
+        /** A receipt or bill read from the page; "1" when it goes to the receipt printer. */
+        @JavascriptInterface public String receipt(String json) { return printers.handleReceipt(json); }
         @JavascriptInterface public void printers() { ui.post(() -> printers.open()); }
     }
 

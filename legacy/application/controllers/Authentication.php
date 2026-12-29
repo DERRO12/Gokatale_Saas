@@ -2955,7 +2955,7 @@ class Authentication extends Cl_Controller {
                     $order_type = lang('delivery');
                 }
 
-                $data['sale_type'] = $order_type;
+                $data['sale_type'] = gk_is_retail() ? '' : $order_type;   // a shop has no order types
 
                 $data['sales_associate'] = $sale->user_name;
                 //added_by_Zakir
@@ -2968,7 +2968,7 @@ class Authentication extends Cl_Controller {
                     $data['customer_address'] = (isset($customer_details->address) && $customer_details->address?$customer_details->address:'---');
                 }
                 $data['waiter_name'] = '';
-                if($sale->waiter_name){
+                if($sale->waiter_name && !gk_is_retail()){
                     $data['waiter_name']= $sale->waiter_name;
                 }
                 $data['customer_table'] = $sale->orders_table_text;
@@ -3098,7 +3098,7 @@ class Authentication extends Cl_Controller {
                 }
 
                 $data['sale_type_invoice'] = lang('order_type');
-                $data['sale_type'] = $order_type;
+                $data['sale_type'] = gk_is_retail() ? '' : $order_type;   // a shop has no order types
                 $data['sales_associate'] = $sale->user_name;
                 //added_by_Zakir
                 $customer_details = getCustomerData($sale->customer_id);
@@ -3109,7 +3109,7 @@ class Authentication extends Cl_Controller {
                     $data['customer_address'] = (isset($customer_details->address) && $customer_details->address?$customer_details->address:'---');
                 }
                 $data['waiter_name'] = '';
-                if($sale->waiter_name){
+                if($sale->waiter_name && !gk_is_retail()){
                     $data['waiter_name']= $sale->waiter_name;
                 }
                 $data['customer_table'] = $sale->orders_table_text;
