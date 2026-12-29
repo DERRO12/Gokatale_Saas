@@ -5,6 +5,7 @@
   @foreach (['' => 'All', 'trial' => 'Trial', 'free' => 'Free plan', 'active' => 'Active', 'expired' => 'Expired', 'suspended' => 'Deactivated'] as $k => $label)
     <a href="{{ route('admin.restaurants.index', array_filter(['status' => $k, 'q' => $q, 'kind' => $kind])) }}" @class(['on' => $status === $k])>{{ $label }} <em>{{ number_format($counts[$k] ?? 0) }}</em></a>
   @endforeach
+  <a href="{{ route('admin.restaurants.deleted') }}">Deleted <em>{{ number_format($counts['deleted']) }}</em></a>
 </div>
 <form class="gk-filters" method="get" action="{{ route('admin.restaurants.index') }}">
   <input type="hidden" name="status" value="{{ $status }}">

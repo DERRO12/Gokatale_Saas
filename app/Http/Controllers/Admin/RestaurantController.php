@@ -41,6 +41,7 @@ class RestaurantController extends Controller
 
         $counts = $ofKind(Company::tenants())->selectRaw('subscription_status s, COUNT(*) n')->groupBy('s')->pluck('n', 's')->all();
         $counts[''] = array_sum($counts);
+        $counts['deleted'] = DB::table('gk_deleted_businesses')->whereNull('erased_at')->count();
 
         return view('admin.restaurants.index', compact('rows', 'q', 'status', 'counts', 'kind'));
     }
@@ -230,6 +231,7 @@ class RestaurantController extends Controller
 
     public function disconnectDevice(Company $company, ApiToken $token): RedirectResponse
     {
+        $this->tenantOnly($company);
         abort_unless((int) $token->company_id === (int) $company->id, 404);
         $token->forceFill(['revoked_at' => now()])->save();
 
@@ -239,5 +241,8 @@ class RestaurantController extends Controller
     private function tenantOnly(Company $company): void
     {
         abort_if($company->isPlatform(), 404);
+        if ($company->del_status !== 'Live') {   // deleted: it can only be restored or erased, from the Deleted tab
+            abort(redirect()->route('admin.restaurants.deleted'));
+        }
     }
 }

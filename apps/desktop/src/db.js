@@ -16,7 +16,7 @@ class Db {
       CREATE TABLE IF NOT EXISTS sales (
         uid TEXT PRIMARY KEY, sale_no TEXT NOT NULL, created_at TEXT NOT NULL, total REAL NOT NULL,
         customer TEXT, payment TEXT, order_json TEXT NOT NULL,
-        status TEXT NOT NULL DEFAULT 'waiting',          -- waiting | sent | problem
+        status TEXT NOT NULL DEFAULT 'waiting',          -- waiting | sent | problem | removed (its business was erased from Gokatale)
         server_id INTEGER, error TEXT, tries INTEGER NOT NULL DEFAULT 0, sent_at TEXT);
       CREATE INDEX IF NOT EXISTS sales_status ON sales (status, created_at);
       CREATE TABLE IF NOT EXISTS held (
@@ -40,7 +40,7 @@ class Db {
     this.d.prepare('INSERT INTO sales (uid, sale_no, created_at, total, customer, payment, order_json) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .run(s.uid, s.sale_no, s.created_at, s.total, s.customer || '', s.payment || '', JSON.stringify(s.order));
   }
-  waitingSales(limit = 20) { return this.d.prepare("SELECT * FROM sales WHERE status != 'sent' ORDER BY created_at LIMIT ?").all(limit); }
+  waitingSales(limit = 20) { return this.d.prepare("SELECT * FROM sales WHERE status IN ('waiting', 'problem') ORDER BY created_at LIMIT ?").all(limit); }
   markSent(uid, serverId) { this.d.prepare("UPDATE sales SET status = 'sent', server_id = ?, error = NULL, sent_at = ? WHERE uid = ?").run(serverId, new Date().toISOString(), uid); }
   markProblem(uid, err, hard) {
     this.d.prepare('UPDATE sales SET status = ?, error = ?, tries = tries + 1 WHERE uid = ?').run(hard ? 'problem' : 'waiting', String(err).slice(0, 500), uid);
@@ -48,7 +48,7 @@ class Db {
   // Pieces of each item sold here that a stock count from the website (taken at the time given) does not know yet.
   soldSince(at) {
     const n = {};
-    this.d.prepare("SELECT order_json FROM sales WHERE status != 'sent' OR sent_at > ?").all(at).forEach((r) => {
+    this.d.prepare("SELECT order_json FROM sales WHERE status IN ('waiting', 'problem') OR sent_at > ?").all(at).forEach((r) => {
       JSON.parse(r.order_json).items.forEach((i) => { n[i.food_menu_id] = (n[i.food_menu_id] || 0) + Number(i.qty); });
     });
     return n;
@@ -63,7 +63,9 @@ class Db {
     return { waiting: Number(r.waiting || 0), problem: Number(r.problem || 0) };
   }
   // Sent sales older than 60 days are removed from the computer (the website keeps them).
-  prune() { this.d.prepare("DELETE FROM sales WHERE status = 'sent' AND created_at < ?").run(new Date(Date.now() - 60 * 864e5).toISOString()); }
+  // The business was erased from Gokatale: its unsent sales can never be sent. They stay listed here, but no longer hold up the till.
+  leaveUnsent() { this.d.exec("UPDATE sales SET status = 'removed', error = NULL WHERE status IN ('waiting', 'problem')"); }
+  prune() { this.d.prepare("DELETE FROM sales WHERE status IN ('sent', 'removed') AND created_at < ?").run(new Date(Date.now() - 60 * 864e5).toISOString()); }
 
   held() { return this.d.prepare('SELECT uid, label, cart_json, created_at, updated_at FROM held ORDER BY created_at').all().map((r) => ({ ...r, cart: JSON.parse(r.cart_json) })); }
   saveHeld(uid, label, cart) {

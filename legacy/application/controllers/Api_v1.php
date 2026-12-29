@@ -50,7 +50,7 @@ class Api_v1 extends Cl_Controller {
     private function auth() {
         $r = gk_api_resolve();
         if (isset($r['error'])) {
-            $this->fail($r['error'], $r['code'], isset($r['subscription']) ? array('subscription' => $r['subscription']) : array());
+            $this->fail($r['error'], $r['code'], array_intersect_key($r, array('subscription' => 1, 'removed' => 1)));
             return false;
         }
         $this->ctx = $r;
@@ -123,6 +123,9 @@ class Api_v1 extends Cl_Controller {
         }
         if ((int) $user->company_id === 1 && !(int) $user->is_super_admin) {
             return $this->fail('This account cannot use the apps.', 403);
+        }
+        if (gk_removed_business($user->company_id)) {
+            return $this->fail('This business was removed from Gokatale. Please contact Gokatale support.', 403);
         }
         $company = $this->db->where('id', $user->company_id)->get('tbl_companies')->row();
         $sub = gk_subscription_state($company);

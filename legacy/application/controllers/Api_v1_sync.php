@@ -27,7 +27,7 @@ class Api_v1_sync extends Sale {
 
         $r = gk_api_resolve();
         if (isset($r['error'])) {
-            $this->deny($r['error'], $r['code']);
+            $this->deny($r['error'], $r['code'], array_intersect_key($r, array('removed' => 1)));
         }
         $this->ctx = $r;
         $this->load->model('Authentication_model');
@@ -41,10 +41,10 @@ class Api_v1_sync extends Sale {
         $this->Common_model->setDefaultTimezone();
     }
 
-    private function deny($msg, $code) {
+    private function deny($msg, $code, $extra = array()) {
         http_response_code($code);
         header('Content-Type: application/json');
-        echo json_encode(array('ok' => false, 'error' => $msg));
+        echo json_encode(array('ok' => false, 'error' => $msg) + $extra);
         exit;
     }
 
