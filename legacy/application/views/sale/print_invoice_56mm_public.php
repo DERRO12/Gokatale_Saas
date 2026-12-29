@@ -178,7 +178,7 @@
                 endif;
                 ?>
                 <?php
-                if($sale_object->order_type!=3 && $sale_object->delivery_charge && $sale_object->delivery_charge!="0.00" && $sale_object->delivery_charge_actual_charge!="0" && $sale_object->delivery_charge_actual_charge):
+                if($sale_object->delivery_charge && $sale_object->delivery_charge!="0.00" && $sale_object->delivery_charge_actual_charge!="0" && $sale_object->delivery_charge_actual_charge):
                     ?>
                     <tr>
                         <th><?php echo lang($sale_object->charge_type); ?></th>

@@ -114,3 +114,5 @@ body.gk-has-sidenav .main-footer { background: transparent !important; border: 0
 body.gk-has-sidenav .main-header .navbar { padding-left: 16px !important; }
 body.gk-has-sidenav .content-wrapper .main-content-wrapper, body.gk-has-sidenav .content-wrapper > section.content { background: transparent !important; min-height: calc(100vh - 60px); }
 body.gk-has-sidenav .box-wrapper .table-box, body.gk-has-sidenav .box .table-box { border: 0 !important; box-shadow: none !important; }
+/* The AI button has the corner; the setup pill sits just above it. */
+body:has(#gk-ai-btn) .gk-start-pill { bottom: 74px; }

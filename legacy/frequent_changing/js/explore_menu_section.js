@@ -25,6 +25,7 @@ $(function () {
             let selected_value = ingredient_details+"|||"+name+"|||"+sale_price;
             let your_selected_food_menu_already_added = $('#your_selected_food_menu_already_added').val();
             if (ingredient_details != '') {
+                let alreadyAdded = false;
                 $(".rowCount").each(function() {
                    let id_temp = $(this).attr('data-item_id');
                    if(id_temp==ingredient_details){
@@ -35,10 +36,11 @@ $(function () {
                            confirmButtonColor: '#3c8dbc'
                        });
                        $('#food_menu').val('').change();
-                       exit;
+                       alreadyAdded = true; return false;
                        return false;
                    }
                 });
+                if (alreadyAdded) { return; }
        
                 suffix++;
                 tab_index++;

@@ -31,11 +31,20 @@ class Gk_tenant_guard {
         'paymentcontroller/add_kitchen_sale_by_ajax', 'frontend/updateordersuccess',
     );
 
+    /** The old single-restaurant website, which showed one site for every business. Each business has its own page now. */
+    private static $oldSite = array(
+        'frontend' => array('index', 'aboutus', 'contactus', 'oldorders', 'orderdetails', 'ordersuccess', 'reservations', 'forgotpassword', 'menupage',
+            'menuitemdetails', 'singleitemorder', 'explores', 'login', 'register', 'checkoutpage'),
+        'authentication' => array('frontend', 'landing', 'plan', 'payment', 'singup', 'reservation', 'currentplandetails'),
+        'paymentcontroller' => array('paymenterror'),
+    );
+
     /** Closed tools for everyone; staff tools for visitors. */
     private function closedToVisitors($CI, $uid) {
         $c = strtolower((string) $CI->uri->rsegment(1));
         $m = strtolower((string) $CI->uri->rsegment(2));
         if (in_array("$c/$m", self::$closed, true)) show_404();
+        if ($uid && isset(self::$oldSite[$c]) && in_array($m, self::$oldSite[$c], true)) redirect('overview');
         if ($uid || !isset(self::$public[$c]) || in_array($m, self::$public[$c], true)) return;
         if ($CI->input->is_ajax_request() || $CI->input->method() === 'post') {
             http_response_code(401);

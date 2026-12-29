@@ -4270,7 +4270,7 @@ We hope to see you again!";
                     </tr>
                     <tr>
                             <th>'.lang('Time_Range').'</th>
-                            <th>'.(date("Y-m-d h:m:s A",strtotime($opening_date_time))).' to '.(date("Y-m-d h:i:s A")).'</th>
+                            <th>'.(date("Y-m-d h:i:s A",strtotime($opening_date_time))).' to '.(date("Y-m-d h:i:s A")).'</th>
                             <th></th>
                             <th></th>
                         </tr>
@@ -4408,7 +4408,7 @@ We hope to see you again!";
 
 
         $register_detail = array(
-            'opening_date_time' => date('Y-m-d h:m A', strtotime($opening_date_time)),
+            'opening_date_time' => date('Y-m-d h:i A', strtotime($opening_date_time)),
             'closing_date_time' => $this->getClosingDateTime(),
             'html_content_for_div' => $html_content,
         );

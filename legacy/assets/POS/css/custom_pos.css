@@ -250,3 +250,9 @@
     border-color: #8dc28d;
 }
  
+
+/* Running orders: readable on the coloured cards. */
+.holder .order_details .single_order p {
+    color: #343a40;
+    font-weight: 500 !important;
+}

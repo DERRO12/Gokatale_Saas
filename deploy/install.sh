@@ -181,6 +181,8 @@ run artisan view:cache
 say "Web server site for $HOST"
 cat > /etc/nginx/sites-available/gokatale <<NGINX
 # Gokatale POS. Reached through Cloudflare Tunnel (public hostname $HOST -> http://localhost:80).
+# Scripts and styles without a version in their address are checked again after an hour, so a fix reaches every till the same day.
+map \$request_uri \$gk_expires { default 7d; "~*\\.(js|css)$" 1h; }
 server {
     listen 127.0.0.1:80;
     server_name $HOST www.$HOST;
@@ -204,10 +206,10 @@ server {
     # Back-office static files: first public/, then legacy/ (like server.php). PHP files there are never run or shown.
     location ~ ^/(asset|assets|images|uploads|frequent_changing|qr_code|print_server|Twilio|op)/ {
         location ~ \.php\d?$ { return 404; }
-        expires 7d; access_log off;
+        expires \$gk_expires; access_log off;
         try_files \$uri @legacy_static;
     }
-    location @legacy_static { root $APP/legacy; expires 7d; access_log off; try_files \$uri /index.php?\$query_string; }
+    location @legacy_static { root $APP/legacy; expires \$gk_expires; access_log off; try_files \$uri /index.php?\$query_string; }
 
     location / { try_files \$uri \$uri/ /index.php?\$query_string; }
 

@@ -295,7 +295,7 @@ $(function() {
             error = true;
         }
 
-        if (description.length > 200) {
+        if (description && description.length > 200) {
             $("#description_err_msg").text(description_field_can_not_exceed);
             $(".description_err_msg_contnr").show(200);
             error = true;

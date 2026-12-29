@@ -126,7 +126,7 @@
                                 <td class="txt-uh-41"><?php echo escape_output(($value->outlet_name)); ?></td>
                                 <td class="txt-uh-41"><?php echo escape_output(userName($value->user_id)); ?></td>
                                 <td class="txt-uh-41"><?php echo escape_output($value->event_title); ?></td>
-                                <td class="txt-uh-41"><?php echo date("d/m/Y h:m A",strtotime($value->date_time))?></td>
+                                <td class="txt-uh-41"><?php echo date("d/m/Y h:i A",strtotime($value->date_time))?></td>
                                 <td class="txt-uh-41"><?php echo ($value->details); ?></td>
                             </tr>
                             <?php

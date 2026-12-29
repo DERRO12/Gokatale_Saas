@@ -4091,12 +4091,13 @@ class Authentication extends Cl_Controller {
     }
     public function getFoodDetails() 
     {
-        $id = escape_output($_POST['food_menu_id']);
+        $id = escape_output($this->input->post('food_menu_id'));
         $company_id = $this->session->userdata('company_id');
 
         $data = array();
         $data['encrypted_id'] = $id;
         $data['food_menu_details'] = $this->Common_model->getDataById($id, "tbl_food_menus");
+        if (!$data['food_menu_details']) show_404();
         $data['food_menu_ingredients'] = $this->Master_model->getFoodMenuIngredients($data['food_menu_details']->id);
         $data['deliveryPartners'] = $this->Common_model->getAllByCompanyId($company_id, "tbl_delivery_partners");
         $data['variation_food_menus'] = $this->Common_model->getAllByCustomId($id,"parent_id","tbl_food_menus",$order='');

@@ -58,6 +58,7 @@ class RestaurantProvisioner
                 'address' => $d['address'] ?? '',
                 'phone' => $d['phone'],
                 'invoice_logo' => '',
+                'delivery_amount' => '0',   // no delivery fee until the owner sets one
                 'created_date' => $now,
                 'plan_id' => $plan->id,
                 'monthly_cost' => $plan->monthly_cost,

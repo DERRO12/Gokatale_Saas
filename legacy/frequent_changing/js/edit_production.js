@@ -26,6 +26,7 @@ $(function() {
 
             let ingredient_details_array = ingredient_details.split('|');
 
+            let alreadyAdded = false;
             $(".rowCount").each(function() {
                 let id_temp = $(this).attr('data-item_id');
                 if(id_temp==(ingredient_details_array[0])){
@@ -36,10 +37,11 @@ $(function() {
                         confirmButtonColor: '#3c8dbc'
                     });
                     $('#ingredient_id').val('').change();
-                    exit;
+                    alreadyAdded = true; return false;
                     return false;
                 }
             });
+            if (alreadyAdded) { return; }
 
             let currency = '';
 

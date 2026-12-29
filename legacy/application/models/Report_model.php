@@ -1133,6 +1133,7 @@ FROM tbl_food_menus_ingredients i  LEFT JOIN (select * from tbl_ingredients wher
     public function availableLoyaltyPointReport($customer_id = '') {
         $this->db->select('*');
         $this->db->from('tbl_customers');
+        $this->db->where('company_id', (int) $this->session->userdata('company_id'));
         if ($customer_id != '') {
             $this->db->where('id', $customer_id);
         }
@@ -2263,6 +2264,7 @@ FROM tbl_food_menus_ingredients i  LEFT JOIN (select * from tbl_ingredients wher
                 $this->db->where('tbl_attendance.employee_id', $employee_id);
             }
 
+            $this->db->where('emp.company_id', (int) $this->session->userdata('company_id'));
             $this->db->where('tbl_attendance.del_status', 'Live');
             $this->db->order_by('date', 'ASC');
             $query_result = $this->db->get();

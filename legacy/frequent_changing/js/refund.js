@@ -74,7 +74,7 @@ $(function() {
         calculateAll();
     }, 1000);
 
-    $(document).on('keyup', '.cal_row', function() {
+    $(document).on('input change', '.cal_row', function() {
         calculateAll();
     });
     $(document).on('click', '.remove_row', function() {
@@ -86,6 +86,7 @@ $(function() {
         let food_details = $('#food_details_id').val();
         if (food_details != '') {
             let food_details_array = food_details.split('|');
+            let alreadyAdded = false;
             $(".rowCount").each(function() {
                 let id_temp = $(this).attr('data-item_id');
                 if(id_temp==(food_details_array[0])){
@@ -96,10 +97,11 @@ $(function() {
                         confirmButtonColor: '#3c8dbc'
                     });
                     $('#food_details_id').val('').change();
-                    exit;
+                    alreadyAdded = true; return false;
                     return false;
                 }
             });
+            if (alreadyAdded) { return; }
             let html = '<tr class="rowCount" data-item_id="'+food_details_array[0]+'">\n' +
                 '                                    <td class="sn_class"></td>\n' +
                 '                                    <td>'+food_details_array[1]+'</td>\n' +

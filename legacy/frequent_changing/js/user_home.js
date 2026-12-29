@@ -29,17 +29,8 @@ jQuery(document).ready(function ($) {
 
 
     $(document).on('keydown', '.integerchk', function (e) {
-        return (
-            keys == 8 ||
-            keys == 9 ||
-            keys == 13 ||
-            keys == 46 ||
-            keys == 110 ||
-            keys == 86 ||
-            keys == 190 ||
-            (keys >= 35 && keys <= 40) ||
-            (keys >= 48 && keys <= 57) ||
-            (keys >= 96 && keys <= 105));
+        // numbers only; shortcuts such as Ctrl+V and the arrow keys stay usable
+        return e.ctrlKey || e.metaKey || !e.key || e.key.length > 1 || /[0-9.]/.test(e.key);
     });
 
 

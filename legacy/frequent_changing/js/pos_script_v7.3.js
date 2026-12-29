@@ -1059,7 +1059,7 @@
                       order_list_left += '<div class="single_order_content_holder_inside fix">';
  
  
-                      order_list_left += '<span id="open_orders_order_status_' + sales_id + '" class="ir_display_none">' + rowData.order_status + '</span><button type="button" class="kot_order_mark_printed" data-sale_no="' + rowData.sale_no + '" title="Mark KOT printed"><i class="fas fa-check"></i></button> <p><span title="' + order_type + '" class="running_order_customer_name">'+lang_order_type+': ' + order_type + '</span></p> <i class="far fa-chevron-right running_order_right_arrow" id="running_order_right_arrow_' + sales_id + '"></i>';
+                      order_list_left += '<span id="open_orders_order_status_' + sales_id + '" class="ir_display_none">' + rowData.order_status + '</span><button type="button" class="kot_order_mark_printed" data-sale_no="' + rowData.sale_no + '" title="Mark KOT printed"><i class="fas fa-check"></i></button> <p><span title="' + order_type + '" class="running_order_customer_name">' + order_type + '</span></p> <i class="far fa-chevron-right running_order_right_arrow" id="running_order_right_arrow_' + sales_id + '"></i>';
                       order_list_left += '<p><span class="running_order_second_meta_label">' + running_order_second_label + ':</span> <span title="' + running_order_second_value + '" class="running_order_second_meta_value">' + running_order_second_value + "</span></p>";
                       order_list_left += '<p>'+lang_waiter+': <span class="running_order_waiter_name">' + waiter_name + "</span></p>";
                       order_list_left += '<p class="oder_list_class">'+lang_order+': <span data-added_offline_status="'+orderData.added_offline_status+'" class="running_order_order_number">' + rowData.sale_no + "</span></p>";
@@ -3409,7 +3409,7 @@
                                         </th>
                                         </tr>`;
         }
-        if(Number(order.delivery_charge_actual_charge) && Number(order.order_type) !== 3){
+        if(Number(order.delivery_charge_actual_charge)){
             invoice_print+=`<tr>
                                                 <th  class="text_left">`+(order.charge_type=="service"?inv_service_charge:inv_delivery_charge)+`
                                                   
@@ -3752,7 +3752,7 @@
                                         </tr>`;
         }
         
-        if(Number(order.delivery_charge_actual_charge) && Number(order.order_type) !== 3){
+        if(Number(order.delivery_charge_actual_charge)){
             invoice_print+=`<tr>
                                                 <th  class="text_left">`+(order.charge_type=="service"?inv_service_charge:inv_delivery_charge)+`
                                                   
@@ -12819,7 +12819,7 @@
       if ($("#delivery_charge").val() != "" && countable_d_c == "yes") {
         let delivery_charge_amount = Number(get_particular_item_discount_amount($("#delivery_charge").val(),sub_total_show));
        
-        if(apply_on_delivery_charge==2){
+        if(apply_on_delivery_charge==2 && collect_tax == "Yes"){
             delivery_charge_amount_tax = Number(delivery_charge_tax_calculation(delivery_charge_amount,tax_json_for_settting));
             total_tax_custom+=delivery_charge_amount_tax;
             $("#vat_text_show_for_charge").text("(charge tax:"+delivery_charge_amount_tax+")");
@@ -21044,7 +21044,7 @@
                   split_increase_free_item_qty(sale_row_id,current_qty_split,id);
                   cal_split_modal();
                   cal_split_modal_left();
-                  setAnimationForSpitMinus(action_tr_last.find('.name_right_box'),$(this).parent().parent().parent().find('.item_name_split'),this_action.find('.subtotal_right_box'),current_qty);
+                  if(action_tr_last) setAnimationForSpitMinus(action_tr_last.find('.name_right_box'),$(this).parent().parent().parent().find('.item_name_split'),this_action.find('.subtotal_right_box'),current_qty);
               }else{
                   let please_select_a_box_on_right_side_for_assign_item = $("#please_select_a_box_on_right_side_for_assign_item").val();
                   toastr['error']((please_select_a_box_on_right_side_for_assign_item), '');
