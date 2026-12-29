@@ -194,6 +194,7 @@ if (!$default_waiter_id) {
 <input type="hidden" id="inv_table" value="<?php echo lang('table') ?>">
 <input type="hidden" id="inv_delivery_status" value="<?php echo lang('delivery_status') ?>">
 <input type="hidden" id="inv_order_type" value="<?php echo lang('order_type') ?>">
+<input type="hidden" id="loyalty_payment_id" value="<?php echo gk_loyalty_payment_id() ?>">
 <input type="hidden" id="inv_usage_points" value="<?php echo lang('UsagePoints') ?>">
 <input type="hidden" id="inv_dine" value="<?php echo lang('dine') ?>">
 <input type="hidden" id="inv_take_away" value="<?php echo lang('take_away') ?>">

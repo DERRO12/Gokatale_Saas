@@ -2403,7 +2403,7 @@ class Authentication extends Cl_Controller {
         //for payment method loyalty point always showing on the bottom
         $data = array();
         $data['order_by'] = 555;
-        $this->Common_model->updateInformation($data,5, "tbl_payment_methods");
+        $this->Common_model->updateInformation($data,gk_loyalty_payment_id(), "tbl_payment_methods");
 
         echo json_encode('success');
     }
@@ -3217,7 +3217,7 @@ class Authentication extends Cl_Controller {
                         foreach ($payment_details as $value){
                             $payment_name = $value->payment_name;
                             $amount = $value->amount;
-                            if($value->payment_id==5){
+                            if($value->payment_id==gk_loyalty_payment_id()){
                                 $payment_name = $value->payment_name;
                             }
                             $payments .= printLine(($payment_name) . ":  ".($amount), $printer->characters_per_line, ' ') . "\n";

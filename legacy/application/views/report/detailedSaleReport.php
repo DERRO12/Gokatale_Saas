@@ -250,7 +250,7 @@
                                         ?>
                                         <?php foreach ($salePaymentDetails as $ky=>$payment):
                                         $txt_point = '';
-                                        if($payment->id==5){
+                                        if($payment->id==gk_loyalty_payment_id()){
                                             $txt_point = " (Usage Point:".$payment->usage_point.")";
                                         }
                                         echo escape_output($payment->payment_name.$txt_point).":".escape_output(getAmtPCustom($payment->amount));

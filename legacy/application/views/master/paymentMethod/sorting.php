@@ -49,7 +49,7 @@
                     }
                     $m = 0;
                     foreach ($paymentMethods as $key=>$value) {
-                        if($value->id!=1 && $value->id!=5):
+                        if($value->id!=1 && $value->id!=gk_loyalty_payment_id()):
                             $m++;
                         ?>
                         <tr>

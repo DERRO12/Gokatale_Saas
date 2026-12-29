@@ -91,8 +91,8 @@ class PaymentMethod extends Cl_Controller {
      * @param int
      */
     public function deletePaymentMethod($id) {
-        if($id!=1 && $id!=5):
         $id = $this->custom->encrypt_decrypt($id, 'decrypt');
+        if($id!=1 && $id!=gk_loyalty_payment_id()):
         $this->Common_model->deleteStatusChange($id, "tbl_payment_methods");
         $this->session->set_flashdata('exception', lang('delete_success'));
         endif;

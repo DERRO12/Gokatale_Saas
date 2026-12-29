@@ -8,6 +8,11 @@
       $('a[href="#"]').attr("href", "javascript:void(0)");
       //geeting hidden files data from views/sale/POS/hidden_input_html.php file.
       let base_url = $("base").attr("data-base");
+      // Number 5 is loyalty points only when the business really has that method; a page kept from before this change says nothing.
+      const loyalty_payment_id = Number($("#loyalty_payment_id").val() || 5);
+      function gk_is_loyalty_payment(id) {
+          return Number(id) === loyalty_payment_id;
+      }
       let outlet_name = $("#outlet_name").val();
       let txt_kot = $("#txt_kot").val();
       let this_order_engage = $("#this_order_engage").val();
@@ -3519,7 +3524,7 @@
         if(obj_payment.length){
             $.each(obj_payment, function (key, value) {
                 let txt_point = '';
-                if(value.payment_id==5){
+                if(gk_is_loyalty_payment(value.payment_id)){
                     txt_point = " ("+inv_usage_points+":"+value.usage_point+")";
                 }
                 invoice_print += `<tr>
@@ -20217,7 +20222,7 @@
   
           let id = Number($(this).attr('data-id'));
           let status = true;
-          if(id===5 && !checkInternetConnection()){
+          if(gk_is_loyalty_payment(id) && !checkInternetConnection()){
               let loyalty_point_error = $("#loyalty_point_error").val();
               status = false;
               toastr['error']((loyalty_point_error), '');
@@ -20229,7 +20234,7 @@
               let finalize_total_payable = Number($("#finalize_total_payable").html());
               let loyalty_rate = Number($("#loyalty_rate").val());
   
-              if(Number(id)!=5){
+              if(!gk_is_loyalty_payment(id)){
                   $(".previous_due_div").show();
                   $(".loyalty_point_div").hide();
                   $(".amount_txt").html(amount_txt);
@@ -20529,10 +20534,10 @@
         let loyalty_rate = Number($("#loyalty_rate").val());
         let available_loyalty_point = Number($("#available_loyalty_point").html());
   
-        if((minimum_point_to_redeem>finalize_amount_input) && payment_id===5){
+        if((minimum_point_to_redeem>finalize_amount_input) && gk_is_loyalty_payment(payment_id)){
            let minimum_point_to_redeem_is = $("#minimum_point_to_redeem_is").val();
            toastr['error']((minimum_point_to_redeem_is+ " "+minimum_point_to_redeem), '');
-        }else if((available_loyalty_point<finalize_amount_input) && payment_id===5){
+        }else if((available_loyalty_point<finalize_amount_input) && gk_is_loyalty_payment(payment_id)){
           let loyalty_point_is_not_available = $("#loyalty_point_is_not_available").val();
           toastr['error']((finalize_amount_input+" "+loyalty_point_is_not_available), '');
         }else{
@@ -20543,7 +20548,7 @@
                     check_exist = true;
                 }
             });
-            if(payment_id===5){
+            if(gk_is_loyalty_payment(payment_id)){
                 payment_name = payment_name+"(Usage "+finalize_amount_input+")";
                 finalize_amount_input = (loyalty_rate * finalize_amount_input);
             }

@@ -4029,7 +4029,7 @@
         $CI->db->join('tbl_sales', 'tbl_sales.id = tbl_sale_payments.sale_id', 'left');
         $CI->db->where('tbl_sales.outlet_id', $outlet_id);
         $CI->db->where('tbl_sales.customer_id', $id);
-        $CI->db->where('tbl_sale_payments.payment_id', 5);
+        $CI->db->where('tbl_sale_payments.payment_id', gk_loyalty_payment_id());
         $CI->db->where('tbl_sales.order_status', 3);
         $CI->db->where('tbl_sale_payments.del_status', 'Live');
         $query_result = $CI->db->get();
@@ -4147,6 +4147,19 @@
             return '';
         }
     }
+    /**
+     * The payment method that takes loyalty points, or -1 when there is none.
+     * Restora fixed it to number 5. Here every business has its own numbered methods, so number 5
+     * can be somebody's Cash: it only counts as loyalty points when it is named so.
+     */
+    function gk_loyalty_payment_id() {
+        static $id = null;
+        if ($id === null) {
+            $row = get_instance()->db->query("SELECT name FROM tbl_payment_methods WHERE id = 5")->row();
+            $id = $row && preg_match('/loyal|points/i', (string) $row->name) ? 5 : -1;
+        }
+        return $id;
+    }
     function getAllPaymentMethods($is_ignore_loyalty='') {
         $CI = & get_instance();
         $company_id = $CI->session->userdata('company_id');
@@ -4159,7 +4172,7 @@
         $CI->db->where("(company_id = ".(int) $company_id." OR (company_id = 1 AND name = 'Cash' AND NOT EXISTS (SELECT 1 FROM tbl_payment_methods pm WHERE pm.company_id = ".(int) $company_id." AND pm.name = 'Cash' AND pm.del_status = 'Live')))", null, false);
         $CI->db->where("del_status", 'Live'); // Apply this condition to both groups
         if($is_ignore_loyalty!=''){
-            $CI->db->where("id!=", '5');
+            $CI->db->where("id!=", gk_loyalty_payment_id());
         }
         $CI->db->order_by("order_by", 'ASC');
 

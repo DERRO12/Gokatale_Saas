@@ -186,7 +186,7 @@
                     foreach ($get_all_sale_payment as $key=>$val_1):
                         $key++;
                         $usage_point = '';
-                        if($val_1->payment_id==5){
+                        if($val_1->payment_id==gk_loyalty_payment_id()){
                             $usage_point.=' ('.lang('UsagePoints').': '.$val_1->usage_point.")";
                         }
                         ?>
@@ -444,7 +444,7 @@
                         $html_content='';
                         foreach ($registers as $key => $value) {
                                 $key++;
-                                if($value->id!=5):
+                                if($value->id!=gk_loyalty_payment_id()):
                             $html_content .= '<tr>
                             <td class="ir_w2_txt_center"></td>
                             <td>'.$value->name.'</td>
@@ -474,7 +474,7 @@
                                         <td class="text_right">'.getAmtPCustom($value->paid_sales).'</td>
                                     </tr>';
                                     endif;
-                        if($value->id!=5):
+                        if($value->id!=gk_loyalty_payment_id()):
                             $html_content .= '
                             <tr>
                                 <td></td>

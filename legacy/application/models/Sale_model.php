@@ -75,7 +75,7 @@ class Sale_model extends CI_Model {
         $this->db->query("SET SESSION group_concat_max_len = 1000000");
 
         $items_query = "(SELECT sales_id, GROUP_CONCAT(CONCAT(menu_name, ' X ', qty) ORDER BY id ASC SEPARATOR '\n') AS item_summary FROM tbl_sales_details WHERE del_status = 'Live' GROUP BY sales_id) sale_items";
-        $payments_query = "(SELECT sp.sale_id, GROUP_CONCAT(CONCAT(COALESCE(pm.name, sp.payment_name, ''), IF(sp.payment_id = 5, CONCAT(' (Usage Point:', COALESCE(sp.usage_point, 0), ')'), ''), ':', FORMAT(COALESCE(sp.amount, 0), 2)) ORDER BY sp.id ASC SEPARATOR ' - ') AS payment_summary FROM tbl_sale_payments sp LEFT JOIN tbl_payment_methods pm ON pm.id = sp.payment_id WHERE sp.del_status = 'Live' AND sp.outlet_id = ".(int)$outlet_id." GROUP BY sp.sale_id) sale_payments";
+        $payments_query = "(SELECT sp.sale_id, GROUP_CONCAT(CONCAT(COALESCE(pm.name, sp.payment_name, ''), IF(sp.payment_id = ".gk_loyalty_payment_id().", CONCAT(' (Usage Point:', COALESCE(sp.usage_point, 0), ')'), ''), ':', FORMAT(COALESCE(sp.amount, 0), 2)) ORDER BY sp.id ASC SEPARATOR ' - ') AS payment_summary FROM tbl_sale_payments sp LEFT JOIN tbl_payment_methods pm ON pm.id = sp.payment_id WHERE sp.del_status = 'Live' AND sp.outlet_id = ".(int)$outlet_id." GROUP BY sp.sale_id) sale_payments";
 
         $this->db->select("
             tbl_sales.id,

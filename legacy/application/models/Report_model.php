@@ -1265,7 +1265,7 @@ FROM tbl_food_menus_ingredients i  LEFT JOIN (select * from tbl_ingredients wher
         }
 
         $this->db->where('tbl_sales.outlet_id', $outlet_id);
-        $this->db->where('tbl_sale_payments.payment_id', 5);
+        $this->db->where('tbl_sale_payments.payment_id', gk_loyalty_payment_id());
         $this->db->where('tbl_sales.order_status', 3);
         $this->db->where('tbl_sale_payments.del_status', 'Live');
         $query_result = $this->db->get();
@@ -2439,7 +2439,7 @@ FROM tbl_food_menus_ingredients i  LEFT JOIN (select * from tbl_ingredients wher
         $this->db->where('tbl_sale_payments.currency_type', null);
         $this->db->where('tbl_sale_payments.del_status', 'Live');
         $data =  $this->db->get()->row();
-        if($payment_id!=5){
+        if($payment_id!=gk_loyalty_payment_id()){
             return (isset($data->total_amount) && $data->total_amount?$data->total_amount:0);
         }else{
             return (isset($data->total_usage_point) && $data->total_usage_point?$data->total_usage_point:0);

@@ -282,7 +282,7 @@
                     </tr>
                     <?php foreach ($salePaymentDetails as $payment):
                         $txt_point = '';
-                        if($payment->id==5){
+                        if($payment->id==gk_loyalty_payment_id()){
                             $txt_point = " (Usage:".$payment->usage_point.")";
                         }
                         ?>

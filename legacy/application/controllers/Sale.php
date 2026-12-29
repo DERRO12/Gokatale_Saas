@@ -2636,7 +2636,7 @@ class Sale extends Cl_Controller {
                         $data = array();
                         $data['payment_id'] = $value->payment_id;
                         $data['payment_name'] = $value->payment_name;
-                        if($value->payment_id==5){
+                        if($value->payment_id==gk_loyalty_payment_id()){
                             $data['usage_point'] = $value->usage_point;
                             $previous_id_update_array = array('loyalty_point_earn' => 0);
                             $this->db->where('sales_id', $sales_id);
@@ -3943,7 +3943,7 @@ We hope to see you again!";
                     $data = array();
                     $data['payment_id'] = $value->payment_id;
                     $data['payment_name'] = $value->payment_name;
-                        if($value->payment_id==5){
+                        if($value->payment_id==gk_loyalty_payment_id()){
                             $data['usage_point'] = $value->usage_point;
     
                             $previous_id_update_array = array('loyalty_point_earn' => 0);
@@ -4996,7 +4996,7 @@ We hope to see you again!";
 
                     if (!empty($salePaymentDetails)) {
                         foreach ($salePaymentDetails as $k => $payment) {
-                            $txt_point = ($payment->id == 5) ? " (Usage Point: {$payment->usage_point})" : '';
+                            $txt_point = ($payment->id == gk_loyalty_payment_id()) ? " (Usage Point: {$payment->usage_point})" : '';
                             $payment_details .= escape_output($payment->payment_name.$txt_point).':'.escape_output(getAmtPCustom($payment->amount));
                             if ($k < count($salePaymentDetails) - 1) {
                                 $payment_details .= ' - ';

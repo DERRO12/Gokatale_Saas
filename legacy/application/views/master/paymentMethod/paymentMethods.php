@@ -74,7 +74,7 @@
                                 <td><?php echo escape_output(userName($value->user_id)); ?></td>
 
                                 <td>
-                                    <?php if($value->id!=1 && $value->id!=5): ?>
+                                    <?php if($value->id!=1 && $value->id!=gk_loyalty_payment_id()): ?>
                                     <div class="btn_group_wrap">
                                         <a class="btn btn-warning" href="<?php echo base_url() ?>paymentMethod/addEditPaymentMethod/<?php echo escape_output($this->custom->encrypt_decrypt($value->id, 'encrypt')); ?>" data-bs-toggle="tooltip" data-bs-placement="top"
                                         data-bs-original-title="<?php echo lang('edit'); ?>">

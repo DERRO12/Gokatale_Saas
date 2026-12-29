@@ -3531,7 +3531,7 @@ foreach ($notifications as $single_notification){
                             }
                             $is_mobile_money = (stripos($value->name, 'mobile') !== false || stripos($value->name, 'momo') !== false);
                             if($is_loyalty_enable!='enable'):
-                                if($value->id!=5):
+                                if($value->id!=gk_loyalty_payment_id()):
                             ?>
                                 <li>
                                     <a class="<?php echo escape_output($is_cash)?> <?php echo escape_output($selected)?> set_payment" data-mobile-money="<?php echo $is_mobile_money ? '1' : '0'; ?>" data-name="<?php echo escape_output($value->name)?>" data-id="<?php echo escape_output($value->id)?>" href="#"><?php echo escape_output($value->name)?></a>
