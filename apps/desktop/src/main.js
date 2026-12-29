@@ -100,13 +100,33 @@ function stockNow() {
   Object.entries(db.soldSince(s.at)).forEach(([id, n]) => { if (items[id]) items[id] = [Math.round((items[id][0] - n) * 1000) / 1000, items[id][1]]; });
   return { sell_zero: s.sell_zero, items };
 }
+// Also asks if an item, price, customer or right was changed on the website, and copies them again only then.
+let pulling = false;
 async function pullStock() {
-  const cat = db.catalog();
-  if (!token() || needsLogin || !cat || cat.company.gk_business_type !== 'retail') return;
-  const at = new Date().toISOString();
-  const { j } = await api('GET', 'pos/stock?outlet_id=' + profile().outlet_id);
-  if (j.ok) { db.set('stock', j.stock ? { ...j.stock, at } : null); push(); }
+  if (pulling || !token() || needsLogin || !db.catalog()) return;
+  pulling = true;
+  try {
+    const at = new Date().toISOString();
+    const { status, j } = await api('GET', 'pos/stock?outlet_id=' + profile().outlet_id);
+    if (status === 401) { needsLogin = true; push(); return; }
+    if (!j.ok) return;
+    if (j.version && j.version !== db.get('catalog_version')) { await pullCatalog(); db.set('catalog_version', j.version); }
+    else db.set('stock', j.stock ? { ...j.stock, at } : null);
+    db.set('last_sync', new Date().toISOString());
+    push();
+  } finally { pulling = false; }
 }
+
+// How often to ask: every 20 seconds while the till is used, every minute when nobody touches it, every 10 seconds when
+// the internet is gone, so that waiting sales leave as soon as it is back.
+let lastPull = 0, lastUse = Date.now();
+function tick() {
+  if (!token() || needsLogin) return;
+  const wait = online === false ? 10000 : Date.now() - lastUse < 180000 ? 20000 : 60000;
+  if (Date.now() - lastPull < wait) return;
+  fullSync();
+}
+function fullSync() { lastPull = Date.now(); return syncNow().then(() => pullStock()).catch(() => {}); }
 
 async function pullCatalog() {
   const at = new Date().toISOString();
@@ -160,7 +180,7 @@ function saveSale(cart) {
     payment: payments.map((x) => x.name).join(', '), order: o });
   printReceipt({ uid, order: o, payments });
   if (cart.sendKot) printKot(o);
-  setTimeout(syncNow, 300);
+  setTimeout(fullSync, 300);
   push();
   return { uid, sale_no: o.sale_no, total: t.total, change: Number(o.hidden_change_amount) };
 }
@@ -376,12 +396,14 @@ const handlers = {
     const pr = profile();
     if (!pr || !(pr.outlets || []).some((o) => String(o.id) === String(id))) return { ok: false, error: 'Unknown outlet.' };
     if (db.counts().waiting) return { ok: false, error: 'Send the waiting sales before switching outlet.' };
-    db.set('profile', { ...pr, outlet_id: id });
+    db.set('profile', { ...pr, outlet_id: id }); db.del('catalog_version');
     try { await pullCatalog(); } catch (e) { return { ok: false, error: e.message }; }
     return { ok: true, state: state() };
   },
   'data:refresh': async () => { try { await pullCatalog(); await syncNow(); return { ok: true, state: state() }; } catch (e) { return { ok: false, error: e.message, state: state() }; } },
   'sync:now': async () => { await syncNow(); return state(); },
+  'net:back': () => { fullSync(); return true; },
+  'app:used': () => { lastUse = Date.now(); if (Date.now() - lastPull > 20000) tick(); return true; },
   'sale:save': (_e, cart) => { try { return { ok: true, ...saveSale(cart) }; } catch (e) { return { ok: false, error: e.message }; } },
   'kot:print': (_e, cart) => {
     const cat = db.catalog(), pr = profile();
@@ -524,6 +546,7 @@ function zoom(step) {
   const f = step === 0 ? 1 : Math.min(2.5, Math.max(0.5, Math.round(((Number(cfg.zoom) || 1) + step) * 10) / 10));
   cfg.zoom = f; saveCfg();
   BrowserWindow.getAllWindows().forEach((w) => { if (!w.isDestroyed()) w.webContents.setZoomFactor(f); });
+  if (win && !win.isDestroyed()) win.webContents.send('zoom', f);
   return f;
 }
 
@@ -693,11 +716,9 @@ if (!app.requestSingleInstanceLock()) {
     db = new Db(app.getPath('userData'));
     buildMenu();
     createWindow();
-    // Send waiting sales every 20 seconds; refresh items and prices every 10 minutes.
-    setInterval(syncNow, 20000);
-    setInterval(() => pullStock().catch(() => {}), 45000);
-    setInterval(() => { if (token() && !needsLogin) pullCatalog().catch(() => {}); }, 10 * 60000);
-    setTimeout(() => { if (token()) { pullCatalog().catch(() => {}); syncNow(); } }, 3000);
+    setInterval(tick, 5000);
+    setInterval(() => { if (token() && !needsLogin) pullCatalog().catch(() => {}); }, 30 * 60000);
+    setTimeout(() => { if (token()) pullCatalog().catch(() => {}).then(fullSync); }, 2000);
     setTimeout(() => checkUpdate(false), 20000);
     setInterval(() => checkUpdate(false), 10 * 60000);
     setInterval(installWhenIdle, 15000);

@@ -77,7 +77,7 @@ class Db {
   newCustomers() { return this.d.prepare('SELECT * FROM customers_new ORDER BY created_at').all(); }
   customerSent(uid, id) { this.d.prepare('UPDATE customers_new SET server_id = ? WHERE uid = ?').run(id, uid); }
 
-  wipe() { this.d.exec('DELETE FROM catalog; DELETE FROM held; DELETE FROM customers_new;'); ['token', 'profile'].forEach((k) => this.del(k)); }
+  wipe() { this.d.exec('DELETE FROM catalog; DELETE FROM held; DELETE FROM customers_new;'); ['token', 'profile', 'stock', 'catalog_version'].forEach((k) => this.del(k)); }
 }
 
 module.exports = Db;

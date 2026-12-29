@@ -39,6 +39,11 @@
   gk.on('status', (st) => { if (!S) return; const before = JSON.stringify(S.stock); Object.assign(S, st); renderStatus(); if (cat && !$('till').hidden && JSON.stringify(S.stock) !== before) renderItems(); });
   gk.on('catalog', (c) => { if (!S) return; S.catalog = c; cat = c; prepareCatalog(); renderCats(); renderItems(); renderTypes(); renderCart(); });
   gk.on('toast', (t) => toast(t.text, t.kind));
+  gk.on('zoom', (f) => {   // Ctrl and + or -: say the size, one message only
+    document.querySelectorAll('.toast.zoom').forEach((t) => t.remove());
+    toast('Screen size ' + Math.round(f * 100) + '%', 'zoom');
+  });
+  window.addEventListener('online', () => gk.call('net:back'));
 
   /* ------------------------------------------------------------- sign in */
 
@@ -120,7 +125,7 @@
   $('updBtn').onclick = () => gk.call('update:button');
   // The till is idle (safe to update): nothing in the cart, no window open, nobody has touched it for a minute.
   let lastTouch = Date.now();
-  ['mousedown', 'keydown', 'touchstart', 'wheel'].forEach((ev) => document.addEventListener(ev, () => { lastTouch = Date.now(); }, true));
+  ['mousedown', 'keydown', 'touchstart', 'wheel'].forEach((ev) => document.addEventListener(ev, () => { if (Date.now() - lastTouch > 15000) gk.call('app:used'); lastTouch = Date.now(); }, true));
   window.gkIdle = () => !!($('modal').hidden && !(cart && cart.items && cart.items.length) && Date.now() - lastTouch > 60000);
   // A ticket that did not print: red box at the top right with a beep (main), until someone closes it.
   gk.on('printfail', (f) => {
@@ -149,12 +154,13 @@
     $('outletAct').hidden = (pr.outlets || []).length < 2;
     $('kotBtn').hidden = retail();
     $('tableBtn').hidden = retail() || !(cat.tables || []).length;
+    $('setBtn').title = retail() ? 'Settings: printers and website (Ctrl+Shift+P)' : 'Settings: printers, kitchens, website (Ctrl+Shift+P)';
     document.title = 'Gokatale POS · ' + pr.restaurant.name;
   }
 
   function renderStatus() {
     const p = $('syncPill'), c = S.counts || { waiting: 0, problem: 0 };
-    let cls = 'ok', text = 'All sales sent';
+    let cls = 'ok', text = 'Up to date' + (S.lastSync ? ' · ' + new Date(S.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
     if (S.online === false) { cls = 'off'; text = 'Offline · selling continues' + (c.waiting ? ' · ' + c.waiting + ' waiting' : ''); }
     else if (c.problem) { cls = 'bad'; text = c.problem + ' sale' + (c.problem > 1 ? 's' : '') + ' need attention'; }
     else if (c.waiting) { cls = 'wait'; text = c.waiting + ' sale' + (c.waiting > 1 ? 's' : '') + ' waiting to send'; }
@@ -310,7 +316,7 @@
 
   function noteDialog(i) {
     const l = cart.items[i];
-    modal('Note for ' + l.name, `<input id="noteIn" value="${esc(l.note)}" placeholder="e.g. no onions, extra hot"><div class="split"><button class="btn primary" id="noteOk">Save</button></div>`, (b) => {
+    modal('Note for ' + l.name, `<input id="noteIn" value="${esc(l.note)}" placeholder="${retail() ? 'e.g. serial number or warranty' : 'e.g. no onions, extra hot'}"><div class="split"><button class="btn primary" id="noteOk">Save</button></div>`, (b) => {
       const inp = b.querySelector('#noteIn'); inp.focus();
       const ok = () => { l.note = inp.value.trim().slice(0, 120); closeModal(); renderCart(); };
       b.querySelector('#noteOk').onclick = ok; inp.onkeydown = (e) => { if (e.key === 'Enter') ok(); };
@@ -370,13 +376,13 @@
 
   $('clearBtn').onclick = () => {
     if (!cart.items.length) return;
-    if (cart.uid && !confirm('Remove this held order?')) return;
+    if (cart.uid && !confirm(retail() ? 'Remove this held sale?' : 'Remove this held order?')) return;
     if (cart.uid) gk.call('held:drop', cart.uid).then((h) => { held = h; renderStatus(); });
     cart = newCart(); renderTypes(); renderItems(); renderCart();
   };
 
   function cartLabel() {
-    return cart.label || (cart.table ? cart.table.name : cart.customer ? cart.customer.name : 'Order ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    return cart.label || (cart.table ? cart.table.name : cart.customer ? cart.customer.name : (retail() ? 'Sale ' : 'Order ') + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
   }
 
   async function holdCart(silent) {
@@ -399,10 +405,10 @@
 
   $('heldBtn').onclick = async () => {
     held = await gk.call('held:list');
-    modal('Held orders', held.length ? `<div class="list">${held.map((h) => {
+    modal(retail() ? 'Held sales' : 'Held orders', held.length ? `<div class="list">${held.map((h) => {
       const t = GkCalc.totals(h.cart, co());
       return `<div><span class="grow"><b>${esc(h.label)}</b><br><span class="muted small">${h.cart.items.length} item(s) · ${esc(new Date(h.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</span></span><b>${money(t.total)}</b><button class="btn primary" data-open="${esc(h.uid)}">Open</button></div>`;
-    }).join('')}</div>` : '<p class="muted">No held orders.</p>', (b) => {
+    }).join('')}</div>` : '<p class="muted">Nothing is held.</p>', (b) => {
       b.querySelectorAll('[data-open]').forEach((x) => x.onclick = async () => {
         if (cart.items.length && !cart.uid) await holdCart(true);
         const h = held.find((y) => y.uid === x.dataset.open);
@@ -556,6 +562,7 @@
     const act = e.target.dataset.act;
     if (act === 'refresh') { toast('Refreshing items and prices…'); const r = await gk.call('data:refresh'); if (r.ok) { S = r.state; toast('Items and prices are up to date'); } else toast(r.error, 'error'); }
     if (act === 'sync') { S = await gk.call('sync:now'); renderStatus(); toast(S.counts.waiting ? S.counts.waiting + ' sale(s) still waiting' : 'All sales sent'); }
+    if (act === 'bigger' || act === 'smaller') { e.stopPropagation(); gk.call('app:zoom', act === 'bigger' ? 0.1 : -0.1); }
     if (act === 'settings') gk.call('settings:open');
     if (act === 'report') openReport();
     if (act === 'outlet') {

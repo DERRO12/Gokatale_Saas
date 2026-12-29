@@ -307,7 +307,29 @@ class Api_v1 extends Cl_Controller {
     /** What a shop's till shows on each item and keeps to while selling: {sell_zero, items: {id: [left, warn below]}}. */
     private function pos_stock() {
         if (!$this->auth()) return;
-        $this->json(array('ok' => true, 'stock' => $this->stock_left((int) $this->ctx['company']->id, $this->outlet_id())));
+        $cid = (int) $this->ctx['company']->id;
+        $oid = $this->outlet_id();
+        $this->json(array('ok' => true, 'stock' => $this->stock_left($cid, $oid), 'version' => $this->catalog_version($cid, $oid)));
+    }
+
+    /** Changes when an item, price, customer, right or setting the till uses changes, so the till copies everything again only then. */
+    private function catalog_version($cid, $oid) {
+        $one = function ($table, $cols, $where) {
+            $r = $this->db->query("SELECT COUNT(*) n, COALESCE(SUM(CRC32(CONCAT_WS('|', $cols))),0) c FROM $table WHERE $where")->row();
+            return $r->n . '.' . $r->c;
+        };
+        $c = "company_id=$cid AND del_status='Live'";
+        $o = "outlet_id=" . (int) $oid . " AND del_status='Live'";
+        return md5(implode(',', array(
+            $one('tbl_companies', 'id, business_name, phone, address, currency, `precision`, currency_position, default_customer, default_payment, collect_tax, tax_title, tax_registration_no, tax_setting, tax_type, service_amount, take_away_service_charge, delivery_amount, invoice_footer, invoice_logo, is_rounding_enable, default_order_type, gk_business_type', "id=$cid"),
+            $one('tbl_outlets', 'id, outlet_name, address, phone, food_menus, food_menu_prices, delivery_price', 'id=' . (int) $oid),
+            $one('tbl_food_menus', 'id, code, name, alternative_name, category_id, sale_price, sale_price_take_away, sale_price_delivery, delivery_price, tax_information, photo, parent_id', $c),
+            $one('tbl_food_menu_categories', 'id, category_name, order_by', $c), $one('tbl_modifiers', 'id, name, price, tax_information', $c), $one('tbl_food_menus_modifiers', 'modifier_id, food_menu_id', $c),
+            $one('tbl_customers', 'id, name, phone', $c), $one('tbl_payment_methods', 'id, name, order_by', $c), $one('tbl_denominations', 'id, amount', $c), $one('tbl_tables', 'id, name, area', $c),
+            $one('tbl_kitchens', 'id, name, printer_id', $o), $one('tbl_kitchen_categories', 'kitchen_id, cat_id', $o), $one('tbl_printers', 'id, title, path, printer_ip_address, printing_choice, print_format', $c), $one('tbl_counters', 'id, name', $o),
+            $one('tbl_users', 'id, full_name, designation, role, role_id, outlets, login_pin, active_status', $c),
+            $one('tbl_role_access', 'role_id, access_child_id', "(del_status='Live' OR del_status IS NULL) AND role_id IN (SELECT id FROM tbl_roles WHERE company_id=$cid)"),
+        )));
     }
 
     private function stock_left($cid, $oid) {
