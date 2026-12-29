@@ -459,4 +459,10 @@ class ShopStockTest extends TestCase
         }
         $this->assertDoesNotMatchRegularExpression('/kitchen|tables|waiter|hotel|rooms|modifier|recipe|restaurant|food/i', implode("\n", $labels));
     }
+
+    public function test_help_and_support_opens(): void
+    {
+        $this->as();
+        $this->get('/support')->assertOk()->assertSee('Help');
+    }
 }

@@ -38,7 +38,7 @@
     </div>
     <div class="gk-card" style="margin-bottom:16px">
       <h3 style="margin:0 0 8px;font-size:17px">Need something made for you?</h3>
-      <p class="gk-help" style="margin:0 0 12px">A website, an app or extra parts in {{ $platform['name'] }}. Tell us what it should do.</p>
+      <p class="gk-help" style="margin:0 0 12px">A website, an app or extra parts in {{ \App\Models\PlatformSetting::read('platform_name') ?: 'Gokatale' }}. Tell us what it should do.</p>
       <a class="gk-btn gk-btn-ghost gk-btn-sm" href="{{ route('custom', ['kind' => 'gokatale']) }}" target="_blank">Ask for custom software</a>
     </div>
     @if ($whatsapp || $email)
