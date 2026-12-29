@@ -162,7 +162,9 @@ if (!function_exists('gk_sidenav_items')) {
         $icon = fn ($d, $cls = '') => '<svg class="' . $cls . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' . $d . '"/></svg>';
         $chev = 'M9 18l6-6-6-6';
 
-        $h = '<aside class="gk-sidenav" id="gk-sidenav" data-pulse="' . $e($url('overview/pulse')) . '" data-welcome-mark="' . $e($url('Authentication/welcomeSeen')) . '"'
+        require_once __DIR__ . '/page_help.php';
+        $help = gk_page_help($path, !empty($c['retail']));
+        $h = '<aside class="gk-sidenav" id="gk-sidenav"' . ($help ? ' data-help="' . $e(json_encode($help, JSON_UNESCAPED_UNICODE)) . '"' : '') . ' data-pulse="' . $e($url('overview/pulse')) . '" data-welcome-mark="' . $e($url('Authentication/welcomeSeen')) . '"'
             . (!empty($c['admin']) ? ' data-welcome-setup="' . $e($url('setup')) . '"' : '')
             . (!empty($c['welcome']) ? ' data-welcome="1"' : '') . (!empty($c['welcome_video']) ? ' data-welcome-video="' . $e($c['welcome_video']) . '"' : '') . (!empty($c['assistant']) ? ' data-assistant="' . $e($c['assistant']) . '"' : '') . ' data-welcome-user="' . $e($c['user'] ?? '') . '">';
         $h .= '<div class="gk-sn-head"><a class="gk-sidenav-brand" href="' . $e($url($can('view-1') ? 'overview' : ($can('pos_1-73') ? 'POSChecker/posAndWaiterMiddleman' : 'Authentication/userProfile'))) . '" title="' . $e($name) . '"><span class="gk-logo-mark">' . $e($initial) . '</span><span class="gk-sn-names"><b>' . $e($name) . '</b>';

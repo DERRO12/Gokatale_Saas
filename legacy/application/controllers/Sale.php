@@ -4933,7 +4933,7 @@ We hope to see you again!";
                             '',
                             'Paid:'.escape_output(getAmtPCustom($value->paid_all)).($value->owed > 0 ? ' - Owed:'.escape_output(getAmtPCustom($value->owed)) : ''),
                             escape_output($value->full_name),
-                            $open ? '<div class="btn_group_wrap"><a class="btn btn-unique" title="Open the invoice" href="'.$url.'"><i class="fas fa-file-invoice"></i></a></div>' : ''
+                            $open ? '<div class="btn_group_wrap"><a class="btn btn-unique" title="Open the invoice" href="'.$url.'"><i class="fas fa-file-invoice"></i></a>'.(checkAccess(920, 'delete') ? '<a class="btn btn-danger" title="Delete the invoice" href="'.$url.'#delete"><i class="fa-regular fa-trash-can"></i></a>' : '').'</div>' : ''
                         );
                         continue;
                     }

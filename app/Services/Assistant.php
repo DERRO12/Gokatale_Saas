@@ -114,11 +114,15 @@ class Assistant
     }
 
     /**
-     * @param  list<array{role:string,content:string}>  $history  earlier turns as plain text, newest last
+     * @param  list<array{role:string,content:string,private?:bool}>  $history  earlier turns as plain text, newest last
      * @return array{ok:bool, reply?:string, error?:string, left:int}
      */
     public function ask(array $history, string $question): array
     {
+        // Customers, suppliers, papers and goods are looked up here, without any outside AI: quick, free, and names stay in Gokatale.
+        if ($this->t && ($found = $this->records()->answer($question)) !== null) {
+            return ['ok' => true, 'reply' => $found, 'basic' => true, 'private' => true];
+        }
         // Without the API key, or when today's AI questions are used up, the built-in answers reply (free, no limit).
         if (! self::enabled() || ($this->t ? false : ! self::siteEnabled()) || $this->left() <= 0) {
             return $this->basic($question);
@@ -130,9 +134,12 @@ class Assistant
             $messages[] = ['role' => $m['role'], 'content' => $m['content']];
         }
         $messages[] = ['role' => 'user', 'content' => $question];
+        // The free services may learn from what they are sent, so they never get the answers about people and papers.
+        $public = array_map(fn ($m) => ['role' => $m['role'], 'content' => $m['content']], array_values(array_filter(array_slice($history, -16), fn ($m) => empty($m['private']))));
+        $public[] = ['role' => 'user', 'content' => $question];
 
         if (self::useClaude() && ($out = $this->claude($messages)) !== null) return $out;
-        if (self::useFree() && ($out = $this->freeAnswer($messages)) !== null) return $out;
+        if (self::useFree() && ($out = $this->freeAnswer($public)) !== null) return $out;
         $this->count(-1);
 
         return $this->basic($question);
@@ -142,7 +149,7 @@ class Assistant
     private function claude(array $messages): ?array
     {
         $client = new Client(apiKey: self::apiKey(), baseUrl: config('services.anthropic.base_url') ?: null, requestOptions: ['transporter' => new GuzzleClient(['timeout' => 90.0]), 'maxRetries' => 1]);
-        $tools = $this->seesFigures() ? $this->tools() : [];
+        $tools = [...($this->seesFigures() ? $this->tools() : []), ...($this->t ? $this->recordTools() : [])];
         try {
             for ($round = 0; $round < 6; $round++) {
                 $r = $client->beta->messages->create(
@@ -197,7 +204,8 @@ class Assistant
     /** The free AI services, with the same read-only tools. Null when none could answer, so the built-in answers reply. */
     private function freeAnswer(array $messages): ?array
     {
-        $system = $this->system()."\n\nWrite links as markdown with the path, for example [Add expense](/Expense/addEditExpense). Keep answers short.";
+        $system = $this->system()."\n\nWrite links as markdown with the path, for example [Add expense](/Expense/addEditExpense). Keep answers short."
+            .($this->t ? " You cannot see single customers, suppliers, invoices or stock here. If asked, tell the user to type it as one short question, such as *balance of* and the name, *who owes us money*, *invoice* and its number, or the item name and *in stock*: Gokatale answers those itself." : '');
         $text = FreeAi::answer($system, $messages, $this->seesFigures() ? $this->tools() : [], function (string $name, array $in): string {
             try {
                 return (string) json_encode($this->run($name, $in), JSON_UNESCAPED_UNICODE);
@@ -469,9 +477,52 @@ TXT;
                 'inputSchema' => ['type' => 'object', 'properties' => $range, 'required' => ['from', 'to']]],
             ['name' => 'staff_sales', 'description' => 'Completed sales between two dates per staff member (the user who made the sale and the waiter).',
                 'inputSchema' => ['type' => 'object', 'properties' => $range, 'required' => ['from', 'to']]],
+            ...($this->t->can('view', 175) ? [['name' => 'profit', 'description' => 'Profit between two dates: sales (invoices included), tax, cost of the goods sold, expenses and what is left.',
+                'inputSchema' => ['type' => 'object', 'properties' => $range, 'required' => ['from', 'to']]]] : []),
             ['name' => 'menu_items', 'description' => 'Find menu items or products by name and show their price and category. Leave search empty to list the first 40 items.',
                 'inputSchema' => ['type' => 'object', 'properties' => ['search' => ['type' => 'string', 'description' => 'Part of the item name']]]],
         ];
+    }
+
+    /** @return list<string> questions to start with, for this business and this user's rights */
+    public function tries(): array
+    {
+        $r = $this->records();
+
+        return array_slice(array_merge($this->seesFigures() ? ['How much did we sell today?', 'What sold best this week?'] : [],
+            $r->may('customers') ? ['Who owes us money?'] : [], $r->may('suppliers') ? ['How much do we owe suppliers?'] : [],
+            $r->may('stock') && $this->t->isRetail() ? ['What is running low?'] : [], $r->may('invoice') ? ['Show unpaid invoices'] : [], ['How do I add an item?']), 0, 6);
+    }
+
+    public function records(): AssistantRecords
+    {
+        return new AssistantRecords($this->t, $this->outlets());
+    }
+
+    /** Lookups of people, papers and goods, for Claude only (its API does not learn from them). Each part checks the user's rights. */
+    private function recordTools(): array
+    {
+        $r = $this->records();
+        $one = fn (string $name, string $what, string $field, string $about) => ['name' => $name, 'description' => $what, 'inputSchema' => ['type' => 'object', 'properties' => [$field => ['type' => 'string', 'description' => $about]]]];
+
+        return [
+            ...($r->may('customers') ? [$one('customer_account', 'What a customer owes, their unpaid sales and invoices, last payments, and what they buy most. Without a name: all customers who owe money.', 'name', 'Name or phone number')] : []),
+            ...($r->may('suppliers') ? [$one('supplier_account', 'What the business owes a supplier, unpaid deliveries, last payments, and what they supply most. Without a name: all suppliers owed money.', 'name', 'Name or phone number')] : []),
+            $one('find_document', 'Finds an invoice, LPO, quotation, sale or goods received by its number, or by the number on the supplier\'s own invoice: goods, amounts, paid and owed.', 'number', 'For example INV-0004'),
+            ...($r->may('stock') ? [$one('stock_left', 'Pieces left in stock and the price of items by name or barcode. Without a name: items running low.', 'name', 'Item name or barcode')] : []),
+        ];
+    }
+
+    private function person(string $name, bool $customer): array
+    {
+        $r = $this->records();
+        if (trim($name) === '') return $customer ? $r->customersOwing() : $r->suppliersOwed();
+        if (! $r->may($customer ? 'customers' : 'suppliers')) throw new \InvalidArgumentException('This user\'s role does not allow it.');
+        $table = $customer ? 'tbl_customers' : 'tbl_suppliers';
+        $ids = $r->match($name, $table);
+        if (count($ids) === 1) return $customer ? $r->customer($ids[0]) : $r->supplier($ids[0]);
+
+        return ['found' => count($ids), 'which_one' => DB::table($table)->whereIn('id', array_slice($ids, 0, 10))->get(['name', 'phone'])->all()];
     }
 
     private function run(string $name, array $in): array
@@ -481,6 +532,11 @@ TXT;
             'best_sellers' => $this->bestSellers(...[...$this->range($in), max(1, min(30, (int) ($in['limit'] ?? 10))), ($in['order'] ?? 'most') === 'least']),
             'expenses' => $this->expenseFigures(...$this->range($in)),
             'staff_sales' => $this->staffSales(...$this->range($in)),
+            'profit' => $this->profit(...$this->range($in)),
+            'customer_account' => $this->person((string) ($in['name'] ?? ''), true),
+            'supplier_account' => $this->person((string) ($in['name'] ?? ''), false),
+            'find_document' => $this->records()->documents((string) ($in['number'] ?? '')) ?: ['found' => 0],
+            'stock_left' => trim((string) ($in['name'] ?? '')) === '' ? $this->records()->goods(null) : $this->records()->goods($this->records()->match($in['name'], 'tbl_food_menus')),
             'menu_items' => $this->menuItems(trim((string) ($in['search'] ?? ''))),
             default => throw new \InvalidArgumentException('Unknown tool'),
         };
@@ -520,22 +576,43 @@ TXT;
             ->whereIn('p.sale_id', $ids)->where(fn ($q) => $q->where('p.del_status', 'Live')->orWhereNull('p.del_status'))
             ->selectRaw('COALESCE(m.name, p.payment_name, "Other") method, SUM(p.amount) amount')->groupBy('method')->orderByDesc('amount')
             ->get()->map(fn ($r) => ['method' => $r->method, 'amount' => round((float) $r->amount)])->all();
-        $out = ['from' => $from, 'to' => $to, 'currency' => $this->t->company->currency, 'sales' => (int) $row->n, 'total' => round((float) $row->total),
+        // Invoices are sales too, from the day on the invoice.
+        $bills = DashboardStats::invoices($this->t->company->id, $this->outlets())->whereBetween('d.doc_date', [$from, $to])->get(['d.*']);
+        Dues::settle($bills);
+        foreach (['n' => $bills->count(), 'total' => $bills->sum('total'), 'paid' => $bills->sum('paid'), 'due' => $bills->sum('owed'), 'disc' => $bills->sum('discount'), 'tax' => $bills->sum('tax')] as $k => $v) $row->$k += $v;
+        $out = ['from' => $from, 'to' => $to, 'currency' => $this->t->company->currency, 'sales' => (int) $row->n, 'of_which_invoices' => $bills->count(), 'invoices_total' => round((float) $bills->sum('total')), 'total' => round((float) $row->total),
             'paid' => round((float) $row->paid), 'still_owed' => round((float) $row->due), 'discounts' => round((float) $row->disc), 'tax' => round((float) $row->tax), 'by_payment_method' => $byMethod];
         if (Carbon::parse($from)->diffInDays(Carbon::parse($to)) <= 62) {
-            $out['by_day'] = (clone $s)->selectRaw('sale_date d, COUNT(*) n, SUM(total_payable) t')->groupBy('sale_date')->orderBy('sale_date')->get()
+            $out['by_day'] = (clone $s)->selectRaw('sale_date d, COUNT(*) n, SUM(total_payable) t')->groupBy('sale_date')->get()
+                ->concat($bills->groupBy('doc_date')->map(fn ($l, $d) => (object) ['d' => $d, 'n' => $l->count(), 't' => $l->sum('total')])->values())
+                ->groupBy('d')->map(fn ($l, $d) => (object) ['d' => $d, 'n' => $l->sum('n'), 't' => $l->sum('t')])->sortBy('d')->values()
                 ->map(fn ($r) => ['date' => $r->d, 'sales' => (int) $r->n, 'total' => round((float) $r->t)])->all();
         }
 
         return $out;
     }
 
+    private function profit(string $from, string $to): array
+    {
+        if (! $this->t->can('view', 175)) throw new \InvalidArgumentException('Your role cannot see profit. The owner can allow it in Staff, Roles and rights.');
+        $s = new DashboardStats($this->t->company->id, $this->outlets());
+        $all = $s->totals($from, $to);
+        $cost = $s->costOfSales($from, $to);
+        $spent = $this->expenseFigures($from, $to)['total'];
+
+        return ['from' => $from, 'to' => $to, 'currency' => $this->t->company->currency, 'sales' => round((float) $all->revenue), 'tax' => round((float) $all->tax), 'cost_of_goods' => round($cost), 'expenses' => $spent,
+            'profit' => round($all->revenue - $all->tax - $cost - $spent)];
+    }
+
     private function bestSellers(string $from, string $to, int $limit, bool $least): array
     {
         $ids = $this->sales($from, $to)->pluck('id');
         $rows = $ids->isEmpty() ? collect() : DB::table('tbl_sales_details')->whereIn('sales_id', $ids)->where('del_status', 'Live')
-            ->selectRaw('TRIM(menu_name) item, SUM(qty) qty, SUM(menu_price_with_discount) amount')->groupBy('item')
-            ->orderBy('qty', $least ? 'asc' : 'desc')->limit($limit)->get();
+            ->selectRaw('TRIM(menu_name) item, SUM(qty) qty, SUM(menu_price_with_discount) amount')->groupBy('item')->get();
+        $rows = $rows->concat(DashboardStats::invoices($this->t->company->id, $this->outlets())->whereBetween('d.doc_date', [$from, $to])->join('gk_doc_items as i', 'i.doc_id', '=', 'd.id')
+            ->selectRaw('TRIM(i.name) item, SUM(i.qty) qty, SUM(i.total) amount')->groupBy('item')->get())
+            ->groupBy('item')->map(fn ($l, $item) => (object) ['item' => (string) $item, 'qty' => $l->sum('qty'), 'amount' => $l->sum('amount')])
+            ->sortBy('qty', SORT_REGULAR, ! $least)->take($limit)->values();
 
         return ['from' => $from, 'to' => $to, 'currency' => $this->t->company->currency,
             'items' => $rows->map(fn ($r) => ['item' => $r->item, 'qty' => 0 + $r->qty, 'amount' => round((float) $r->amount)])->all()];

@@ -6,6 +6,7 @@
   var base = (me && me.getAttribute('data-assistant')) || (nav && nav.getAttribute('data-assistant'));
   var place = (me && me.getAttribute('data-place')) || '', site = place === 'site';
   if (!base || document.getElementById('gk-ai-btn') || window.top !== window.self) return;
+  var help = null; try { help = JSON.parse((nav && nav.getAttribute('data-help')) || 'null'); } catch (e) {}
   var KEY = site ? 'gk-ai-site' : 'gk-ai-chat', root = base.replace(/\/assistant\/?$/, '');
   var ASK = base + (site ? '/site' : '/chat'), STATUS = base + (site ? '/site' : '/status');
 
@@ -27,7 +28,11 @@
     + '#gk-ai form button{border:0;border-radius:10px;background:#0b7a4b;color:#fff;font-weight:600;padding:0 14px;cursor:pointer}#gk-ai form button:disabled{opacity:.5}'
     + '#gk-ai .foot{font-size:11px;color:#8a978f;text-align:center;padding:0 10px 8px;background:#fff}'
     + '@media (max-width:600px){#gk-ai{right:0;left:0;bottom:0;width:auto;max-width:none;height:100dvh;max-height:none;border-radius:0}#gk-ai-btn{right:12px;bottom:12px;padding:12px}#gk-ai-btn span{display:none}}'
-    + '@media print{#gk-ai,#gk-ai-btn{display:none!important}}'
+    + '.gk-how{margin:0 0 14px;font:14px/1.5 "Segoe UI",Arial,sans-serif;color:#33433b}.gk-how summary{cursor:pointer;display:inline-block;color:#0b7a4b;font-weight:600;padding:4px 0;list-style:none}.gk-how summary::-webkit-details-marker{display:none}'
+    + '.gk-how summary:before{content:"?";display:inline-grid;place-items:center;width:20px;height:20px;margin-right:8px;border-radius:50%;background:#0b7a4b;color:#fff;font-size:12px}.gk-how summary:focus-visible{outline:2px solid #0b7a4b;outline-offset:2px;border-radius:6px}'
+    + '.gk-how[open]{background:#fff;border:1px solid #dfe8e3;border-radius:12px;padding:10px 16px 14px}.gk-how ol{margin:8px 0 10px;padding-left:28px;list-style:decimal;max-width:75ch}.gk-how li{margin:4px 0;list-style:decimal}'
+    + '.gk-how button{border:1px solid #0b7a4b;background:#fff;color:#0b7a4b;border-radius:8px;padding:7px 12px;font:600 13px "Segoe UI",Arial,sans-serif;cursor:pointer}'
+    + '@media print{#gk-ai,#gk-ai-btn,.gk-how{display:none!important}}'
     // POS, kitchen and waiter screens: a small tab on the right edge, clear of the order buttons.
     + '#gk-ai-btn.edge{right:0;bottom:auto;top:46%;border-radius:12px 0 0 12px;padding:10px 7px;flex-direction:column;gap:4px;font-size:11px;box-shadow:-2px 2px 10px rgba(0,0,0,.25)}#gk-ai-btn.edge span{display:block!important;writing-mode:vertical-rl;transform:rotate(180deg)}'
     + '#gk-ai.edge{bottom:auto;top:50%;transform:translateY(-50%);right:44px}@media (max-width:600px){#gk-ai.edge{top:0;transform:none;right:0}}'
@@ -42,7 +47,7 @@
   box.id = 'gk-ai'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Gokatale AI');
   box.innerHTML = '<header><b>Gokatale AI</b><small class="left"></small><button type="button" class="new" title="New chat">&#8635;</button><button type="button" class="x" title="Close">&times;</button></header>'
     + '<div class="log" aria-live="polite"></div>'
-    + '<form><textarea rows="1" placeholder="Ask Gokatale AI…" maxlength="2000"></textarea><button type="submit">Send</button></form>'
+    + '<form><textarea rows="1" placeholder="' + (site ? 'Ask Gokatale AI…' : 'Ask, or type a name or number') + '" maxlength="2000"></textarea><button type="submit">Send</button></form>'
     + '<div class="foot">' + (site ? 'AI can make mistakes. For exact prices see the Pricing page.' : 'AI can make mistakes. Check important figures in Reports.') + '</div>';
   if (place) { btn.classList.add(place); box.classList.add(place); }
   document.body.appendChild(btn); document.body.appendChild(box);
@@ -81,11 +86,11 @@
   function render() {
     log.innerHTML = '';
     if (!chat.length) {
-      var hi = add('m a', ''); hi.innerHTML = md(site ? 'Hello! I am **Gokatale AI**. Ask me anything about Gokatale POS: features, prices, apps or how to start.' : 'Hello! I am **Gokatale AI**. Ask me how to do anything in Gokatale, or about your business.');
+      var hi = add('m a', ''); hi.innerHTML = md(site ? 'Hello! I am **Gokatale AI**. Ask me anything about Gokatale POS: features, prices, apps or how to start.' : 'Hello! I am **Gokatale AI**. Ask me how to do anything, or type a customer, supplier, item or invoice number and I will show its details.');
       var c = document.createElement('div'); c.className = 'chips';
       (site ? ['How much does it cost?', 'Does it work without internet?', 'Can it print to the kitchen?', 'How do I start?']
         : place === 'edge' ? ['How do I split a bill?', 'How do I send an order to the kitchen?', 'How do I reprint a ticket?', 'How much did we sell today?']
-        : ['How much did we sell today?', 'What sold best this week?', 'How do I add a menu item?', 'What does my plan include?']).forEach(function (q) {
+        : (tries || ['How much did we sell today?', 'What sold best this week?', 'How do I add an item?'])).forEach(function (q) {
         var b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = function () { ask(q); }; c.appendChild(b);
       });
       log.appendChild(c);
@@ -94,7 +99,7 @@
   }
   function setLeft(n) { box.querySelector('.left').textContent = typeof n === 'number' ? n + ' questions left today' : ''; }
 
-  var busy = false;
+  var busy = false, tries = null;
   function ask(q) {
     q = String(q || '').trim();
     if (!q || busy) return;
@@ -115,7 +120,7 @@
       .then(function (j) {
         wait.remove();
         if (j && j.ok) {
-          chat.push({ role: 'user', content: q }, { role: 'assistant', content: j.reply }); save();
+          chat.push({ role: 'user', content: q, private: !!j.private }, { role: 'assistant', content: j.reply, private: !!j.private }); save();
           add('assistant', j.reply);
         } else {
           add('err', (j && (j.error || j.message)) || 'Something went wrong.');
@@ -129,7 +134,15 @@
   function open() {
     box.hidden = false; render(); ta.focus();
     fetch(STATUS, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-      .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) setLeft(j.left); }).catch(function () {});
+      .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) setLeft(j.left); if (j && j.tries && j.tries.length && place !== 'edge') { tries = j.tries; if (!chat.length && !busy) render(); } }).catch(function () {});
+  }
+  // "How this page works": a line above the page that opens a few plain steps.
+  var main = help && document.querySelector('.gk-bo-main, .main-content-wrapper');
+  if (main) {
+    var h = document.createElement('details'); h.className = 'gk-how';
+    h.innerHTML = '<summary>How this page works</summary><ol>' + help[1].map(function (s) { return '<li>' + inline(s).replace(/\*([^*]+)\*/g, '<i>$1</i>') + '</li>'; }).join('') + '</ol><button type="button">Ask Gokatale AI</button>';
+    h.querySelector('button').onclick = function () { if (box.hidden) open(); };
+    main.insertBefore(h, main.firstChild);
   }
   btn.onclick = function () { if (box.hidden) open(); else box.hidden = true; };
   box.querySelector('.x').onclick = function () { box.hidden = true; };

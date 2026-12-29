@@ -68,6 +68,7 @@
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:12px">
       <label style="display:grid;gap:3px;font-size:12px">Paid to the supplier now<input type="number" name="paid" step="any" min="0" value="{{ old('paid', 0) }}" style="width:160px"></label>
       <label style="display:grid;gap:3px;font-size:12px">Paid by<select name="payment_method_id" required style="width:170px">@foreach ($methods as $m)<option value="{{ $m->id }}">{{ $m->name }}</option>@endforeach</select></label>
+      <label style="display:grid;gap:3px;font-size:12px">Supplier's invoice number<input name="supplier_invoice" maxlength="60" value="{{ old('supplier_invoice') }}" placeholder="Optional" style="width:170px"></label>
       <button class="gk-btn gk-btn-primary gk-btn-sm">Receive into stock</button>
       <span class="gk-help">Leave 0 to take the goods on credit. What you do not pay is added to what you owe {{ $doc->customer_name }}.@if (abs($doc->total - $doc->subtotal) > 0.005) The discount and tax of this LPO are counted too.@endif</span>
     </div>
@@ -116,8 +117,8 @@
 
   @include('restaurant.documents._paper')
 
-  @if ($changeable && $doc->paid_here == 0 && $may('delete'))
-  <form method="post" action="{{ route('docs.destroy', $doc->id) }}" onsubmit="return confirm('Delete {{ $doc->number }}?')">@csrf<button class="gk-btn gk-btn-ghost gk-btn-sm" style="color:#b42318">Delete {{ strtolower($label) }}</button></form>
+  @if ($may('delete') && ($changeable || ($doc->kind === 'invoice' && auth()->user()->isAdmin())))
+  <form id="delete" method="post" action="{{ route('docs.destroy', $doc->id) }}" onsubmit="return confirm('Delete {{ $doc->number }}?{{ $doc->kind === 'invoice' ? ' It comes off your sales and '.'what the customer owes'.($doc->takes_stock ? ', its items go back into stock' : '').($doc->paid_here > 0 ? ', and its payments of '.number_format($doc->paid_here).' are removed' : '').'.' : '' }}')">@csrf<button class="gk-btn gk-btn-ghost gk-btn-sm" style="color:#b42318">Delete {{ strtolower($label) }}</button></form>
   @endif
 </div>
 @endsection

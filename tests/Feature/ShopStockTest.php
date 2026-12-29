@@ -6,6 +6,8 @@ use App\Http\Middleware\EnsureRestaurantUser;
 use App\Models\Company;
 use App\Models\Plan;
 use App\Models\User;
+use App\Models\PlatformSetting;
+use App\Services\Assistant;
 use App\Services\DashboardStats;
 use App\Services\MenuWriter;
 use App\Services\Paperwork;
@@ -13,7 +15,9 @@ use App\Services\RestaurantProvisioner;
 use App\Services\Stock;
 use App\Support\Tenant;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /** Shops: stock left, LPOs that bring goods in, invoices that take them out, and who may do it. Changes are rolled back. */
@@ -145,6 +149,87 @@ class ShopStockTest extends TestCase
         $this->post("/documents/$id/status", ['status' => 'cancelled']);
         $this->assertSame(0.0, (float) $stats->totals($day, $day)->revenue);
         $this->assertCount(0, $stats->recent());
+    }
+
+    public function test_deleting_a_paid_invoice_puts_everything_back(): void
+    {
+        $item = [['name' => 'Mouse', 'menu' => $this->item['Mouse'], 'qty' => 4, 'price' => 25000]];
+        $quote = $this->save('quotes', $item);
+        $this->post("/documents/$quote/convert")->assertRedirect();
+        $id = (int) DB::table('gk_docs')->where('company_id', $this->shop->id)->where('kind', 'invoice')->max('id');
+        $this->post("/documents/$id/pay", ['amount' => 30000, 'pay_date' => today()->toDateString(), 'payment_method_id' => $this->cash])->assertSessionHasNoErrors();
+        $customer = (int) DB::table('gk_docs')->where('id', $id)->value('customer_id');
+        $this->assertSame([6.0, 70000.0], [$this->left('Mouse'), Paperwork::balance($customer, $this->outlet)]);
+
+        $this->as(['view-920', 'delete-920']);
+        $this->post("/documents/$id/delete")->assertForbidden();   // money was paid on it: the owner decides
+        $this->as();
+        $this->get("/documents/$id")->assertOk()->assertSee('Delete invoice');
+        $this->post("/documents/$id/delete")->assertRedirect();
+
+        $day = today()->toDateString();
+        $this->assertSame([10.0, 0.0], [$this->left('Mouse'), Paperwork::balance($customer, $this->outlet)]);
+        $this->assertSame(0.0, (float) (new DashboardStats($this->shop->id, [$this->outlet]))->totals($day, $day)->revenue);
+        $this->assertSame('accepted', DB::table('gk_docs')->where('id', $quote)->value('status'));
+        $this->assertSame(0, DB::table('tbl_customer_due_receives')->where('gk_doc_id', $id)->where('del_status', 'Live')->count());
+    }
+
+    private function ai(string $question): array
+    {
+        return (new Assistant(app(Tenant::class)))->ask([], $question);
+    }
+
+    public function test_the_ai_knows_customers_suppliers_papers_and_goods(): void
+    {
+        PlatformSetting::write('ai_assistant', '1');
+        PlatformSetting::writeSecret('ai_key_gemini', 'test-key');   // even with a free AI, these answers never leave Gokatale
+        PlatformSetting::write('ai_engine', 'free');
+        Http::preventStrayRequests();
+        $inv = $this->save('invoices', [['name' => 'Mouse', 'menu' => $this->item['Mouse'], 'qty' => 4, 'price' => 25000]], ['takes_stock' => 1, 'paid_now' => 40000, 'payment_method_id' => $this->cash]);
+        $number = DB::table('gk_docs')->where('id', $inv)->value('number');
+        $lpo = $this->save('lpos', [['name' => 'Keyboard', 'menu' => $this->line('Keyboard'), 'qty' => 5, 'price' => 28000]], ['customer_name' => 'Nile Networks']);
+        $line = DB::table('gk_doc_items')->where('doc_id', $lpo)->value('id');
+        $this->post("/documents/$lpo/receive", ['got' => [$line => ['qty' => 3, 'price' => 28000]], 'paid' => 4000, 'payment_method_id' => $this->cash, 'supplier_invoice' => 'NN/778'])->assertSessionHasNoErrors();
+
+        foreach ([
+            'balance of kampala traders' => ['owes you', '60,000', $number, 'Buys most: Mouse (4)'],
+            'who owes us money?' => ['60,000', 'Kampala Traders'],
+            'how much do we owe Nile Networks?' => ['80,000', 'NN/778', 'Keyboard (3)'],
+            $number => ['Mouse: 4 x 25,000', 'Paid: '.$this->shop->currency.' 40,000', '60,000', "/documents/$inv"],
+            'invoice NN/778' => ['Goods received', 'Nile Networks', 'Keyboard: 3 x 28,000'],
+            'lpos waiting for goods' => ['LPO-0001', 'Nile Networks'],
+            'how many mouse are left' => ['6 left in stock'],
+            'balance of nobody known' => ['I found no'],
+        ] as $question => $expected) {
+            $r = $this->ai($question);
+            $this->assertTrue($r['private'] ?? false, $question);
+            foreach ($expected as $text) $this->assertStringContainsString($text, $r['reply'], $question);
+        }
+
+        $this->as(['pos_1-73']);
+        $this->assertStringContainsString('6 left', $this->ai('mouse in stock')['reply']);
+        foreach (['balance of kampala traders', 'who owes us money', $number, 'we owe nile networks'] as $question) {
+            $reply = $this->ai($question)['reply'];
+            $this->assertStringContainsString('Your role cannot see', $reply);
+            $this->assertStringNotContainsString('0,000', $reply);
+        }
+        $this->as(null, $this->signUp('hardware'));
+        $this->assertStringContainsString('I found no', $this->ai('balance of kampala traders')['reply']);
+        $this->assertStringNotContainsString('Mouse', $this->ai($number)['reply']);
+    }
+
+    public function test_the_free_ai_is_not_sent_private_answers(): void
+    {
+        foreach (['ai_assistant' => '1', 'ai_engine' => 'free', 'ai_free_provider' => 'gemini', 'ai_key_groq' => '', 'ai_key_openrouter' => '', 'ai_key_custom' => ''] as $k => $v) PlatformSetting::write($k, $v);
+        PlatformSetting::writeSecret('ai_key_gemini', 'test-key');
+        Cache::flush();
+        Http::preventStrayRequests();
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['role' => 'model', 'parts' => [['text' => 'Sell more.']]]]]])]);
+        $r = (new Assistant(app(Tenant::class)))->ask([['role' => 'user', 'content' => 'balance of Secret Person', 'private' => true], ['role' => 'assistant', 'content' => 'Secret Person owes 5', 'private' => true]], 'Give me one tip to grow my business');
+        $this->assertSame('Sell more.', $r['reply']);
+        $sent = Http::recorded()[0][0]->body();
+        $this->assertStringNotContainsString('Secret Person', $sent);
+        $this->assertStringNotContainsString('find_document', $sent);
     }
 
     public function test_the_owner_decides_on_selling_at_zero_stock(): void

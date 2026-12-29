@@ -1116,4 +1116,9 @@ class Gk_migrator {
             $this->db->trans_complete();
         }
     }
+
+    /** The number on the supplier's own invoice, so that a delivery can be found by it. */
+    public function m20261229_4_supplier_invoice() {
+        $this->addColumn('tbl_purchase', 'gk_supplier_invoice', "VARCHAR(60) NULL");
+    }
 }

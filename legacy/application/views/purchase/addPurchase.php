@@ -88,6 +88,21 @@
 
                         <div class="col-sm-12 col-md-6 mb-2 col-lg-4">
                             <div class="form-group">
+                                <label for="gk_supplier_invoice">Supplier's invoice number</label>
+                                <input type="text" id="gk_supplier_invoice" name="gk_supplier_invoice" maxlength="60" class="form-control" autocomplete="off" placeholder="As printed on their invoice (optional)" value="<?php echo escape_output(set_value('gk_supplier_invoice')); ?>">
+                                <p class="gk_inv_msg" style="display:none;margin:6px 0 0;color:#b45309;font-size:14px"></p>
+                            </div>
+                        </div>
+                        <script>
+                        $(function () {   // the same invoice typed twice would count the goods twice: say so at once
+                            var i = $('#gk_supplier_invoice'), m = $('.gk_inv_msg');
+                            i.on('change', function () {
+                                $.getJSON('<?php echo base_url('Purchase/supplierInvoice'); ?>', { no: i.val(), not: 0 }, function (r) { m.text(r.map(function (x) { return x.text; }).join('\n')).toggle(!!r.length); });
+                            });
+                        });
+                        </script>
+                        <div class="col-sm-12 col-md-6 mb-2 col-lg-4">
+                            <div class="form-group">
                                 <label><?php echo lang('date'); ?> <span class="required_star">*</span></label>
                                 <input tabindex="3" readonly type="text" id="date" name="date" class="form-control"
                                     placeholder="<?php echo lang('date'); ?>" value="<?php echo date("Y-m-d",strtotime('today')); ?>">

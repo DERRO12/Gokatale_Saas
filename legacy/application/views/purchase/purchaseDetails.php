@@ -13,7 +13,7 @@
                     <div class="col-sm-12 mb-2 col-md-3">
                         <div class="form-group">
                             <h5><?php echo lang('ref_no'); ?></h5>
-                            <p class=""><?php echo escape_output($purchase_details->reference_no) ?></p>
+                            <p class=""><?php echo escape_output($purchase_details->reference_no) ?><?php if (!empty($purchase_details->gk_supplier_invoice)) { ?><br>Supplier's invoice <?php echo escape_output($purchase_details->gk_supplier_invoice); ?><?php } ?></p>
                         </div>
                     </div>
 

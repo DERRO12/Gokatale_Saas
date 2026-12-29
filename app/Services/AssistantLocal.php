@@ -47,9 +47,21 @@ class AssistantLocal
                 'pages' => ['Front desk', 'New booking', 'Rooms and prices']];
         }
         if ($shop) {
+            $more[] = ['k' => ['add item', 'new item', 'menu item', 'add product', 'new product', 'change price', 'item price', 'prices'],
+                'a' => "To add or change items: open **Items → Items and prices**, tap **Add**, type the name, category, price and barcode, then save. To add many at once, use the Excel list in **Getting started**.",
+                'pages' => ['Items and prices', 'Categories', 'Barcode labels']];
+            $more[] = ['k' => ['stock', 'inventory', 'running low', 'stock count', 'stock correction'],
+                'a' => "Stock goes up when you receive goods and down with every sale and invoice, by itself. See what is left in **Stock and value**, what to buy in **Running low**, and fix a wrong count in **Stock in / out corrections**. You can also type an item's name here to see how many are left.",
+                'pages' => ['Stock and value', 'Running low', 'Stock in / out corrections']];
+            $more[] = ['k' => ['purchase', 'buy stock', 'supplier', 'restock', 'lpo', 'purchase order', 'receive', 'receive goods', 'stock in'],
+                'a' => "1. Order: make an LPO in **Purchase orders (LPO)** and send it to the supplier.\n2. When the goods arrive, open **Stock in → Receive stock**, press **From an LPO** and pick the number. Without an LPO, pick the supplier and type the goods.\n3. Type what you paid. The rest is added to what you owe the supplier.",
+                'pages' => ['Purchase orders (LPO)', 'Receive stock (new purchase)', 'Pay a supplier']];
             $more[] = ['k' => ['barcode', 'scan', 'scanner', 'price tag', 'print label'],
                 'a' => "On the POS, scan a product's barcode to add it to the sale. Print barcode labels in **Barcode labels**.",
                 'pages' => ['Barcode labels', 'Items and prices', 'POS']];
+            $more[] = ['k' => ['printer', 'print', 'receipt'],
+                'a' => "Receipts print by themselves when you take the payment. To print one again, press **Reprint** on the POS or the printer icon in **All sales**. In the Windows or Android app, choose your receipt printer in the app's printer settings.",
+                'pages' => ['All sales', 'E-receipts (PDF, email, WhatsApp)']];
             $more[] = ['k' => ['make sale', 'sell', 'pos', 'till', 'print receipt'],
                 'a' => "To sell: open **POS**, scan the barcode or search the product, then take the payment (cash, mobile money or card) and print the receipt.",
                 'pages' => ['POS', 'All sales']];
@@ -85,7 +97,7 @@ class AssistantLocal
                 'a' => "Add or rename payment methods (Cash, MTN MoMo, Airtel Money, Card) in **Settings → Payment methods**. At the till, choose the method when you close the bill; the Z report shows totals for each.",
                 'pages' => ['Payment methods', 'Z report (end of day)']],
             ['k' => ['customer', 'customers', 'loyalty', 'points', 'owes', 'credit', 'balance'],
-                'a' => "Customers are in **Customers**. Sales on credit show in **Customer balances**; take a payment with **Take a customer payment**. Loyalty points are in the reports.",
+                'a' => "Customers are in **Customers**. Sales on credit show in **Customer balances**; take a payment with **Take a customer payment**. To see one customer, type *balance of* and the name here. Loyalty points are in the reports.",
                 'pages' => ['All customers', 'Customer balances', 'Take a customer payment']],
             ['k' => ['z report', 'end of day', 'close the day', 'close day', 'daily summary', 'zreport'],
                 'a' => "At the end of the day open **Reports → Z report (end of day)** and count the cash, mobile money and card against it. The **Daily summary** shows the whole day at a glance.",
@@ -96,6 +108,9 @@ class AssistantLocal
             ['k' => ['account', 'accounts', 'books', 'balance sheet', 'cash book', 'cash flow', 'accountant', 'excel'],
                 'a' => "Your books are kept for you from your sales, purchases and expenses. See them in **Accounts**: cash book, profit and loss, balance sheet and cash flow, with Excel downloads for your accountant.",
                 'pages' => ['Overview and money', 'Cash book', 'Balance sheet', 'Excel downloads']],
+            ['k' => ['delete invoice', 'delete an invoice', 'cancel invoice', 'cancel an invoice', 'remove invoice', 'wrong invoice'],
+                'a' => "Open the invoice and press **Delete invoice** at the bottom. Its goods go back into stock, its payments are removed, and it comes off your sales and the customer's balance. If it has payments, only the owner can delete it.",
+                'pages' => ['Invoices', 'All sales']],
             ['k' => ['quotation', 'quote', 'invoice', 'invoices'],
                 'a' => "Make a quotation in **Sales → Quotations**, turn it into an invoice when the customer agrees, and record part payments on the invoice.",
                 'pages' => ['Quotations', 'Invoices']],
@@ -252,6 +267,7 @@ class AssistantLocal
     private function figures(string $q): ?string
     {
         $kind = match (true) {
+            (bool) preg_match('/\b(profit|gain|net income)\b/', $q) && ! preg_match('/\b(report|where|how (do|to|can))\b/', $q) => 'profit',
             (bool) preg_match('/\b(best|top|most|popular|fast(est)? moving|least|slow(est)?|worst)\b.*\b(sell|sold|seller|sellers|selling|item|items|product|products|dish|drinks?)\b|\bbest ?sellers?\b/', $q) => 'best',
             (bool) preg_match('/\b(expense|expenses|spent|spend|spending|costs)\b/', $q) => 'expenses',
             (bool) preg_match('/\b(staff|waiter|waiters|cashier|cashiers|who sold|employee)\b/', $q) && preg_match('/\b(sale|sales|sold|sell|perform|performance|best)/', $q) => 'staff',
@@ -267,6 +283,7 @@ class AssistantLocal
                 $r = $this->ai->tool('sales_summary', ['from' => $from, 'to' => $to]);
                 if (! $r['sales']) return "No completed sales $label.\n\n[Open sales](/Sale/sales)";
                 $out = "**Sales $label:** ".$money($r['total']).' from '.$r['sales'].' '.($r['sales'] === 1 ? 'sale' : 'sales').'.';
+                if ($r['of_which_invoices']) $out .= ' Invoices are '.$money($r['invoices_total']).' of it.';
                 if ($r['still_owed'] > 0) $out .= ' Still owed: '.$money($r['still_owed']).'.';
                 if ($r['discounts'] > 0) $out .= ' Discounts: '.$money($r['discounts']).'.';
                 if ($r['by_payment_method']) $out .= "\n\nBy payment method:\n".implode("\n", array_map(fn ($m) => '- '.$m['method'].': '.$money($m['amount']), $r['by_payment_method']));
@@ -275,6 +292,12 @@ class AssistantLocal
                 }
 
                 return $out."\n\n[Daily summary](/Report/dailySummaryReport) · [Sales by date](/Report/saleReportByDate)";
+            }
+            if ($kind === 'profit') {
+                $r = $this->ai->tool('profit', ['from' => $from, 'to' => $to]);
+
+                return "**Profit $label:** ".$money($r['profit'])."\n\n- Sales: ".$money($r['sales']).($r['tax'] ? "\n- Tax: ".$money($r['tax']) : '')."\n- Cost of the goods sold: ".$money($r['cost_of_goods'])."\n- Expenses: ".$money($r['expenses'])
+                    ."\n\nThe cost comes from the buying price saved on each item.\n\n[Profit and loss](/Report/profitLossReport)";
             }
             if ($kind === 'best') {
                 $least = (bool) preg_match('/\b(least|slow(est)?|worst)\b/', $q);
@@ -345,8 +368,7 @@ class AssistantLocal
         }
         $out = 'Hello '.trim(explode(' ', (string) $this->t->user->full_name)[0]).'! I can find any page for you and explain how to do things';
         $out .= $this->ai->canSeeFigures() ? ', and show your figures. Try:' : '. Try:';
-        $tries = ['how do I add an item?', 'where are the printers?', 'how do I add staff?'];
-        if ($this->ai->canSeeFigures()) $tries = ['sales today', 'best sellers this week', 'expenses this month', 'how do I add an item?'];
+        $tries = [...$this->ai->tries(), 'how do I add staff?'];
 
         return $out."\n".implode("\n", array_map(fn ($x) => '- *'.$x.'*', $tries));
     }

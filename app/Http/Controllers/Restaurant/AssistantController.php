@@ -49,12 +49,13 @@ class AssistantController extends Controller
             'question' => ['required', 'string', 'max:2000'],
             'history' => ['nullable', 'array', 'max:30'],
             'history.*.role' => ['required', 'in:user,assistant'],
+            'history.*.private' => ['nullable', 'boolean'],
             'history.*.content' => ['required', 'string', 'max:6000'],
         ]);
         $history = [];
         foreach ($d['history'] ?? [] as $m) {
             $want = count($history) % 2 === 0 ? 'user' : 'assistant';
-            if ($m['role'] === $want) $history[] = ['role' => $m['role'], 'content' => $m['content']];
+            if ($m['role'] === $want) $history[] = ['role' => $m['role'], 'content' => $m['content'], 'private' => ! empty($m['private'])];
         }
         if (count($history) % 2 === 1) array_pop($history);
 
@@ -74,6 +75,6 @@ class AssistantController extends Controller
 
     public function status(Tenant $tenant): JsonResponse
     {
-        return response()->json(['ok' => Assistant::enabled(), 'ready' => Assistant::enabled(), 'left' => Assistant::enabled() ? (new Assistant($tenant))->left() : 0, 'name' => $tenant->user->full_name]);
+        return response()->json(['ok' => Assistant::enabled(), 'ready' => Assistant::enabled(), 'left' => Assistant::enabled() ? (new Assistant($tenant))->left() : 0, 'name' => $tenant->user->full_name, 'tries' => (new Assistant($tenant))->tries()]);
     }
 }

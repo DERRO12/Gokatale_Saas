@@ -295,7 +295,7 @@ class DocumentsController extends Controller
         $this->doc($t, $id, 'receive');
         $v = $r->validate([
             'got' => ['required', 'array'], 'got.*.qty' => ['nullable', 'numeric', 'min:0'], 'got.*.price' => ['nullable', 'numeric', 'min:0'],
-            'paid' => ['nullable', 'numeric', 'min:0'],
+            'paid' => ['nullable', 'numeric', 'min:0'], 'supplier_invoice' => ['nullable', 'string', 'max:60'],
             'payment_method_id' => ['required', Rule::exists('tbl_payment_methods', 'id')->where('company_id', $t->company->id)],
         ]);
         $msg = DB::transaction(function () use ($t, $id, $v) {
@@ -320,7 +320,7 @@ class DocumentsController extends Controller
             if ((float) $d->subtotal > 0 && ($extra = round($total * ((float) $d->total / (float) $d->subtotal - 1), 2))) { $other += $extra; $total += $extra; }
             if ((float) ($v['paid'] ?? 0) > $total + 0.005) throw \Illuminate\Validation\ValidationException::withMessages(['paid' => 'You typed more money than these goods cost ('.number_format($total).').']);
             $supplier = (int) ($d->supplier_id ?: Dues::person($t, 'lpo', $d->customer_name, (string) $d->customer_phone, (string) $d->customer_email, (string) $d->customer_address));
-            (new Stock($t->company->id, $outlet))->receive($d, $supplier, $lines, $other, (float) ($v['paid'] ?? 0), (int) $v['payment_method_id'], $t->user->id);
+            (new Stock($t->company->id, $outlet))->receive($d, $supplier, $lines, $other, (float) ($v['paid'] ?? 0), (int) $v['payment_method_id'], $t->user->id, trim((string) ($v['supplier_invoice'] ?? '')) ?: null);
             $open = DB::table('gk_doc_items')->where('doc_id', $id)->whereRaw('received_qty < qty - 0.0005')->exists();
             DB::table('gk_docs')->where('id', $id)->update(['status' => $open ? 'part received' : 'received', 'supplier_id' => $supplier, 'updated_at' => now()]);
 
@@ -487,12 +487,17 @@ class DocumentsController extends Controller
     {
         $d = $this->doc($t, $id, 'delete');
         abort_if($this->received($d), 403, 'Goods on this LPO are in stock, so it stays as the record of them.');
-        abort_if($this->hasPayments($d), 403, 'This invoice has payments. Remove them first.');
+        // Everything the invoice did is undone with it: its payments, the customer's debt, the sales figures and the stock.
+        abort_if($this->hasPayments($d) && ! $t->user->isAdmin(), 403, 'This invoice has payments, so only the owner can delete it.');
         DB::transaction(function () use ($t, $d) {
-            DB::table('gk_docs')->where('id', $d->id)->update(['del_status' => 'Deleted']);
+            DB::table('gk_docs')->where('id', $d->id)->update(['del_status' => 'Deleted', 'updated_at' => now()]);
+            if ($d->kind === 'invoice') {
+                DB::table('tbl_customer_due_receives')->where('gk_doc_id', $d->id)->where('del_status', 'Live')->update(['del_status' => 'Deleted']);
+                if ($d->from_doc_id) DB::table('gk_docs')->where('id', $d->from_doc_id)->where('company_id', $t->company->id)->where('kind', 'quote')->where('status', 'converted')->update(['status' => 'accepted', 'updated_at' => now()]);
+            }
             $this->moveStock($t, $d->id);
         });
 
-        return redirect()->route('docs.index', self::PLURAL[$d->kind])->with('ok', self::LABEL[$d->kind].' '.$d->number.' deleted.');
+        return redirect()->route('docs.index', self::PLURAL[$d->kind])->with('ok', self::LABEL[$d->kind].' '.$d->number.' deleted.'.($d->kind === 'invoice' ? ' Its payments, balance and stock were put back.' : ''));
     }
 }

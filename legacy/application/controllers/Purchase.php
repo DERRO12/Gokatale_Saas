@@ -53,7 +53,7 @@ class Purchase extends Cl_Controller {
             $function = "update";
         }elseif($segment_2=="purchaseDetails" && $segment_3){
             $function = "view_details";
-        }elseif($segment_2=="addEditPurchase" || $segment_2=="getSupplierList" || $segment_2=="addNewSupplierByAjax"){
+        }elseif($segment_2=="addEditPurchase" || $segment_2=="getSupplierList" || $segment_2=="addNewSupplierByAjax" || $segment_2=="supplierInvoice"){
             $function = "add";
         }elseif($segment_2=="deletePurchase"){
             $function = "delete";
@@ -100,6 +100,17 @@ class Purchase extends Cl_Controller {
             $p->paid = $p->grand_total - $left[$p->id];
             $p->due = $left[$p->id];
         }
+    }
+    /** The supplier's invoice number typed on Stock in: was it received before, and with which goods? */
+    public function supplierInvoice() {
+        $no = trim((string) $this->input->get('no'));
+        $rows = $no === '' ? array() : $this->db->query("SELECT p.id, p.reference_no, p.date, p.supplier_id, p.grand_total, s.name FROM tbl_purchase p LEFT JOIN tbl_suppliers s ON s.id=p.supplier_id
+            WHERE p.outlet_id=? AND p.gk_supplier_invoice=? AND p.del_status='Live' AND p.id<>? ORDER BY p.id DESC LIMIT 3", array((int) $this->session->userdata('outlet_id'), $no, (int) $this->input->get('not')))->result();
+        foreach ($rows as $r) {
+            $r->goods = array_map(function ($g) { return $g->name . ' x ' . (float) $g->quantity_amount; }, $this->db->query("SELECT i.name, p.quantity_amount FROM tbl_purchase_ingredients p JOIN tbl_ingredients i ON i.id=p.ingredient_id WHERE p.purchase_id=? AND p.del_status='Live' ORDER BY p.id LIMIT 30", array((int) $r->id))->result());
+            $r->text = 'Received before as ' . $r->reference_no . ' from ' . $r->name . ' on ' . date('j M Y', strtotime($r->date)) . ', total ' . number_format((float) $r->grand_total) . ': ' . implode(', ', $r->goods);
+        }
+        $this->output->set_content_type('application/json')->set_output(json_encode($rows));
     }
     /** LPOs whose goods have not all arrived, with the lines still to come, for "From an LPO" on Stock in. */
     private function waitingLpos() {
@@ -286,6 +297,7 @@ class Purchase extends Cl_Controller {
                 $purchase_info['counter_id'] = $this->session->userdata('counter_id');
                 $purchase_info['user_id'] = $this->session->userdata('user_id');
                 $purchase_info['outlet_id'] = $this->session->userdata('outlet_id');
+                $purchase_info['gk_supplier_invoice'] = mb_substr(trim(strip_tags((string) $this->input->post('gk_supplier_invoice'))), 0, 60) ?: null;
                 if (is_numeric($this->input->post('other'))) $purchase_info['other'] = $this->input->post('other');   // discount and tax of an LPO
 
                 $lpo = (int) $this->input->post('gk_doc_id');

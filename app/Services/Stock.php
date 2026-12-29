@@ -40,14 +40,14 @@ class Stock
      *
      * @param  list<array{ingredient_id: int, qty: float, price: float}>  $lines
      */
-    public function receive(object $doc, int $supplierId, array $lines, float $other, float $paid, int $paymentId, int $userId): int
+    public function receive(object $doc, int $supplierId, array $lines, float $other, float $paid, int $paymentId, int $userId, ?string $theirInvoice = null): int
     {
         $total = $other + array_sum(array_map(fn ($l) => $l['qty'] * $l['price'], $lines));
         $last = (int) DB::table('tbl_purchase')->where('outlet_id', $this->outletId)->lockForUpdate()->count();
         $id = DB::table('tbl_purchase')->insertGetId([
             'reference_no' => str_pad((string) ($last + 1), 6, '0', STR_PAD_LEFT), 'supplier_id' => $supplierId, 'date' => now()->toDateString(),
             'subtotal' => $total - $other, 'other' => $other, 'grand_total' => $total, 'paid' => $paid, 'due' => max(0, $total - $paid), 'note' => 'Goods received on '.$doc->number,
-            'payment_id' => $paymentId, 'user_id' => $userId, 'outlet_id' => $this->outletId, 'gk_doc_id' => $doc->id,
+            'payment_id' => $paymentId, 'user_id' => $userId, 'outlet_id' => $this->outletId, 'gk_doc_id' => $doc->id, 'gk_supplier_invoice' => $theirInvoice,
             'counter_id' => (int) DB::table('tbl_register')->where('outlet_id', $this->outletId)->where('register_status', 1)->orderByRaw('user_id = ? DESC', [$userId])->orderByDesc('id')->value('counter_id'),
             'added_date_time' => now(), 'del_status' => 'Live']);
         foreach ($lines as $l) {
