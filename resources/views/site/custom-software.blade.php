@@ -7,8 +7,8 @@
   <div class="gk-wrap" style="max-width:860px">
     @if (session('sent'))
     <div class="gk-section-head" role="status">
-      <h1>Thank you, {{ session('sent') }}. We got your request.</h1>
-      <p>We will read it and write to you on the number you gave, to ask what is not clear and talk about the price.</p>
+      <h1>We got your request, {{ session('sent') }}</h1>
+      <p>Thank you. We will read it and write to you on the number you gave, to ask what is not clear and talk about the price.</p>
       <div class="gk-hero-cta" style="justify-content:center;margin-top:22px">
         @if ($platform['whatsapp'])<a class="gk-btn gk-btn-primary" target="_blank" rel="noopener" href="https://wa.me/{{ $platform['whatsapp'] }}?text={{ rawurlencode('Hello, I just sent a custom software request on your website.') }}">Talk now on WhatsApp</a>@endif
         <a class="gk-btn gk-btn-ghost" href="{{ route('home') }}">Back to the home page</a>
