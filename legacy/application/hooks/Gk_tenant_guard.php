@@ -29,7 +29,12 @@ class Gk_tenant_guard {
         'authentication/ds', 'authentication/getsaas', 'authentication/signupcompany', 'authentication/active_company', 'authentication/subscribeemail',
         'paymentcontroller/paymentstatus', 'paymentcontroller/updateordersuccess', 'paymentcontroller/payment_saas', 'paymentcontroller/stripepaymentsaas',
         'paymentcontroller/add_kitchen_sale_by_ajax', 'frontend/updateordersuccess',
+        // Hands over the database of every business; the server makes its own backup each night (deploy/install.sh).
+        'authentication/databasebackup',
     );
+
+    /** Whole controllers closed for everyone: Restora's updater downloads and installs code from outside and can delete folders. */
+    private static $closedControllers = array('update');
 
     /** The old single-restaurant website, which showed one site for every business. Each business has its own page now. */
     private static $oldSite = array(
@@ -43,7 +48,7 @@ class Gk_tenant_guard {
     private function closedToVisitors($CI, $uid) {
         $c = strtolower((string) $CI->uri->rsegment(1));
         $m = strtolower((string) $CI->uri->rsegment(2));
-        if (in_array("$c/$m", self::$closed, true)) show_404();
+        if (in_array($c, self::$closedControllers, true) || in_array("$c/$m", self::$closed, true)) show_404();
         if ($uid && isset(self::$oldSite[$c]) && in_array($m, self::$oldSite[$c], true)) redirect('overview');
         if ($uid || !isset(self::$public[$c]) || in_array($m, self::$public[$c], true)) return;
         if ($CI->input->is_ajax_request() || $CI->input->method() === 'post') {
