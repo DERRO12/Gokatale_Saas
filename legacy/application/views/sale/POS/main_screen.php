@@ -2720,7 +2720,7 @@ foreach ($notifications as $single_notification){
                             ?>
                             <li class="custom_li" data-aggregator_tran_code="<?php echo escape_output($value->aggregator_tran_code) ?>" data-row="<?php echo escape_output($value->id) ?>">
                                 <input type="checkbox" <?php echo escape_output($checked)?> name="delivery_partner_id" value="<?php echo escape_output($value->id) ?>" class="class_check"  id="myCheckbox<?php echo escape_output($value->id) ?>" />
-                                <label class="label_c" for="myCheckbox<?php echo escape_output($value->id) ?>"><img src="<?php echo base_url()?>images/<?php echo escape_output($value->logo) ?>"" />
+                                <label class="label_c" for="myCheckbox<?php echo escape_output($value->id) ?>"><?php if ($value->logo): ?><img src="<?php echo base_url()?>images/<?php echo escape_output($value->logo) ?>" /><?php endif; ?>
                                     <p class="dl_p_title"><?php echo escape_output($value->name) ?></p>
                                 </label>
                             </li>
@@ -4819,7 +4819,7 @@ endif;
     /*This variable could not be escaped because this is building object*/
     window.kitchens = [<?php echo ($kitchens_objects);?>];
     </script>
-    <script type="text/javascript" src="<?php echo base_url(); ?>frequent_changing/js/pos_script_v7.3.js?v=7.6.21-gk9"></script>
+    <script type="text/javascript" src="<?php echo base_url(); ?>frequent_changing/js/pos_script_v7.3.js?v=7.6.21-gk10"></script>
     <script src="<?php echo base_url(); ?>assets/POS/js/media.js"></script>
     <script type="text/javascript" src="<?php echo base_url(); ?>assets/plugins/notify/jquery.notifyBar.js"></script>
     <script type="text/javascript">

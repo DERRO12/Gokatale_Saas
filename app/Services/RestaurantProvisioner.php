@@ -86,6 +86,7 @@ class RestaurantProvisioner
                 'gk_business_type' => BusinessKind::type($type),
                 'gk_business_kind' => $type,
                 'gk_goal' => $goal,
+                'invoice_footer' => BusinessKind::isRetail($type) ? 'Thank you for shopping with us!' : ($template['invoice_footer'] ?? ''),
                 'administrator_email' => $d['email'],
             ]));
 

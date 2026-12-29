@@ -124,7 +124,7 @@
   @endif
 
   @if ($canSell)
-  <div class="gk-card">
+  <div class="gk-card" id="orders"@if ($on) style="order:-1"@endif>
     <h2>Orders</h2>
     <div class="gkwa-tabs">
       @foreach (['open' => 'To do ('.(($counts['new'] ?? 0) + ($counts['accepted'] ?? 0) + ($counts['ready'] ?? 0)).')', 'done' => 'Done', 'cancelled' => 'Cancelled', 'all' => 'All'] as $k => $l)
@@ -133,7 +133,7 @@
     </div>
     @forelse ($orders as $o)
       @php($items = json_decode($o->items, true) ?: [])
-      <div class="gkwa-o {{ $o->status === 'new' ? 'new' : '' }}" data-id="{{ $o->id }}" data-items='@json(array_map(fn ($i) => ['id' => $i['id'], 'qty' => $i['qty']], $items))'>
+      <div class="gkwa-o {{ $o->status === 'new' ? 'new' : '' }}" data-id="{{ $o->id }}" data-where="{{ $o->type === 'table' ? 'Table: '.$o->address : ($o->type === 'delivery' ? 'Delivery' : 'Pickup') }}" data-items='@json(array_map(fn ($i) => ['id' => $i['id'], 'qty' => $i['qty']], $items))'>
         <header><b>#{{ $o->id }} · {{ $o->customer_name }} · <a href="tel:+{{ $o->customer_phone }}">+{{ $o->customer_phone }}</a></b>
           <span><span class="gkwa-b {{ $labels[$o->status][1] ?? 'mute' }}">{{ $labels[$o->status][0] ?? $o->status }}</span> <small class="gk-help">{{ \Carbon\Carbon::parse($o->created_at)->diffForHumans() }}</small></span></header>
         <ul>@foreach ($items as $i)<li>{{ $i['qty'] }} x {{ $i['name'] }} <span class="gk-help">{{ $money($i['qty'] * $i['price']) }}</span></li>@endforeach</ul>
@@ -141,7 +141,7 @@
           {{ ['delivery' => 'Deliver to: ', 'table' => 'Table: '][$o->type] ?? 'Pickup' }}{{ $o->type !== 'pickup' ? $o->address : '' }}@if ($o->note) · <i>{{ $o->note }}</i>@endif</div>
         <div class="act">
           @if ($o->status === 'new')<button class="gk-btn gk-btn-primary gk-btn-sm" data-st="accepted">Accept and tell customer</button>@endif
-          @if (in_array($o->status, ['new', 'accepted']))<button class="gk-btn gk-btn-ghost gk-btn-sm" data-st="ready">{{ $o->type === 'delivery' ? 'On the way' : 'Ready for pickup' }}</button>@endif
+          @if (in_array($o->status, ['new', 'accepted']))<button class="gk-btn gk-btn-ghost gk-btn-sm" data-st="ready">{{ ['delivery' => 'On the way', 'table' => 'Ready, coming to the table'][$o->type] ?? 'Ready for pickup' }}</button>@endif
           @if (in_array($o->status, ['new', 'accepted', 'ready']))
             <button class="gk-btn gk-btn-ghost gk-btn-sm" data-pos>Ring up on POS</button>
             <button class="gk-btn gk-btn-ghost gk-btn-sm" data-st="done">Done</button>
@@ -166,7 +166,7 @@
     var b = e.target.closest('[data-st],[data-pos]'); if (!b) return;
     var card = b.closest('.gkwa-o'), id = card.dataset.id;
     if (b.hasAttribute('data-pos')) {
-      localStorage.setItem('gk_wa_pos', JSON.stringify({ id: id, items: JSON.parse(card.dataset.items), at: Date.now() }));
+      localStorage.setItem('gk_wa_pos', JSON.stringify({ id: id, where: card.dataset.where, items: JSON.parse(card.dataset.items), at: Date.now() }));
       window.open(pos, 'gk_pos'); return;
     }
     if (b.dataset.st === 'cancelled' && !confirm('Cancel order #' + id + '?')) return;

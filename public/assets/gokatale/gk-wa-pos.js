@@ -17,8 +17,8 @@
       for (var i = 0; i < it.qty; i++) jQuery(tile).trigger('click');
     });
     var msg = document.createElement('div');
-    msg.textContent = 'WhatsApp order #' + job.id + ' is in the cart' + (missing.length ? ' (' + missing.length + ' item(s) not found on this POS)' : '') + '.';
+    msg.textContent = 'WhatsApp order #' + job.id + ' is in the cart' + (job.where ? ' (' + job.where + ')' : '') + (missing.length ? ' (' + missing.length + ' item(s) not found on this POS)' : '') + '.';
     msg.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#25d366;color:#fff;padding:10px 18px;border-radius:10px;font-weight:700;z-index:99999;box-shadow:0 6px 20px rgba(0,0,0,.2)';
-    document.body.appendChild(msg); setTimeout(function () { msg.remove(); }, 5000);
+    document.body.appendChild(msg); setTimeout(function () { msg.remove(); }, 9000);
   }, 500);
 })();

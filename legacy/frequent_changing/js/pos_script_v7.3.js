@@ -38,6 +38,7 @@
       let outlet_tax_registration_no = $("#outlet_tax_registration_no").val();
       let associate_user_name = $("#associate_user_name").val();
       let invoice_footer = $("#invoice_footer").val();
+      if (document.body.classList.contains('gk-retail')) invoice_footer = String(invoice_footer || '').replace('dining with us', 'shopping with us');
       let inv_total_item = $("#inv_total_item").val();
       let inv_total = $("#inv_total").val();
       let inv_sub_total = $("#inv_sub_total").val();
@@ -68,6 +69,7 @@
       let inv_customer = $("#inv_customer").val();
       let inv_address = $("#inv_address").val();
       let inv_gst_number = $("#inv_gst_number").val();
+      let gk_shop = document.body.classList.contains('gk-retail');   // a shop's receipt has no order type or waiter
       let inv_waiter = $("#inv_waiter").val();
       let inv_given_amount = $("#inv_given_amount").val();
       let inv_change_amount = $("#inv_change_amount").val();
@@ -3301,13 +3303,13 @@
                                 <table style="width:100%;margin-top: 10px;">
                     <tr>
                         <td style="text-align:left;font-size:12px;"><b>` +order.sale_no+`</b></td>
-                        <td style="text-align:right;font-size:12px;"><b>`+order_type+`</b></td>
+                        <td style="text-align:right;font-size:12px;"><b>`+(gk_shop && Number(order.order_type) !== 3 ? "" : order_type)+`</b></td>
                     </tr>   
                 </table>
               
                 <table style="width:100%">
                   <tr>
-                        <td style="text-align:left">`+inv_server+`: <b>`+associate_user_name+`</b></td>
+                        <td style="text-align:left">`+(gk_shop ? "Served by" : inv_server)+`: <b>`+associate_user_name+`</b></td>
                         <td style="text-align:right">` +server_value+`</td>
                     </tr>   
                     <tr>
@@ -3323,7 +3325,7 @@
 
         
         let inv_p_gst_number = (order.customer_gst_number != undefined && order.customer_gst_number != "undefined" && order.customer_gst_number)?` `+inv_gst_number+`: <b>`+order.customer_gst_number+ `</b><br/>`: "";
-        let inv_p_waiter = (order.waiter_name != undefined && order.waiter_name)?` `+inv_waiter+`: <b>`+order.waiter_name+ `</b><br/>`: "";
+        let inv_p_waiter = (!gk_shop && order.waiter_name != undefined && order.waiter_name)?` `+inv_waiter+`: <b>`+order.waiter_name+ `</b><br/>`: "";
        
         let inv_p_status = "";
         invoice_print+= ""+inv_p_gst_number+inv_p_waiter+inv_p_status+`
@@ -3640,13 +3642,13 @@
                                 <table style="width:100%;margin-top: 10px;">
                     <tr>
                         <td style="text-align:left;font-size:12px;"><b>` +order.sale_no+`</b></td>
-                        <td style="text-align:right;font-size:12px;"><b>`+order_type+`</b></td>
+                        <td style="text-align:right;font-size:12px;"><b>`+(gk_shop && Number(order.order_type) !== 3 ? "" : order_type)+`</b></td>
                     </tr>   
                 </table>
               
                 <table style="width:100%">
                   <tr>
-                        <td style="text-align:left">`+inv_server+`: <b>`+associate_user_name+`</b></td>
+                        <td style="text-align:left">`+(gk_shop ? "Served by" : inv_server)+`: <b>`+associate_user_name+`</b></td>
                         <td style="text-align:right">` +server_value+`</td>
                     </tr>   
                     <tr>
@@ -3662,7 +3664,7 @@
 
         
         let inv_p_gst_number = (order.customer_gst_number != undefined && order.customer_gst_number != "undefined" && order.customer_gst_number)?` `+inv_gst_number+`: <b>`+order.customer_gst_number+ `</b><br/>`: "";
-        let inv_p_waiter = (order.waiter_name != undefined && order.waiter_name)?` `+inv_waiter+`: <b>`+order.waiter_name+ `</b><br/>`: "";
+        let inv_p_waiter = (!gk_shop && order.waiter_name != undefined && order.waiter_name)?` `+inv_waiter+`: <b>`+order.waiter_name+ `</b><br/>`: "";
        
         let inv_p_status = "";
         invoice_print+= ""+inv_p_gst_number+inv_p_waiter+inv_p_status+`
@@ -3970,12 +3972,58 @@
         });
       });
   
+      // A barcode scanner types the code and presses Enter: put that item in the cart, once more for each scan.
+      // Enter after a typed search adds the item when only one is left.
+      function addScannedItem(typed) {
+          let clean = function (v) { return String(v == null ? '' : v).toLowerCase().replace(/[^a-z0-9]/g, ''); };
+          let code = clean(typed);
+          if (!code) return;
+          let posItems = getPosItems();
+          let found = posItems.filter(function (i) { return i.item_code && clean(i.item_code) === code; });
+          if (!found.length && /^0+[0-9]{11,}$/.test(code)) {
+              // the same barcode with or without its leading zeros (UPC and EAN)
+              found = posItems.filter(function (i) { return clean(i.item_code).replace(/^0+/, '') === code.replace(/^0+/, ''); });
+          }
+          if (!found.length) {
+              let left = searchItemAndConstructGallery(typed).filter(function (i) { return i.parent_id == '0'; });
+              if (left.length > 1) return;   // several match: the person taps one
+              found = left;
+          }
+          if (!found.length) {
+              toastr.options = { positionClass: 'toast-bottom-right' };
+              toastr['error'](String(typed).replace(/[<>&]/g, '') + ': no item with this code', '');
+              $('#search').select();
+              return;
+          }
+          let item = found[0];
+          let is_child = item.parent_id && item.parent_id != '0';
+          $('#search').val('');
+          show_all_items();
+          let row = is_child ? $() : getPlainMergeableCartRow(item.item_id);
+          if (row.length) {
+              row.find('.increase_item_table').first().click();
+              focusSearch();
+              return;
+          }
+          $('#item_' + (is_child ? item.parent_id : item.item_id)).first().click();
+          if (is_child) $('.vr01_modal_class[data-id="' + item.item_id + '"]').first().click();
+          if ($('#item_modal').hasClass('active')) $('#add_to_cart').click();
+          focusSearch();
+      }
       $(document).on('keydown', '#search', function(e) {
             if (e.key === 'Enter' || e.keyCode === 13) {
                 e.preventDefault(); // Prevent default Enter behavior
+                addScannedItem($.trim($(this).val()));
                 return false;
             }
         });
+      // A scan while no box is selected goes to the search box too.
+      $(document).on('keydown', function (e) {
+          if (/^[0-9]$/.test(e.key || '') && !e.ctrlKey && !e.altKey && !e.metaKey && document.activeElement === document.body
+              && !$('.modal.active, .cus_pos_modal.active, .sweet-alert.visible').length) {
+              $('#search').focus();
+          }
+      });
 
       $(document).on("keyup", "#search_future_custom_modal", function (e) {
         let string = $(this).val().toLowerCase();
