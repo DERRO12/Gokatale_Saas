@@ -1262,6 +1262,12 @@ class Gk_migrator {
         return $here;
     }
 
+    /** Recipes and waste kept only 2 decimals: 5 grams of salt (0.005 Kg) became 0.01. */
+    public function m20261230_4_small_quantities() {
+        $this->db->query("ALTER TABLE tbl_food_menus_ingredients MODIFY consumption FLOAT NULL");
+        $this->db->query("ALTER TABLE tbl_waste_ingredients MODIFY waste_amount FLOAT NULL");
+    }
+
     /** Download the parts into one temporary file; it only takes its place when the fingerprint is right. */
     private function fetchParts($urls, $to, $sha) {
         $tmp = $to . '.part';

@@ -56,9 +56,9 @@
                                 <td><?= escape_output($value->name . "(" . $value->code . ")") ?></td>
                                 <td><?php echo escape_output($value->category_name); ?></td>
                                 <td><span
-                                        style="<?= ($totalStock <= $value->alert_quantity) ? 'color:red' : '' ?>"><?= ($totalStock) ? getAmtPCustom($totalStock) : getAmtPCustom(0) ?><?= " " . escape_output($value->unit_name) ?></span>
+                                        style="<?= ($totalStock <= $value->alert_quantity) ? 'color:red' : '' ?>"><?= ($totalStock) ? gk_qty($totalStock) : gk_qty(0) ?><?= " " . escape_output($value->unit_name) ?></span>
                                 </td>
-                                <td><?= escape_output(getAmtPCustom($value->alert_quantity) . " " . $value->unit_name) ?></td>
+                                <td><?= escape_output(gk_qty($value->alert_quantity) . " " . $value->unit_name) ?></td>
                             </tr>
                             <?php
                                     $i++;

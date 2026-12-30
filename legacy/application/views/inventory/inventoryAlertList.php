@@ -62,15 +62,15 @@
                                     <td><?= escape_output($value->name . "(" . $value->code . ")") ?></td>
                                     <td><?php echo escape_output($value->category_name); ?></td>
                                     <?php if($value->ing_type=="Plain Ingredient" && $value->is_direct_food!=2  && $value->conversion_rate!=1):?>
-                                        <td style="<?= ($totalStock <= ($value->alert_quantity*$value->conversion_rate)) ? 'color:red' : '' ?>"><?php echo ($total_sale_unit)  && $total_sale_unit>0? getAmtP($total_sale_unit) : getAmtP(0) ?><?php echo " " . $value->unit_name2 ?></span> <span><?= ($totalStock) ? getAmtP($totalStock%$conversion_rate) : getAmtP(0) ?><?= " " . escape_output($value->unit_name)?></span></td>
+                                        <td style="<?= ($totalStock <= ($value->alert_quantity*$value->conversion_rate)) ? 'color:red' : '' ?>"><?php echo ($total_sale_unit)  && $total_sale_unit>0? gk_qty($total_sale_unit) : gk_qty(0) ?><?php echo " " . $value->unit_name2 ?></span> <span><?= ($totalStock) ? gk_qty(fmod($totalStock, $conversion_rate)) : gk_qty(0) ?><?= " " . escape_output($value->unit_name)?></span></td>
                                     <?php else:
-                                        $stock_float = (float)((($total_sale_unit)  && $total_sale_unit>0? ($total_sale_unit) : (0))+(($totalStock) ? ($totalStock%$conversion_rate) : (0)));
+                                        $stock_float = (float)((($total_sale_unit)  && $total_sale_unit>0? ($total_sale_unit) : (0))+(($totalStock) ? (fmod($totalStock, $conversion_rate)) : (0)));
                                         ?>
-                                        <td style="<?= ($totalStock <= ($value->alert_quantity*$value->conversion_rate)) ? 'color:red' : '' ?>"><?php echo escape_output($value->conversion_rate==1 ? rtrim(rtrim(number_format($totalStock,2,'.',''),'0'),'.') : getAmtP($stock_float)) ?> <?= " " . escape_output($value->unit_name)?></span></td>
+                                        <td style="<?= ($totalStock <= ($value->alert_quantity*$value->conversion_rate)) ? 'color:red' : '' ?>"><?php echo escape_output($value->conversion_rate==1 ? rtrim(rtrim(number_format($totalStock,2,'.',''),'0'),'.') : gk_qty($stock_float)) ?> <?= " " . escape_output($value->unit_name)?></span></td>
                                         <?php
                                     endif
                                     ?>
-                                    <td><?= escape_output(getAmtP($value->alert_quantity) . " ") ?>
+                                    <td><?= escape_output(gk_qty($value->alert_quantity) . " ") ?>
                                         <?php if($value->ing_type=="Plain Ingredient" && $value->is_direct_food!=2  && $value->conversion_rate!=1):?>
                                             <?php echo " " . $value->unit_name2 ?>
                                         <?php else:

@@ -134,7 +134,7 @@
                                     <tr class="rowCount" data-item_id="<?=$value->ingredient_id?>" data-id="<?=$key?>" id="row_<?=$key?>">
                                         <td><p id="sl_<?=$key?>"><?=$key?></p></td>
                                         <td><span><?=$name?> </td>
-                                        <td><?=getAmtP($value->quantity_amount)?> <?=$unit?></td>
+                                        <td><?=gk_qty($value->quantity_amount)?> <?=$unit?></td>
                                         <td class="men_div display_none"><?=getAmtP($value->total_cost)?></td>
 
                                     </tr>

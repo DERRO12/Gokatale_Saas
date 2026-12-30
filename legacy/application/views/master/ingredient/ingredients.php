@@ -66,8 +66,8 @@
                                 <td><?php echo escape_output(unitName($ingrnts->unit_id)); ?></td>
                                 <td><?php echo escape_output(($ingrnts->conversion_rate)); ?></td>
                                 <td><?php echo escape_output(getAmtPCustom($ingrnts->purchase_price)) ?></td>
-                                <td><?php echo escape_output(getAmtPCustom($ingrnts->consumption_unit_cost)) ?></td>
-                                <td><?php echo escape_output(getAmtPCustom($ingrnts->alert_quantity)) ?></td>
+                                <td><?php echo escape_output(gk_qty($ingrnts->consumption_unit_cost)) ?></td>
+                                <td><?php echo escape_output(gk_qty($ingrnts->alert_quantity)) ?></td>
                                 <td><?php echo escape_output(userName($ingrnts->user_id)); ?></td>
 
                                 <td>

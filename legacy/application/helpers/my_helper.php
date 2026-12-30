@@ -4299,6 +4299,11 @@
      * @return string
      * @param int
      */
+    /** Gokatale: a quantity as text, up to 3 decimals and no useless zeros. Never use the money functions for quantities: with 0 decimals 0.25 Kg shows as 0. */
+    function gk_qty($q) {
+        $t = rtrim(rtrim(number_format((float) $q, 3, '.', ','), '0'), '.');
+        return $t === '-0' ? '0' : $t;
+    }
     function getAmtP($amount) {
         if(!is_numeric($amount)){
             $amount = 0;

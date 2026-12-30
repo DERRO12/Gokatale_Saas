@@ -56,7 +56,8 @@ jQuery(document).ready(function ($) {
 
 
     $(document).on('keyup', '.integerchk', function (e) {
-        let ir_precision_integ = $("#ir_precision").val();
+        // Gokatale: only money follows the money decimals. Quantities, unit costs and rates keep 4, or 0.25 Kg became 0 where money has no decimals.
+        let ir_precision_integ = /consumption|quantity|qty|waste_amount|cost|unit_price|rate|percent/i.test((this.name || '') + ' ' + (this.id || '')) ? 4 : $("#ir_precision").val();
 
         let input = $(this).val();
         let ponto = input.split('.').length;

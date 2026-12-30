@@ -64,7 +64,7 @@
                             <td><?php echo escape_output(categoryName($ingrnts->category_id)); ?></td>
                             <td>
                                 <?php echo escape_output(getAmtP($ingrnts->purchase_price)) ?></td>
-                            <td><?php echo escape_output(getAmtP($ingrnts->alert_quantity)) ?></td>
+                            <td><?php echo escape_output(gk_qty($ingrnts->alert_quantity)) ?></td>
                             <td><?php echo escape_output(unitName($ingrnts->unit_id)); ?></td>
                             <td><?php echo escape_output(userName($ingrnts->user_id)); ?></td>
 

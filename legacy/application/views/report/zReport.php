@@ -249,7 +249,7 @@
                                 <tr>
                                     <td class="ir_w2_txt_center"></td>
                                     <td class="ir_w_35"><?php echo escape_output($total_fs->menu_name)?></td>
-                                    <td class="ir_w_35"><?php echo escape_output(getAmtPCustom($total_fs->totalQty))?></td>
+                                    <td class="ir_w_35"><?php echo escape_output(gk_qty($total_fs->totalQty))?></td>
                                     <td class="ir_w_31"><?php echo escape_output(getAmtPCustom($total_fs->net_sales))?></td>
                                 </tr>
                     <?php
@@ -293,7 +293,7 @@
                                 <tr>
                                     <td class="ir_w2_txt_center"></td>
                                     <td class="ir_w_35"><?php echo escape_output($total_fs->menu_name)?></td>
-                                    <td class="ir_w_35"><?php echo escape_output(getAmtPCustom($total_fs->totalQty))?></td>
+                                    <td class="ir_w_35"><?php echo escape_output(gk_qty($total_fs->totalQty))?></td>
                                     <td class="ir_w_31"><?php echo escape_output(getAmtPCustom($total_fs->net_sales))?></td>
                                 </tr>
                     <?php endforeach;?>

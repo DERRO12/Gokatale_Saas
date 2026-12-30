@@ -86,7 +86,7 @@
                             <tr>
                                 <td class="ir_txt_center"><?php echo escape_output($key); ?></td>
                                 <td><?php echo escape_output($value->ingredient_name).' '.$value->ingredient_code; ?></td>
-                                <td><?php echo escape_output(getAmtP($value->total_consumption_qty)) ?><?php echo escape_output(unitName(getUnitIdByIgId($value->ingredient_id))) ?></td>
+                                <td><?php echo escape_output(gk_qty($value->total_consumption_qty)) ?><?php echo escape_output(unitName(getUnitIdByIgId($value->ingredient_id))) ?></td>
                                 <td><?php echo escape_output(getAmtP($value->total_consumption)) ?></td>
                             </tr>
                             <?php
@@ -133,7 +133,7 @@
                             <tr>
                                 <td class="ir_txt_center"><?php echo escape_output($key); ?></td>
                                 <td><?php echo escape_output($value->ingredient_name).' '.$value->ingredient_code; ?></td>
-                                <td><?php echo escape_output(getAmtP($value->total_consumption_qty)) ?></td>
+                                <td><?php echo escape_output(gk_qty($value->total_consumption_qty)) ?></td>
                                 <td><?php echo escape_output(getAmtP($value->total_consumption)) ?></td>
                             </tr>
                             <?php

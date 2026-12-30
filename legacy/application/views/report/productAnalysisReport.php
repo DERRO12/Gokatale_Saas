@@ -179,8 +179,8 @@
                             <tr>
                                 <td class="ir_txt_center"><?php echo escape_output($key); ?></td>
                                 <td><?php echo escape_output($value->menu_name) ?></td>
-                                <td><?php echo escape_output(getAmtP($sale_qty)) ?></td>
-                                <td><?php echo escape_output(getAmtP($sale_qty_p)) ?></td>
+                                <td><?php echo escape_output(gk_qty($sale_qty)) ?></td>
+                                <td><?php echo escape_output(gk_qty($sale_qty_p)) ?></td>
                                 <td><?php echo escape_output(getAmtP($com_ratio_sale_qty)) ?></td>
                                 <td><?php echo escape_output(getAmtP($price)) ?></td>
                                 <td><?php echo escape_output(getAmtP($revenue)) ?></td>

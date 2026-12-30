@@ -69,7 +69,7 @@
                                             echo '<tr id="row_' . $i . '">' .
                                             '<td class="txt_24"><p>' . $i . '</p></td>' .
                                             '<td class="ir_w_20">' . getIngredientNameById($wi->ingredient_id) . ' (' . getIngredientCodeById($wi->ingredient_id) . ')</span></td>' .
-                                            '<td class="ir_w_15">' . getAmtPCustom($wi->consumption_amount) . unitName(getUnitIdByIgId($wi->ingredient_id)) . '</td>' .
+                                            '<td class="ir_w_15">' . gk_qty($wi->consumption_amount) . unitName(getUnitIdByIgId($wi->ingredient_id)) . '</td>' .
                                             '<td class="ir_w_15">' . $wi->consumption_status . '</td>' .
                                             '</tr>';
                                         }

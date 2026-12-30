@@ -12,6 +12,6 @@ $(function() {
 
         let total_cost = (purchase_price/conversion_rate);
         let ir_precision = $("#ir_precision").val();
-        $("#consumption_unit_cost").val(Number(total_cost).toFixed(ir_precision));
+        $("#consumption_unit_cost").val(Number(Number(total_cost).toFixed(4)));
     });
 });

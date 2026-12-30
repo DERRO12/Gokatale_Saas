@@ -392,7 +392,7 @@ class Purchase extends Cl_Controller {
             $fmi['unit_price'] = $_POST['unit_price'][$row];
             $fmi['quantity_amount'] = $_POST['quantity_amount'][$row];
             $fmi['total'] = $_POST['total'][$row];
-            $fmi['cost_per_unit'] = getAmtP($inline_cost);
+            $fmi['cost_per_unit'] = round($inline_cost, 4);
             $fmi['purchase_id'] = $purchase_id;
             $fmi['outlet_id'] = $this->session->userdata('outlet_id');
             $this->Common_model->insertInformation($fmi, "tbl_purchase_ingredients");

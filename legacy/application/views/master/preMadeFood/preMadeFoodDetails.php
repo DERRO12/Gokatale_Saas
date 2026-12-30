@@ -137,7 +137,7 @@
                                                 echo "<tr>" .
                                                 "<td class='txt_26'><p>" . $i . "</p></td>" .
                                                 "<td><span>" . getIngredientNameById($fmi->ingredient_id) . "</span></td>" .
-                                                "<td>" . getAmtP($fmi->consumption) . " " . unitName(getUnitIdByIgId($fmi->ingredient_id)) . "</td>" .
+                                                "<td>" . gk_qty($fmi->consumption) . " " . unitName(getUnitIdByIgId($fmi->ingredient_id)) . "</td>" .
                                                 "</tr>";
                                             }
                                         }
