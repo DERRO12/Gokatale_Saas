@@ -477,4 +477,14 @@ class ShopStockTest extends TestCase
         $this->shop->invoice_footer = '';
         $this->assertSame('x', $footer->invoke(null, $this->shop, 'x'));
     }
+
+    /** The Business settings page once offered customer 1 to every business and had no "0 decimals": one Submit stopped the till. */
+    public function test_the_settings_page_only_offers_the_business_its_own_customer(): void
+    {
+        $page = file_get_contents(base_path('legacy/application/views/authentication/setting.php'));
+        $this->assertStringNotContainsString('value="1">Walk-in Customer', $page);
+        $this->assertStringContainsString('value="0">0 (no decimals)', $page);
+        $this->assertStringContainsString('callback_validate_own_customer', file_get_contents(base_path('legacy/application/controllers/Setting.php')));
+        $this->assertSame($this->shop->id, (int) DB::table('tbl_customers')->where('id', $this->shop->default_customer)->value('company_id'));
+    }
 }

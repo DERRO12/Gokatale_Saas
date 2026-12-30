@@ -71,6 +71,14 @@ class Setting extends Cl_Controller {
         //end check access function
     }
 
+    /** Gokatale: the default customer must be this business's own, or the till cannot finish a second sale. */
+    public function validate_own_customer($id) {
+        $own = $this->db->where('id', (int) $id)->where('company_id', (int) $this->session->userdata('company_id'))->where('del_status', 'Live')->count_all_results('tbl_customers');
+        if ($own) return TRUE;
+        $this->form_validation->set_message('validate_own_customer', 'Choose one of your own customers, for example Walk-in Customer.');
+        return FALSE;
+    }
+
      /**
      * setting info
      * @access public
@@ -98,7 +106,7 @@ class Setting extends Cl_Controller {
             if(str_rot13($language_manifesto)!="eriutoeri"):
                 $this->form_validation->set_rules('default_waiter', lang('Default_Waiter'), 'max_length[11]');
             endif;
-            $this->form_validation->set_rules('default_customer', lang('Default_Customer'), 'required|max_length[11]');
+            $this->form_validation->set_rules('default_customer', lang('Default_Customer'), 'required|max_length[11]|callback_validate_own_customer');
             $this->form_validation->set_rules('default_payment', lang('Default_Payment_Method'), 'required|max_length[11]');
 
             $is_loyalty_enable = htmlspecialcharscustom($this->input->post($this->security->xss_clean('is_loyalty_enable')));
@@ -124,7 +132,7 @@ class Setting extends Cl_Controller {
                 $outlet_info['zone_name'] =htmlspecialcharscustom($this->input->post($this->security->xss_clean('zone_name')));
                 $outlet_info['currency'] =htmlspecialcharscustom($this->input->post($this->security->xss_clean('currency')));
                 $outlet_info['currency_position'] =htmlspecialcharscustom($this->input->post($this->security->xss_clean('currency_position')));
-                $outlet_info['precision'] =htmlspecialcharscustom($this->input->post($this->security->xss_clean('precision')));
+                $outlet_info['precision'] = in_array((string) $this->input->post('precision'), array('2', '3'), true) ? (string) $this->input->post('precision') : '0';   // htmlspecialcharscustom() empties a 0, and the till cannot open with an empty value
                 if(isServiceAccessOnly('sGmsJaFJE')):
                     $outlet_info['saas_landing_page'] =htmlspecialcharscustom($this->input->post($this->security->xss_clean('saas_landing_page')));
                 endif;
@@ -138,7 +146,7 @@ class Setting extends Cl_Controller {
 
                 $outlet_info['service_amount'] = htmlspecialcharscustom($this->input->post('service_amount'));
                 $outlet_info['take_away_service_charge'] = htmlspecialcharscustom($this->input->post('take_away_service_charge'));
-                $outlet_info['delivery_amount'] = htmlspecialcharscustom($this->input->post('delivery_amount'));
+                $outlet_info['delivery_amount'] = htmlspecialcharscustom($this->input->post('delivery_amount')) ?: '0';
                 $outlet_info['decimals_separator'] = htmlspecialcharscustom($this->input->post('decimals_separator'));
                 $outlet_info['thousands_separator'] = htmlspecialcharscustom($this->input->post('thousands_separator'));
                 $outlet_info['default_order_type_delivery_p'] = htmlspecialcharscustom($this->input->post('default_order_type_delivery_p'));

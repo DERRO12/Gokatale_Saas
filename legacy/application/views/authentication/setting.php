@@ -235,6 +235,9 @@ if ($this->session->flashdata('exception')) {
                                             class="required_star">*</span></label>
                                     <select tabindex="8" class="form-control select2" name="precision" id="precision">
                                         <option
+                                            <?= isset($outlet_information) && (int) $outlet_information->precision === 0 ? 'selected' : '' ?>
+                                            value="0">0 (no decimals)</option>
+                                        <option
                                             <?= isset($outlet_information) && $outlet_information->precision == "2" ? 'selected' : '' ?>
                                             value="2"><?php echo lang('2_Digit'); ?></option>
                                         <option
@@ -391,7 +394,6 @@ if ($this->session->flashdata('exception')) {
                             </div>
                             <?php
                             $language_manifesto = $this->session->userdata('language_manifesto');
-                            $check_walk_in_customer = 1;
                             if(str_rot13($language_manifesto)!="eriutoeri"):
                             ?>
                             <div class="mb-3 col-sm-12 col-md-4 col-lg-3">
@@ -406,7 +408,7 @@ if ($this->session->flashdata('exception')) {
                                         if($value->designation=="Waiter"):
                                         ?>
                                         <option
-                                            <?=($outlet_information->default_waiter==$value->id?'selected':($value->id==1?'selected':''))?>
+                                            <?=($outlet_information->default_waiter==$value->id?'selected':'')?>
                                             value="<?=escape_output($value->id)?>"><?=escape_output($value->full_name)?>
                                         </option>
                                         <?php
@@ -434,20 +436,12 @@ if ($this->session->flashdata('exception')) {
                                         <?php
 
                                     foreach ($customers as $value1):
-                                        if($value1->id==1){
-                                            $check_walk_in_customer++;
-                                        }
                                         ?>
                                         <option <?=($outlet_information->default_customer==$value1->id?'selected':'')?>
                                             value="<?=escape_output($value1->id)?>"><?=escape_output($value1->name)?>
                                         </option>
                                         <?php
                                     endforeach;
-                                    if($check_walk_in_customer==1){?>
-                                        <option selected value="1">Walk-in Customer</option>
-                                        <?php
-                                    }
-
                                     ?>
                                     </select>
                                 </div>

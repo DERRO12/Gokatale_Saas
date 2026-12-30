@@ -1209,4 +1209,23 @@ class Gk_migrator {
             foreach ($names as $n) $this->db->insert('tbl_expense_items', array('name' => $n, 'description' => '', 'user_id' => (int) $c->user_id, 'company_id' => $c->id, 'del_status' => 'Live'));
         }
     }
+
+    /** The Business settings page used to save customer 1 (another business's) and 2 decimals. Point each business back to its own walk-in customer. */
+    public function m20261230_2_own_default_customer() {
+        $wrong = $this->db->query("SELECT c.id, c.currency, c.default_customer, (SELECT MIN(u.id) FROM tbl_users u WHERE u.company_id=c.id AND u.role='Admin') AS user_id FROM tbl_companies c
+            WHERE c.del_status='Live' AND NOT EXISTS (SELECT 1 FROM tbl_customers x WHERE x.id=c.default_customer AND x.company_id=c.id AND x.del_status='Live')")->result();
+        foreach ($wrong as $c) {
+            $own = $this->db->query("SELECT id FROM tbl_customers WHERE company_id=? AND del_status='Live' AND name LIKE 'Walk%in%' ORDER BY id LIMIT 1", array((int) $c->id))->row();
+            if ($own) $id = $own->id;
+            else {
+                $this->db->insert('tbl_customers', array('name' => 'Walk-in Customer', 'phone' => '', 'email' => '', 'address' => '', 'pre_or_post_payment' => 'Post Payment',
+                    'area_id' => 0, 'user_id' => (int) $c->user_id, 'company_id' => $c->id, 'del_status' => 'Live', 'added_date' => date('Y-m-d H:i:s')));
+                $id = $this->db->insert_id();
+            }
+            $set = array('default_customer' => $id);
+            // The same Submit changed "no decimals" into 2. Only undone where that page is what broke the customer, and the money has no cents.
+            if ((int) $c->default_customer === 1 && preg_match('/^(UGX|USh|RWF|FRw|BIF|TZS|TSh)/i', trim((string) $c->currency))) $set['precision'] = 0;
+            $this->db->where('id', $c->id)->update('tbl_companies', $set);
+        }
+    }
 }

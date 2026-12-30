@@ -3240,7 +3240,7 @@
         }
         $getCompanyInfo = getCompanyInfoById($id);
         $precision = $getCompanyInfo->precision;
-        $str_amount = (number_format(isset($amount) && $amount?$amount:0,$precision,'.',''));
+        $str_amount = (number_format(isset($amount) && $amount?$amount:0,(int) $precision,'.',''));
         return $str_amount;
     }
     function getAmtPPublic($id,$amount) {
@@ -3249,7 +3249,7 @@
         }
         $getCompanyInfo = getCompanyInfoById($id);
         $precision = $getCompanyInfo->precision;
-        $str_amount = (number_format(isset($amount) && $amount?$amount:0,$precision,'.',''));
+        $str_amount = (number_format(isset($amount) && $amount?$amount:0,(int) $precision,'.',''));
         return $str_amount;
     }
     function getSalePriceDetails($json_data) {
@@ -4246,9 +4246,9 @@
         $precision = $getCompanyInfo->precision;
         $str_amount = '';
         if(isset($currency_position) && $currency_position!="Before Amount"){
-            $str_amount = (number_format(isset($amount) && $amount?$amount:0,$precision,'.','')).$currency;
+            $str_amount = (number_format(isset($amount) && $amount?$amount:0,(int) $precision,'.','')).$currency;
         }else{
-            $str_amount = $currency.(number_format(isset($amount) && $amount?$amount:0,$precision,'.',''));
+            $str_amount = $currency.(number_format(isset($amount) && $amount?$amount:0,(int) $precision,'.',''));
         }
         return $str_amount;
     }
@@ -4264,9 +4264,9 @@
         $decimals_separator = isset($getCompanyInfo->decimals_separator) && $getCompanyInfo->decimals_separator?$getCompanyInfo->decimals_separator:'.';
         $thousands_separator = isset($getCompanyInfo->thousands_separator) && $getCompanyInfo->thousands_separator?$getCompanyInfo->thousands_separator:'';
         if(isset($currency_position) && $currency_position!="Before Amount"){
-            $str_amount = (number_format(isset($amount) && $amount?$amount:0,$precision,$decimals_separator,$thousands_separator)).$currency;
+            $str_amount = (number_format(isset($amount) && $amount?$amount:0,(int) $precision,$decimals_separator,$thousands_separator)).$currency;
         }else{
-            $str_amount = $currency.(number_format(isset($amount) && $amount?$amount:0,$precision,$decimals_separator,$thousands_separator));
+            $str_amount = $currency.(number_format(isset($amount) && $amount?$amount:0,(int) $precision,$decimals_separator,$thousands_separator));
         }
         return $str_amount;
     }
@@ -4282,9 +4282,9 @@
         $decimals_separator = isset($getCompanyInfo->decimals_separator) && $getCompanyInfo->decimals_separator?$getCompanyInfo->decimals_separator:'.';
         $thousands_separator = isset($getCompanyInfo->thousands_separator) && $getCompanyInfo->thousands_separator?$getCompanyInfo->thousands_separator:'';
         if(isset($currency_position) && $currency_position!="Before Amount"){
-            $str_amount = (number_format(isset($amount) && $amount?$amount:0,$precision,$decimals_separator,$thousands_separator)).$currency;
+            $str_amount = (number_format(isset($amount) && $amount?$amount:0,(int) $precision,$decimals_separator,$thousands_separator)).$currency;
         }else{
-            $str_amount = $currency.(number_format(isset($amount) && $amount?$amount:0,$precision,$decimals_separator,$thousands_separator));
+            $str_amount = $currency.(number_format(isset($amount) && $amount?$amount:0,(int) $precision,$decimals_separator,$thousands_separator));
         }
         return $str_amount;
     }
@@ -4305,7 +4305,7 @@
         }
         $getCompanyInfo = getCompanyInfo();
         $precision = $getCompanyInfo->precision;
-        $str_amount = (number_format(isset($amount) && $amount?$amount:0,$precision,'.',''));
+        $str_amount = (number_format(isset($amount) && $amount?$amount:0,(int) $precision,'.',''));
         return $str_amount;
     }
     function getAmtPCustom($amount) {
@@ -4316,7 +4316,7 @@
         $precision = $getCompanyInfo->precision;
         $decimals_separator = isset($getCompanyInfo->decimals_separator) && $getCompanyInfo->decimals_separator?$getCompanyInfo->decimals_separator:'.';
         $thousands_separator = isset($getCompanyInfo->thousands_separator) && $getCompanyInfo->thousands_separator?$getCompanyInfo->thousands_separator:'';
-        $str_amount = (number_format(isset($amount) && $amount?$amount:0,$precision,$decimals_separator,$thousands_separator));
+        $str_amount = (number_format(isset($amount) && $amount?$amount:0,(int) $precision,$decimals_separator,$thousands_separator));
         return $str_amount;
     }
     /**
