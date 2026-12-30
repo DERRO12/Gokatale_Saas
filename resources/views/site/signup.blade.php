@@ -78,7 +78,7 @@
         </label>
         <input type="text" name="website" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
         <button class="gk-btn gk-btn-primary gk-btn-block" type="submit">Create my account</button>
-        <p class="gk-help" style="text-align:center;margin-top:14px">By signing up you agree to our terms of service.</p>
+        <p class="gk-help" style="text-align:center;margin-top:14px">By signing up you agree to our <a href="{{ route('terms') }}" target="_blank">terms of service</a> and <a href="{{ route('privacy') }}" target="_blank">privacy policy</a>.</p>
       </form>
     </div>
   </main>

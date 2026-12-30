@@ -1,0 +1,1 @@
+@include('errors._page', ['code' => 500, 'title' => 'Something went wrong on our side', 'text' => 'Nothing you did caused this. Try again in a moment, and tell us if it keeps happening.', 'retry' => true])

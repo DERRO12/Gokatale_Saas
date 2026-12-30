@@ -84,6 +84,8 @@ class SeoController extends Controller
             $urls[] = [url($slug), '0.9', 'monthly', $page['shots'] ?? (\App\Support\BusinessKind::isRetail($page['type'] ?? null) ? 'retail' : 'food')];
         }
         $urls[] = [route('blog.index'), '0.7', 'weekly', null];
+        $urls[] = [route('terms'), '0.2', 'yearly', null];
+        $urls[] = [route('privacy'), '0.2', 'yearly', null];
         foreach (\App\Models\BlogPost::live()->orderByDesc('published_at')->get() as $post) {
             $urls[] = [route('blog.show', $post->slug), '0.6', 'monthly', null, ($post->updated_at ?? $post->published_at)?->toDateString(), array_filter([$post->coverUrl()])];
         }

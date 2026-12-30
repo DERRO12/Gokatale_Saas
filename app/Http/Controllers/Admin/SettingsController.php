@@ -82,6 +82,7 @@ class SettingsController extends Controller
             'saved' => ['smtp_password' => PlatformSetting::read('smtp_password', '') !== '', 'egosms_password' => PlatformSetting::read('egosms_password', '') !== '', 'twilio_token' => PlatformSetting::read('twilio_token', '') !== ''],
             'waReady' => app(\App\Services\Messaging\TwilioWhatsApp::class)->configured(),
             'emailReady' => $mailer->configured(),
+            'emailBlocked' => $mailer->configured() && ! $mailer->reachable(),
             'smsReady' => $sms->configured(),
         ]);
     }
@@ -114,6 +115,7 @@ class SettingsController extends Controller
     public function testEmail(Request $request, PlatformMailer $mailer): RedirectResponse
     {
         $to = $request->validate(['to' => ['required', 'email']])['to'];
+        $mailer->reachable(true);   // look again now, not the answer of some minutes ago
         $error = $mailer->send($to, 'Test email from '.PlatformSetting::read('platform_name'), 'Your email settings work. Businesses will receive emails like this one.');
 
         return $error ? back()->withErrors(['to' => "Email failed: $error"]) : back()->with('ok', "Test email sent to $to.");

@@ -31,6 +31,9 @@ class PasswordResetController extends Controller
 
     public function send(Request $request, PlatformMailer $mailer, EgoSms $sms, TwilioWhatsApp $wa): RedirectResponse
     {
+        if (! $this->canSend()) {
+            return redirect()->route('password.request')->withInput();   // the page says how to get help instead
+        }
         $login = trim((string) $request->validate(['login' => ['required', 'string', 'max:120']])['login']);
         $sentTo = [];
         foreach ($this->users($login) as $u) {
@@ -42,7 +45,7 @@ class PasswordResetController extends Controller
             $name = PlatformSetting::read('platform_name') ?: 'Gokatale POS';
             $text = "Your {$name} password reset code is {$code}. It works for ".self::MINUTES.' minutes. If you did not ask for it, ignore this message.';
             $to = [];
-            if (filter_var($u->email_address, FILTER_VALIDATE_EMAIL) && $mailer->configured()
+            if (filter_var($u->email_address, FILTER_VALIDATE_EMAIL) && $mailer->working()
                 && $mailer->send($u->email_address, "{$name}: your password reset code", '<p>Hello '.e($u->full_name).',</p><p>Your password reset code is:</p><p style="font-size:28px;font-weight:800;letter-spacing:6px">'.$code.'</p><p>Type it on the reset page within '.self::MINUTES.' minutes. If you did not ask to reset your password, ignore this email: your password stays the same.</p>') === null) {
                 $to[] = $this->mask($u->email_address);
             }
@@ -100,7 +103,7 @@ class PasswordResetController extends Controller
         $k = 'user_id|s:'.strlen((string) $hit->user_id).':"'.$hit->user_id.'";';
         DB::table('tbl_sessions')->where(fn ($w) => $w->where('data', 'like', $k.'%')->orWhere('data', 'like', '%;'.$k.'%'))->delete();   // signs the account out on other devices
         $u = DB::table('tbl_users')->where('id', $hit->user_id)->first(['full_name', 'email_address']);
-        if ($u && filter_var($u->email_address, FILTER_VALIDATE_EMAIL) && $mailer->configured()) {
+        if ($u && filter_var($u->email_address, FILTER_VALIDATE_EMAIL) && $mailer->working()) {
             $mailer->send($u->email_address, 'Your password was changed', '<p>Hello '.e($u->full_name).',</p><p>The password of your account was just changed with a reset code. If this was not you, contact support right away.</p>');
         }
         session()->forget('gk_reset_login');
@@ -136,6 +139,6 @@ class PasswordResetController extends Controller
 
     private function canSend(): bool
     {
-        return app(PlatformMailer::class)->configured() || app(EgoSms::class)->configured() || app(TwilioWhatsApp::class)->configured();
+        return app(PlatformMailer::class)->working() || app(EgoSms::class)->configured() || app(TwilioWhatsApp::class)->configured();
     }
 }

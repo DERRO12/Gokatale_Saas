@@ -111,6 +111,7 @@
     <div>
       @if ($platform['support_email'])<a href="mailto:{{ $platform['support_email'] }}">{{ $platform['support_email'] }}</a> &middot; @endif
       @if ($platform['support_phone']){{ $platform['support_phone'] }} &middot; @endif
+      <a href="{{ route('terms') }}">Terms</a> &middot; <a href="{{ route('privacy') }}">Privacy</a> &middot;
       <a href="{{ $platform['login_url'] }}">Log in</a>
     </div>
   </div>

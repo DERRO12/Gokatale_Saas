@@ -4,6 +4,7 @@ namespace App\Services\Messaging;
 
 use App\Models\PlatformSetting;
 use Illuminate\Mail\Message;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 
 /**
@@ -17,6 +18,38 @@ class PlatformMailer
         return PlatformSetting::read('smtp_username', '') !== '' && PlatformSetting::readSecret('smtp_password') !== '';
     }
 
+    /** Emails can go out now: details are saved and the mail server answers. */
+    public function working(): bool
+    {
+        return $this->configured() && $this->reachable();
+    }
+
+    /**
+     * Whether the mail server's port is open from here, remembered for 10 minutes. Hosting companies block these ports;
+     * without this check every email would keep a page or the evening job waiting until it times out.
+     */
+    public function reachable(bool $again = false): bool
+    {
+        if (app()->runningUnitTests()) {
+            return Cache::get('gk.mail.reachable', true);
+        }
+        $host = (string) PlatformSetting::read('smtp_host', 'smtp.gmail.com');
+        $port = (int) PlatformSetting::read('smtp_port', '587');
+        $key = 'gk.mail.reachable.'.md5("$host:$port");
+        if ($again) {
+            Cache::forget($key);
+        }
+
+        return (bool) Cache::remember($key, 600, function () use ($host, $port) {
+            $s = @fsockopen($host, $port, $no, $why, 5);
+            if ($s) {
+                fclose($s);
+            }
+
+            return $s ? 1 : 0;
+        });
+    }
+
     /**
      * Sends one email; returns null when sent, or the reason it failed.
      * $files: [[bytes, file name], ...] attached (PDF receipts, invoices...). $replyTo / $fromName: a business sending its own paperwork.
@@ -25,6 +58,9 @@ class PlatformMailer
     {
         if (! $this->configured()) {
             return 'Email is not set up in Platform settings.';
+        }
+        if (! $this->reachable()) {
+            return 'The mail server cannot be reached from this server, so the email was not sent.';
         }
         try {
             $this->mailer()->send([], [], function (Message $m) use ($to, $subject, $body, $files, $replyTo, $fromName) {

@@ -33,7 +33,7 @@
         <li>Open <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a>, create one named "Gokatale", and copy the 16 letters.</li>
         <li>Paste them as the app password here and save. Gmail sends up to about 500 emails a day.</li>
       </ol>
-      <span class="gk-badge {{ $emailReady ? 'active' : 'pending' }}">{{ $emailReady ? 'Email is set up' : 'Email not set up' }}</span>
+      <span class="gk-badge {{ $emailReady && ! $emailBlocked ? 'active' : 'pending' }}">{{ $emailBlocked ? 'Email is set up, but this server cannot reach the mail server' : ($emailReady ? 'Email is set up' : 'Email not set up') }}</span>
       <form method="post" action="{{ route('admin.settings.test-email') }}" style="display:flex;gap:8px;margin-top:12px">@csrf
         <input type="email" name="to" placeholder="Send a test to..." required value="{{ old('to', $values['support_email']) }}"><button class="gk-btn gk-btn-ghost gk-btn-sm">Test</button>
       </form>

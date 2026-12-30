@@ -19,6 +19,9 @@ Route::controller(SiteController::class)->group(function () {
     // People who need software made for them; the super admin sees the requests.
     Route::get('/custom-software', [\App\Http\Controllers\Site\CustomSoftwareController::class, 'show'])->name('custom');
     Route::post('/custom-software', [\App\Http\Controllers\Site\CustomSoftwareController::class, 'store'])->middleware('plain')->middleware('throttle:5,10')->name('custom.store');
+    Route::view('/terms', 'site.terms')->name('terms');
+    Route::view('/privacy', 'site.privacy')->name('privacy');
+    Route::redirect('/help', '/tutorials');
     Route::get('/signup', 'signup')->name('signup');
     Route::post('/signup', 'store')->middleware('plain')->middleware('throttle:10,1')->name('signup.store');
     Route::get('/welcome', 'welcome')->name('welcome');

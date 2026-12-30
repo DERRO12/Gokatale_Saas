@@ -109,6 +109,7 @@
       <h3 style="font-size:16px">Owner password</h3>
       <form method="post" action="{{ route('admin.restaurants.owner-password', $c) }}" style="display:flex;gap:8px">@csrf
         <input type="text" name="password" minlength="8" placeholder="New password" required><button class="gk-btn gk-btn-ghost">Set</button></form>
+      <p class="gk-help" style="margin:10px 0 0">Only for an owner who writes or calls from {{ $c->owner_phone ?: $c->owner_email }}. Anyone else could be trying to get into this business.</p>
     </div>
     <div class="gk-card">
       <h3 style="font-size:16px">Account</h3>

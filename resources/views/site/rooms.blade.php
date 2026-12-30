@@ -57,7 +57,7 @@ button,.btn{display:inline-block;border:0;border-radius:12px;background:var(--c)
     </section>
   @endforeach
 @endif
-<footer>Rooms by <a href="{{ url('/') }}">Gokatale POS</a></footer>
+<footer>Rooms by <a href="{{ url('/') }}">Gokatale POS</a> · <a href="{{ route('privacy') }}">Privacy</a></footer>
 </div></main>
 <script>document.querySelectorAll('[data-ask]').forEach(function(b){b.onclick=function(){var f=document.getElementById('ask'+b.dataset.ask);f.hidden=!f.hidden;if(!f.hidden)f.elements.guest_name.focus()}})</script>
 </body>

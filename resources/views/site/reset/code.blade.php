@@ -15,7 +15,8 @@
         <div class="gk-field"><label for="password_confirmation">New password again</label><input id="password_confirmation" type="password" name="password_confirmation" required minlength="8" maxlength="25" autocomplete="new-password"></div>
         <button class="gk-btn gk-btn-primary gk-btn-block" type="submit">Save new password</button>
       </form>
-      <p class="gk-help" style="margin-top:18px">No code after a few minutes? Check spam, then <a href="{{ route('password.request') }}">ask for a new code</a>, or contact support.</p>
+      <p class="gk-help" style="margin-top:18px">No code after a few minutes? Check spam, then <a href="{{ route('password.request') }}">ask for a new code</a>.</p>
+      @include('site.reset._help', ['main' => false])
     </div>
   </main>
 </div>
