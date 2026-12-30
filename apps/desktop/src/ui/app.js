@@ -85,12 +85,16 @@
     $('login').hidden = true; $('till').hidden = false;
     prepareCatalog();
     held = await gk.call('held:list');
-    cart = newCart();
+    // A sale that was open when the app closed (power cut, restart) is still there.
+    const left = S.cart; S.cart = null;
+    cart = left && left.items && left.items.length ? { ...newCart(), ...left } : newCart();
     restoreStaff();
     renderHeader(); renderStatus(); renderCats(); renderItems(); renderTypes(); renderCart();
     if ($('lock').hidden) $('search').focus();
     checkPrinters(false);
     showUpdate(await gk.call('update:state'));
+    if (S.recovered) { modal('The till\'s database was repaired', '<p>The file on this computer was damaged, for example by a power cut. ' + (S.recovered === 'backup' ? 'The till went back to its last daily copy.' : 'The till started with a new one.')
+      + '</p><p>Please compare today\'s sales here with the back office. The damaged file was kept, so call support if a sale is missing.</p>'); S.recovered = ''; }
   }
 
   /* ------------------------------------------------------------- printers (as in Rojey POS) */
@@ -282,7 +286,13 @@
 
   function totals() { return GkCalc.totals({ ...cart, order_type: orderType() }, co()); }
 
+  let cartSaved = '';
+  function keepCart() {
+    const c = cart.items.length ? cart : null, s = JSON.stringify(c);
+    if (s !== cartSaved) { cartSaved = s; gk.call('cart:save', c); }
+  }
   function renderCart() {
+    keepCart();
     const t = totals();
     $('lines').innerHTML = cart.items.length ? t.lines.map((l, i) => `<div class="line">
         <div><div class="nm">${esc(l.name)}</div>${(l.mods || []).length ? `<div class="nt">+ ${esc(l.mods.map((x) => x.name).join(', '))}</div>` : ''}<div class="nt" data-note="${i}">${l.note ? '✎ ' + esc(l.note) : money(l.price) + ' · add note'}${l.sent ? ' · sent to kitchen' : ''}</div></div>
@@ -291,7 +301,11 @@
       : '<div class="empty">Tap an item to start a sale.</div>';
     $('lines').querySelectorAll('[data-inc]').forEach((b) => b.onclick = () => { const l = cart.items[b.dataset.inc]; if (room(l.id, Number(l.qty) + 1, l)) l.qty = Number(l.qty) + 1; renderCart(); });
     $('lines').querySelectorAll('[data-dec]').forEach((b) => b.onclick = () => { const l = cart.items[b.dataset.dec]; l.qty = Number(l.qty) - 1; if (l.qty <= 0) cart.items.splice(b.dataset.dec, 1); renderCart(); });
-    $('lines').querySelectorAll('[data-qty]').forEach((inp) => inp.onchange = () => { const v = Number(inp.value); const l = cart.items[inp.dataset.qty]; if (v > 0) { if (room(l.id, v, l)) l.qty = Math.round(v * 1000) / 1000; } else cart.items.splice(inp.dataset.qty, 1); renderCart(); });
+    $('lines').querySelectorAll('[data-qty]').forEach((inp) => inp.onchange = () => { const v = Number(inp.value); const l = cart.items[inp.dataset.qty];
+      // A barcode scanned while the cursor stood in the quantity is an item, not a number of pieces.
+      const scanned = inp.value.trim().length > 5 && allMenus.find((m) => String(m.code || '').toLowerCase() === inp.value.trim().toLowerCase());
+      if (scanned) { renderCart(); add(scanned.id); $('search').focus(); return; }
+      if (v > 99999) { toast('That quantity is too big.', 'error'); renderCart(); return; } if (v > 0) { if (room(l.id, v, l)) l.qty = Math.round(v * 1000) / 1000; } else cart.items.splice(inp.dataset.qty, 1); renderCart(); });
     $('lines').querySelectorAll('[data-note]').forEach((d) => d.onclick = () => noteDialog(Number(d.dataset.note)));
     $('tSub').textContent = money(t.sub);
     $('tDisc').textContent = t.discount ? '−' + money(t.discount) : money(0);
@@ -420,9 +434,13 @@
 
   /* ------------------------------------------------------------- payment */
 
+  // Loyalty points need the website's count of them, so they are taken there.
+  const payMethods = () => (cat.payment_methods || []).filter((m) => !/loyal|points/i.test(m.name));
+  const named = () => !!cart.customer && String(cart.customer.id) !== String(co().default_customer) && !/^walk-?\s?in\b/i.test(cart.customer.name);
+
   function payDialog() {
     if (!cart.items.length) return;
-    const t = totals(), methods = (cat.payment_methods || []).length ? cat.payment_methods : [{ id: co().default_payment || 1, name: 'Cash' }];
+    const t = totals(), methods = payMethods().length ? payMethods() : [{ id: co().default_payment || 1, name: 'Cash' }];
     let method = methods.find((m) => String(m.id) === String(co().default_payment)) || methods[0];
     const notes = (cat.denominations || []).map((d) => Number(d.amount)).filter((n) => n > t.total).slice(0, 5);
     modal('Payment', `<div class="pay-total">${money(t.total)}</div>
@@ -433,7 +451,7 @@
       <div id="splitBox" hidden><div class="list">${methods.map((m) => `<div><span class="grow">${esc(m.name)}</span><input data-split="${esc(m.id)}" type="number" min="0" step="any" placeholder="0" style="max-width:160px"></div>`).join('')}</div></div>
       <div class="change" id="chg"><span>Change</span><b>${money(0)}</b></div>
       <label class="muted small" ${retail() ? 'hidden' : ''}><input type="checkbox" id="payKot" style="width:auto"> Also send new items to the kitchen</label>
-      <div class="split"><button class="btn" id="pCancel">Cancel</button><button class="btn primary big" id="pOk">Complete sale (Enter)</button></div>`, (b) => {
+      <div class="split"><button class="btn" id="pCancel">Cancel</button>${named() ? '<button class="btn warn big" id="pCredit">Sell on credit</button>' : ''}<button class="btn primary big" id="pOk">Complete sale (Enter)</button></div>`, (b) => {
       const given = b.querySelector('#given');
       let split = false;
       const splitRows = () => [...b.querySelectorAll('[data-split]')].map((i) => ({ m: methods.find((x) => String(x.id) === i.dataset.split), amount: Number(i.value) || 0 })).filter((r) => r.amount > 0);
@@ -458,10 +476,12 @@
       given.oninput = draw; given.select(); given.focus(); draw();
       const kotBox = b.querySelector('#payKot'); if (kotBox) kotBox.checked = !retail() && S.printKot && cart.items.some((l) => !l.sent);
       b.querySelector('#pCancel').onclick = closeModal;
-      const ok = async () => {
-        const g = Math.max(0, received());
-        if (g < t.total && (!cart.customer || String(cart.customer.id) === String(co().default_customer))) return toast('For a sale on credit, choose the customer first.', 'error');
-        const btn = b.querySelector('#pOk'); btn.disabled = true;
+      const ok = async (credit) => {
+        // On credit: what was typed below the total is paid now, the rest is owed. The untouched full amount means nothing is paid.
+        const g = credit === true && !split && received() >= t.total ? 0 : Math.max(0, received());
+        if (credit === true && g >= t.total) return toast('The whole amount is typed as paid. Press Complete sale.', 'error');
+        if (g < t.total && !named()) return toast('For a sale on credit, choose the customer first.', 'error');
+        const btn = b.querySelector('#pOk'); if (btn.disabled) return; btn.disabled = true;
         const fresh = cart.items.filter((l) => !l.sent);
         // Amounts applied to the bill: any change comes out of the cash part (or the first method).
         let payments;
@@ -470,7 +490,7 @@
           const cashFirst = [...rows].sort((a, z) => (/cash/i.test(z.m.name) ? 1 : 0) - (/cash/i.test(a.m.name) ? 1 : 0));
           cashFirst.forEach((r) => { const take = Math.min(change, r.amount); r.amount -= take; change -= take; });
           payments = rows.filter((r) => r.amount > 0).map((r) => ({ id: r.m.id, name: r.m.name, amount: r.amount }));
-          if (!payments.length) return toast('Type the amount paid with each method.', 'error');
+          if (!payments.length && credit !== true) { btn.disabled = false; return toast('Type the amount paid with each method.', 'error'); }
         } else payments = [{ id: method.id, name: method.name, amount: Math.min(g, t.total) }];
         const r = await gk.call('sale:save', { ...cart, staff, order_type: orderType(), given: g, payments,
           sendKot: !!(kotBox && kotBox.checked && fresh.length) });
@@ -480,7 +500,8 @@
         toast('Sale ' + r.sale_no + ' saved' + (r.change > 0 ? ' · change ' + money(r.change) : ''));
         cart = newCart(); renderTypes(); renderItems(); renderCart(); renderStatus();
       };
-      b.querySelector('#pOk').onclick = ok;
+      b.querySelector('#pOk').onclick = () => ok();
+      if (b.querySelector('#pCredit')) b.querySelector('#pCredit').onclick = () => ok(true);
       given.onkeydown = (e) => { if (e.key === 'Enter') ok(); };
     });
   }
@@ -508,7 +529,7 @@
 
   /* ------------------------------------------------------------- staff lock (PINs from the back office: Users) */
 
-  const pinStaff = () => (cat.staff || []).filter((u) => u.login_pin);
+  const pinStaff = () => (cat.staff || []).filter((u) => u.has_pin);
   function restoreStaff() {
     try { const s0 = JSON.parse(localStorage.getItem('gk_staff') || 'null'); staff = s0 && pinStaff().some((u) => String(u.id) === String(s0.id)) ? s0 : null; } catch (e) { staff = null; }
     if (localStorage.getItem('gk_locked') === '1' && pinStaff().length) lock();
@@ -524,15 +545,14 @@
     $('lockErr').hidden = true; $('lockPin').value = ''; $('lock').hidden = false;
     setTimeout(() => $('lockPin').focus(), 50);
   }
-  $('lockPin').onkeydown = (e) => {
+  $('lockPin').onkeydown = async (e) => {
     if (e.key !== 'Enter') return;
-    const pin = $('lockPin').value.trim();
-    const u = pinStaff().find((x) => String(x.login_pin) === pin && (!lockPick || String(x.id) === String(lockPick.id)));
-    if (!u) { $('lockErr').textContent = 'Wrong PIN.'; $('lockErr').hidden = false; $('lockPin').value = ''; return; }
-    staff = { id: u.id, name: u.full_name };
+    const u = await gk.call('staff:pin', lockPick ? lockPick.id : null, $('lockPin').value);
+    if (!u.ok) { $('lockErr').textContent = u.error; $('lockErr').hidden = false; $('lockPin').value = ''; return; }
+    staff = { id: u.id, name: u.name };
     localStorage.setItem('gk_staff', JSON.stringify(staff)); localStorage.removeItem('gk_locked');
     $('lock').hidden = true; renderHeader(); $('search').focus();
-    toast('Selling as ' + u.full_name);
+    toast('Selling as ' + u.name);
   };
   $('lockBtn').onclick = () => lock();
 
@@ -585,6 +605,8 @@
     if ($('till').hidden || !$('lock').hidden) return;
     if (e.key === 'Escape' && !$('modal').hidden) { closeModal(); return; }
     if (!$('modal').hidden) return;
+    // Typing or scanning always goes to the search box, also just after an item or a button was tapped.
+    if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.altKey && !e.metaKey && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { $('search').value = ''; $('search').focus(); }
     if (e.key === 'F2') { e.preventDefault(); $('search').focus(); $('search').select(); }
     if (e.key === 'F8') { e.preventDefault(); payDialog(); }
     if (e.key === 'F9') { e.preventDefault(); gk.call('sync:now').then((s) => { S = s; renderStatus(); }); }

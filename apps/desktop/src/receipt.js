@@ -50,7 +50,7 @@ function receipt(sale, cat, opts = {}) {
       ${Number(o.due_amount) ? `${pays ? '' : `<tr><td>Paid</td><td class="r">${money(0, co)}</td></tr>`}<tr class="b"><td>Still to pay</td><td class="r">${money(o.due_amount, co)}</td></tr>` : ''}</table>
     ${Number(o.due_amount) ? '<div class="c muted" style="margin-top:34px;border-top:1px solid #000;padding-top:2px">Customer\'s name and signature</div>' : ''}
     <div class="line"></div>
-    ${co.invoice_footer ? `<div class="c">${esc(co.invoice_footer)}</div>` : ''}
+    ${co.invoice_footer ? `<div class="c">${esc(co.gk_business_type === 'retail' ? co.invoice_footer.replace('dining with us', 'shopping with us') : co.invoice_footer)}</div>` : ''}
     ${opts.copy ? '<div class="c b">COPY</div>' : ''}
     <div class="c muted" style="margin-top:4px">Powered by Gokatale POS · gokatale.tech</div>`;
   return page(co.print_format_invoice, body);

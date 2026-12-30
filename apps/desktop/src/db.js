@@ -3,11 +3,49 @@
 // (held) orders, and every sale until the website has confirmed it.
 const { DatabaseSync } = require('node:sqlite');
 const path = require('path');
+const fs = require('fs');
 
 class Db {
   constructor(dir) {
     this.file = path.join(dir, 'gokatale.db');
+    this.dir = dir;
+    this.recovered = '';        // set when the database was damaged: 'backup' or 'empty'
+    try { this.open(); } catch (e) { this.recover(e); }
+  }
+
+  open() {
     this.d = new DatabaseSync(this.file);
+    try { this.prepare(); } catch (e) { try { this.d.close(); } catch (x) {} throw e; }
+  }
+
+  // A power cut or a bad disk can damage the file. The till must still open: the damaged file is put aside (never deleted),
+  // the last daily copy takes its place, or an empty database. Sales sent twice are counted once by the website (uid).
+  recover(err) {
+    const at = Date.now();
+    ['', '-wal', '-shm'].forEach((x) => { if (fs.existsSync(this.file + x)) fs.renameSync(this.file + x, path.join(this.dir, 'gokatale-damaged-' + at + '.db' + x)); });
+    try { fs.appendFileSync(path.join(this.dir, 'database.log'), new Date().toISOString() + ' damaged: ' + err + '\n'); } catch (e) {}
+    this.recovered = 'empty';
+    for (const f of this.backups().reverse()) {
+      try { fs.copyFileSync(path.join(this.dir, f), this.file); this.open(); this.recovered = 'backup'; break; } catch (e) { try { fs.unlinkSync(this.file); } catch (x) {} }
+    }
+    if (this.recovered === 'empty') this.open();
+    // Receipt numbers used since that copy are not known any more: jump ahead, so none is used twice.
+    const d = new Date(), z = (n) => String(n).padStart(2, '0'), day = String(d.getFullYear()).slice(2) + z(d.getMonth() + 1) + z(d.getDate()), seq = this.get('seq') || {};
+    this.set('seq', { day, n: (seq.day === day ? seq.n : 0) + 500 });
+  }
+
+  backups() { try { return fs.readdirSync(this.dir).filter((f) => /^gokatale-copy-\d{8}\.db$/.test(f)).sort(); } catch (e) { return []; } }
+  // One copy a day, the last three days are kept.
+  backup() {
+    const f = 'gokatale-copy-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '.db';
+    if (this.backups().includes(f)) return;
+    this.d.exec("VACUUM INTO '" + path.join(this.dir, f).replace(/'/g, "''") + "'");
+    this.backups().slice(0, -3).forEach((x) => { try { fs.unlinkSync(path.join(this.dir, x)); } catch (e) {} });
+  }
+
+  prepare() {
+    const ok = this.d.prepare('PRAGMA quick_check(1)').get();
+    if (!ok || Object.values(ok)[0] !== 'ok') throw new Error('quick_check: ' + (ok ? Object.values(ok)[0] : 'no answer'));
     this.d.exec(`
       PRAGMA journal_mode = WAL;
       PRAGMA synchronous = NORMAL;
@@ -40,7 +78,7 @@ class Db {
     this.d.prepare('INSERT INTO sales (uid, sale_no, created_at, total, customer, payment, order_json) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .run(s.uid, s.sale_no, s.created_at, s.total, s.customer || '', s.payment || '', JSON.stringify(s.order));
   }
-  waitingSales(limit = 20) { return this.d.prepare("SELECT * FROM sales WHERE status IN ('waiting', 'problem') ORDER BY created_at LIMIT ?").all(limit); }
+  waitingSales(limit = 20) { return this.d.prepare("SELECT * FROM sales WHERE status IN ('waiting', 'problem') ORDER BY status = 'problem', created_at LIMIT ?").all(limit); }
   markSent(uid, serverId) { this.d.prepare("UPDATE sales SET status = 'sent', server_id = ?, error = NULL, sent_at = ? WHERE uid = ?").run(serverId, new Date().toISOString(), uid); }
   markProblem(uid, err, hard) {
     this.d.prepare('UPDATE sales SET status = ?, error = ?, tries = tries + 1 WHERE uid = ?').run(hard ? 'problem' : 'waiting', String(err).slice(0, 500), uid);
@@ -55,7 +93,7 @@ class Db {
   }
   updateOrder(uid, order) { this.d.prepare('UPDATE sales SET order_json = ? WHERE uid = ?').run(JSON.stringify(order), uid); }
   sales(day) {
-    return this.d.prepare("SELECT uid, sale_no, created_at, total, customer, payment, status, error, server_id FROM sales WHERE substr(created_at, 1, 10) = ? ORDER BY created_at DESC").all(day);
+    return this.d.prepare("SELECT uid, sale_no, created_at, total, customer, payment, status, error, server_id FROM sales WHERE date(created_at, 'localtime') = ? ORDER BY created_at DESC").all(day);
   }
   sale(uid) { const r = this.d.prepare('SELECT * FROM sales WHERE uid = ?').get(uid); return r ? { ...r, order: JSON.parse(r.order_json) } : null; }
   counts() {
@@ -79,7 +117,7 @@ class Db {
   newCustomers() { return this.d.prepare('SELECT * FROM customers_new ORDER BY created_at').all(); }
   customerSent(uid, id) { this.d.prepare('UPDATE customers_new SET server_id = ? WHERE uid = ?').run(id, uid); }
 
-  wipe() { this.d.exec('DELETE FROM catalog; DELETE FROM held; DELETE FROM customers_new;'); ['token', 'profile', 'stock', 'catalog_version'].forEach((k) => this.del(k)); }
+  wipe() { this.d.exec('DELETE FROM catalog; DELETE FROM held; DELETE FROM customers_new;'); ['token', 'profile', 'stock', 'catalog_version', 'pins', 'cart'].forEach((k) => this.del(k)); }
 }
 
 module.exports = Db;

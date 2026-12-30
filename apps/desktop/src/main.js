@@ -47,9 +47,30 @@ function saveToken(t) {
   db.set('token', v);
 }
 function token() {
-  const v = db.get('token');
+  return unlock(db.get('token'));
+}
+function unlock(v) {
   if (!v) return '';
   try { return v.startsWith('enc:') ? safeStorage.decryptString(Buffer.from(v.slice(4), 'base64')) : v.slice(4); } catch (e) { return ''; }
+}
+
+/* Staff PINs: kept encrypted by Windows, apart from the items, and never given to the till screen. It only learns who has one. */
+function takePins(cat) {
+  const pins = {};
+  (cat.staff || []).forEach((u) => { if (u.login_pin) pins[u.id] = String(u.login_pin); u.has_pin = u.login_pin ? 1 : 0; delete u.login_pin; });
+  const t = JSON.stringify(pins);
+  db.set('pins', safeStorage.isEncryptionAvailable() ? 'enc:' + safeStorage.encryptString(t).toString('base64') : 'raw:' + t);
+  return cat;
+}
+let wrongPins = 0, pinWait = 0;
+function checkPin(id, pin) {
+  if (Date.now() < pinWait) return { ok: false, error: 'Too many wrong PINs. Wait ' + Math.ceil((pinWait - Date.now()) / 1000) + ' seconds.' };
+  let pins = {};
+  try { pins = JSON.parse(unlock(db.get('pins')) || '{}'); } catch (e) {}
+  const cat = db.catalog(), u = ((cat && cat.staff) || []).find((x) => pins[x.id] && pins[x.id] === String(pin || '').trim() && (!id || String(x.id) === String(id)));
+  if (u) { wrongPins = 0; return { ok: true, id: u.id, name: u.full_name }; }
+  if (++wrongPins >= 5) { wrongPins = 0; pinWait = Date.now() + 30000; }
+  return { ok: false, error: 'Wrong PIN.' };
 }
 
 /* ------------------------------------------------------------------ website calls */
@@ -90,7 +111,7 @@ function profile() { return db.get('profile'); }
 function state() {
   return {
     signedIn: !!token() && !!profile(), profile: profile(), catalog: db.catalog(), counts: db.counts(), online, needsLogin, blocked, removed: db.get('removed'),
-    version: app.getVersion(), server: server(), lastSync: db.get('last_sync'), stock: stockNow(), printKot: cfg.printKot,
+    version: app.getVersion(), server: server(), lastSync: db.get('last_sync'), stock: stockNow(), printKot: cfg.printKot, recovered: db.recovered, cart: db.get('cart'),
   };
 }
 function push() { if (win && !win.isDestroyed()) win.webContents.send('status', { counts: db.counts(), online, needsLogin, blocked, removed: db.get('removed'), lastSync: db.get('last_sync'), stock: stockNow() }); }
@@ -138,7 +159,7 @@ async function pullCatalog() {
   if (status === 402 || status === 403) { blocked = j.error || 'Your plan does not include the app.'; push(); throw new Error(blocked); }
   if (!j.ok) throw new Error(j.error || 'Could not load items.');
   blocked = '';
-  db.saveCatalog(j);
+  db.saveCatalog(takePins(j));
   db.set('stock', j.stock ? { ...j.stock, at } : null);
   push();
   if (win && !win.isDestroyed()) win.webContents.send('catalog', db.catalog());
@@ -180,7 +201,8 @@ function saveSale(cart) {
     counter_id: counter.id, counter_name: counter.name, waiter_id: cart.staff && cart.staff.id, waiter_name: cart.staff && cart.staff.name });
   const payments = (cart.payments || []).filter((x) => Number(x.amount) > 0).map((x) => ({ name: x.name, amount: Number(x.amount) }));
   db.addSale({ uid, sale_no: o.sale_no, created_at: new Date().toISOString(), total: t.total, customer: o.customer_name,
-    payment: payments.map((x) => x.name).join(', '), order: o });
+    payment: payments.map((x) => x.name).join(', ') || 'On credit', order: o });
+  db.del('cart');
   printReceipt({ uid, order: o, payments });
   if (cart.sendKot) printKot(o);
   setTimeout(fullSync, 300);
@@ -207,7 +229,9 @@ async function syncNow() {
         order = { ...order, customer_id: map[order.customer_id] };
         db.updateOrder(s.uid, order);
       }
-      const { status, j } = await api('POST', 'pos/sales', { client_uid: s.uid, outlet_id: Number(profile().outlet_id), order });
+      let status, j;
+      try { ({ status, j } = await api('POST', 'pos/sales', { client_uid: s.uid, outlet_id: Number(profile().outlet_id), order })); }
+      catch (e) { if (e.offline) throw e; db.markProblem(s.uid, e.message, false); continue; }   // one sale never holds up the others
       if (j.ok) db.markSent(s.uid, j.sale_id);
       else if (status === 401) { needsLogin = true; break; }
       else if (status === 402) { blocked = j.error || 'Subscription ended.'; break; }
@@ -417,6 +441,8 @@ const handlers = {
     printKot(o);
     return { ok: true };
   },
+  'staff:pin': (_e, id, pin) => checkPin(id, pin),
+  'cart:save': (_e, c) => { if (c) db.set('cart', c); else db.del('cart'); return true; },
   'held:list': () => db.held(),
   'held:save': (_e, h) => { db.saveHeld(h.uid || crypto.randomUUID(), h.label, h.cart); return db.held(); },
   'held:drop': (_e, uid) => { db.dropHeld(uid); return db.held(); },
@@ -719,6 +745,10 @@ if (!app.requestSingleInstanceLock()) {
     app.setAppUserModelId('tech.gokatale.pos');
     loadCfg();
     db = new Db(app.getPath('userData'));
+    const old = db.catalog();   // saved by a version that kept PINs with the items
+    if (old && (old.staff || []).some((u) => 'login_pin' in u)) db.saveCatalog(takePins(old));
+    setTimeout(() => { try { db.backup(); } catch (e) { console.error(e); } }, 60000);
+    setInterval(() => { try { db.backup(); } catch (e) { console.error(e); } }, 6 * 3600000);
     buildMenu();
     createWindow();
     setInterval(tick, 5000);
