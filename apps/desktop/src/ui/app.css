@@ -43,8 +43,9 @@ a { color: var(--g); }
 .notice.bad { background: #fde3df; color: #7a1f14; border-color: #f2b8ae; }
 
 /* till */
-.till { display: flex; height: calc(100% - 58px); }
-#notice:not([hidden]) + .till { height: calc(100% - 58px - 40px); }
+#till { display: flex; flex-direction: column; }   /* the bar and the notice take what they need, the till gets the rest */
+#till > .bar, #till > .notice { flex-shrink: 0; }
+.till { display: flex; flex: 1; min-height: 0; }
 .catalog { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 12px 12px 0; }
 .search input { font-size: 16px; padding: 12px 14px; }
 .cats { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0; flex-shrink: 0; }
@@ -58,13 +59,13 @@ a { color: var(--g); }
 .left { display: block; margin-top: 3px; font-style: normal; font-size: 12px; font-weight: 600; color: #166534; } .left.low { color: #92400e; } .left.out { color: #b42318; }
 .empty { color: var(--m); padding: 30px; text-align: center; grid-column: 1 / -1; }
 
-.cart { width: 400px; background: #fff; border-left: 1px solid var(--line); display: flex; flex-direction: column; }
+.cart { width: 400px; min-height: 0; flex-shrink: 0; max-width: 48vw; background: #fff; border-left: 1px solid var(--line); display: flex; flex-direction: column; }
 .types { display: flex; gap: 6px; padding: 12px 12px 0; } .types:empty { display: none; }
 .types button { flex: 1; border: 1px solid var(--line); background: #fff; border-radius: 9px; padding: 8px 4px; }
 .types button.on { background: var(--gl); border-color: var(--g); color: var(--g); font-weight: 600; }
 .cart-meta { display: flex; gap: 6px; padding: 10px 12px; }
 .chip { border: 1px solid var(--line); background: var(--bg); border-radius: 99px; padding: 6px 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lines { flex: 1; overflow-y: auto; border-top: 1px solid var(--line); }
+.lines { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--line); }
 .line { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 9px 12px; border-bottom: 1px solid #eef2ef; }
 .line .nm { font-weight: 600; } .line .nt { font-size: 12px; color: var(--m); cursor: pointer; } .line .nt:hover { color: var(--g); }
 .qty { display: flex; align-items: center; gap: 4px; }

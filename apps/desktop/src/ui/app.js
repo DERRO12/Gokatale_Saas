@@ -164,8 +164,10 @@
 
   function renderStatus() {
     const p = $('syncPill'), c = S.counts || { waiting: 0, problem: 0 };
-    let cls = 'ok', text = 'Up to date' + (S.lastSync ? ' · ' + new Date(S.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
+    let cls = 'ok', text = 'Up to date' + (S.lastSync ? ' · ' + (new Date(S.lastSync).toDateString() === new Date().toDateString() ? '' : new Date(S.lastSync).toLocaleDateString([], { day: 'numeric', month: 'short' }) + ' ') + new Date(S.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
     if (S.online === false) { cls = 'off'; text = 'Offline · selling continues' + (c.waiting ? ' · ' + c.waiting + ' waiting' : ''); }
+    else if (S.needsLogin) { cls = 'bad'; text = 'Sign in again' + (c.waiting ? ' · ' + c.waiting + ' waiting' : ''); }
+    else if (S.blocked) { cls = 'bad'; text = 'Not sending' + (c.waiting ? ' · ' + c.waiting + ' waiting' : ''); }
     else if (c.problem) { cls = 'bad'; text = c.problem + ' sale' + (c.problem > 1 ? 's' : '') + ' need attention'; }
     else if (c.waiting) { cls = 'wait'; text = c.waiting + ' sale' + (c.waiting > 1 ? 's' : '') + ' waiting to send'; }
     p.className = 'pill ' + cls; p.textContent = text;
