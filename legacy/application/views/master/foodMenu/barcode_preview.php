@@ -11,10 +11,10 @@
                         ?>
                         <table class="custom_txt_4 width_unset">
                             <tr>
-                                <td class="custom_txt_5"> <span><?=$items[$i]['item_name']?></span></td>
+                                <td class="custom_txt_5"> <span><?=escape_output($items[$i]['item_name'])?></span></td>
                             </tr>
                             <tr>
-                                <td class="custom_txt_5"> <span><?=$items[$i]['code']?></span></td>
+                                <td class="custom_txt_5"> <span><?=escape_output($items[$i]['code'])?></span></td>
                             </tr>
                             <tr>
                                 <td> <img class="custom_txt_6" id="barcode<?=$items[$i]['id']?><?=$j?>"/></td>
@@ -28,7 +28,7 @@
                     ?>
                     <?php for ($j=0;$j<$items[$i]['qty'];$j++):
                     ?>
-                        <script>JsBarcode("#barcode<?=$items[$i]['id']?><?=$j?>", "<?=$items[$i]['code']?>", {  width: <?=isset($barcode_width) && $barcode_width?$barcode_width:1?>,
+                        <script>JsBarcode("#barcode<?=$items[$i]['id']?><?=$j?>", <?=json_encode((string) $items[$i]['code'], JSON_HEX_TAG)?>, {  width: <?=isset($barcode_width) && $barcode_width?$barcode_width:1?>,
                                 height: <?=isset($barcode_height) && $barcode_height?$barcode_height:30?>,
                                 fontSize:12,
                                 textMargin:-18,

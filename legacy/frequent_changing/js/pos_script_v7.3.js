@@ -11651,6 +11651,8 @@
       adjust_right_side_item_list();
   
       adjust_middle_side_cart_list();
+    }
+      // Gokatale: these were bound inside show_all_items(), so one more time after every search and sale (one Submit saved several drafts).
       $(document).on("click", ".single_table_div", function (e) {
         if ($(this).attr("data-table-checked") != "busy") {
           $(
@@ -12074,7 +12076,6 @@
   
         add_hold_by_ajax(order_object, hold_number);
       });
-    }
     $(".marquee").marquee({
       //speed in milliseconds of the marquee
       duration: 5000,
@@ -13561,32 +13562,8 @@
         focusSearch();
         
   
-      //set default order type
-        let waiter_app_status = $("#waiter_app_status").val();
-        let default_order_type = Number($("#default_order_type").val());
-        let is_self_order = $("#is_self_order").val();
+      set_default_order_type();
         let is_online_order = $("#is_online_order").val();
-        if(is_self_order=="Yes"){
-            default_order_type = 1;
-        }
-        if(waiter_app_status=="Yes"){
-            default_order_type = 1;
-        }
-  
-  
-      $(".main_top").find("button").attr("data-selected", "unselected");
-      if(default_order_type){
-          $(".selected__btn_c").each(function() {
-              let this_action = $(this);
-              if ((this_action.attr("data-id") == "dine_in_button") && default_order_type==1) {
-                  this_action.attr("data-selected", "selected");
-              } else if ((this_action.attr("data-id") == "take_away_button") && default_order_type==2) {
-                  this_action.attr("data-selected", "selected");
-              } else if ((this_action.attr("data-id") == "delivery_button") && default_order_type==3) {
-                  this_action.attr("data-selected", "selected");
-              }
-          });
-      }
         let default_customer = Number($("#default_customer_hidden").val());
         let default_waiter = Number($("#default_waiter_hidden").val());
       //set default customer
@@ -13880,6 +13857,35 @@
             }
         }
       }
+    // Gokatale: also used after saving a draft, or the next item asked for the order type (a shop has none).
+    function set_default_order_type() {
+      //set default order type
+        let waiter_app_status = $("#waiter_app_status").val();
+        let default_order_type = Number($("#default_order_type").val());
+        let is_self_order = $("#is_self_order").val();
+        let is_online_order = $("#is_online_order").val();
+        if(is_self_order=="Yes"){
+            default_order_type = 1;
+        }
+        if(waiter_app_status=="Yes"){
+            default_order_type = 1;
+        }
+  
+  
+      $(".main_top").find("button").attr("data-selected", "unselected");
+      if(default_order_type){
+          $(".selected__btn_c").each(function() {
+              let this_action = $(this);
+              if ((this_action.attr("data-id") == "dine_in_button") && default_order_type==1) {
+                  this_action.attr("data-selected", "selected");
+              } else if ((this_action.attr("data-id") == "take_away_button") && default_order_type==2) {
+                  this_action.attr("data-selected", "selected");
+              } else if ((this_action.attr("data-id") == "delivery_button") && default_order_type==3) {
+                  this_action.attr("data-selected", "selected");
+              }
+          });
+      }
+    }
     function add_hold_by_ajax(order_object, hold_number) {
       $.ajax({
         url: base_url + "Sale/add_hold_by_ajax",
@@ -13915,6 +13921,7 @@
             "unchecked"
           );
           reset_customer_waiter_to_default();
+          set_default_order_type();
         },
         error: function () {
           alert(a_error);

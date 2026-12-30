@@ -4256,7 +4256,7 @@
         if(!is_numeric($amount)){
             $amount = 0;
         }
-        $getCompanyInfo = getCompanyInfo(1);
+        $getCompanyInfo = getCompanyInfo();   // the signed-in business's own currency (this said 1, so every receipt had business 1's)
         $currency_position = $getCompanyInfo->currency_position;
         $currency = $getCompanyInfo->currency;
         $precision = $getCompanyInfo->precision;

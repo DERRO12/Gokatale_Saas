@@ -83,6 +83,7 @@ if ($this->session->flashdata('exception')) {
                      $previous_price = (array)json_decode($outlet_information->food_menu_prices);
                      foreach ($foodMenus as $ingrnts) {
                          $sale_price = isset($previous_price["tmp".$ingrnts->id]) && $previous_price["tmp".$ingrnts->id]?$previous_price["tmp".$ingrnts->id]:$ingrnts->sale_price;
+                         $sale_price = explode("||", (string) $sale_price)[0];   // saved as dine in||take away||delivery
                          ?>
                          <tr>
                              <td hidden></td>
@@ -93,7 +94,7 @@ if ($this->session->flashdata('exception')) {
                                         </div>
                                          <div class="form-group">  
                                              <label class="container"><?php echo lang('select'); ?>
-                                                 <input type="checkbox"  class="checkbox_user" data-menu_id="<?=$ingrnts->id?>" value="<?=$ingrnts->id."|".$ingrnts->name."|".$ingrnts->code."|".$sale_price?>" name="food_menu_id[]"?>
+                                                 <input type="checkbox"  class="checkbox_user" data-menu_id="<?=$ingrnts->id?>" value="<?=escape_output($ingrnts->id."|".str_replace("|", " ", $ingrnts->name)."|".str_replace("|", " ", $ingrnts->code)."|".$sale_price)?>" name="food_menu_id[]"?>
                                                  <span class="checkmark"></span>
                                              </label>
                                             </div>
