@@ -1,4 +1,4 @@
-@extends('layouts.site', ['title' => $lesson['title'].' (video) | '.$platform['name'], 'description' => $lesson['about'], 'crumbs' => [['Tutorials', route('tutorials.index')], [$lesson['title'], $lesson['url']]], 'schema' => [\App\Services\Tutorials::schema($lesson)], 'image' => $lesson['image'], 'imageAlt' => $lesson['title'], 'ogType' => 'video.other', 'ogExtra' => ['og:video' => $lesson['embed'], 'og:video:type' => 'text/html', 'og:video:width' => '1280', 'og:video:height' => '720']])
+@extends('layouts.site', ['title' => $lesson['title'].' (video) | '.$platform['name'], 'description' => $lesson['about'], 'crumbs' => [['Tutorials', route('tutorials.index')], [$lesson['title'], $lesson['url']]], 'schema' => [\App\Services\Tutorials::schema($lesson)], 'image' => $lesson['image'], 'imageAlt' => $lesson['title'], 'askCard' => false, 'ogType' => 'video.other', 'ogExtra' => ['og:video' => $lesson['embed'], 'og:video:type' => 'text/html', 'og:video:width' => '1280', 'og:video:height' => '720']])
 
 @section('content')
 @include('site.tutorials._style')

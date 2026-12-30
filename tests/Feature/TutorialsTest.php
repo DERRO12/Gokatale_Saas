@@ -37,6 +37,7 @@ class TutorialsTest extends TestCase
         foreach ($live as $l) {
             $this->assertFileExists(public_path('assets/gokatale/tutorials/'.$l['picture'].'.jpg'));
             $html = $this->get($l['url'])->assertOk()->assertSee('src="'.$l['embed'].'?rel=0"', false)->getContent();
+            $this->assertStringNotContainsString('What do you need?', $html);   // nothing may cover the video
             $video = null;
             preg_match_all('#<script type="application/ld\+json">(.*?)</script>#s', $html, $m);
             foreach ($m[1] as $json) {
