@@ -95,22 +95,22 @@ $(document).ready(function () {
           '.single_item[data-selected="selected"]'
         ).length;
         if (single_order_selected_item == 0) {
-          single_order.find(".start_cooking_button").fadeOut();
-          single_order.find(".done_cooking").fadeOut();
+          single_order.find("button.start_cooking_button").fadeOut();
+          single_order.find("button.done_cooking").fadeOut();
         }
         $(this).find(".select_single_item").prop("checked",false);
       } else {
         $(this).attr("data-selected", "selected");
         if ($(this).find(".single_item_cooking_status").html() == "Not Ready") {
-          single_order.find(".start_cooking_button").fadeIn();
+          single_order.find("button.start_cooking_button").fadeIn();
         }
         if (
           $(this).find(".single_item_cooking_status").html() == "In Preparation"
         ) {
-          single_order.find(".done_cooking").fadeIn();
+          single_order.find("button.done_cooking").fadeIn();
         }
-        single_order.find('.start_cooking_button').fadeIn();
-        single_order.find('.done_cooking').fadeIn();
+        single_order.find('button.start_cooking_button').fadeIn();
+        single_order.find('button.done_cooking').fadeIn();
         $(this).find(".select_single_item").prop("checked",true);
       }
     } else {
@@ -160,7 +160,7 @@ $(document).ready(function () {
     
   }); 
 
-  $(document).on("click", ".start_cooking_button", function () {
+  $(document).on("click", "button.start_cooking_button", function () {
     let sale_id = $(this).attr("id").substr(21);
     if ($("#single_order_" + sale_id).attr("data-order-type") == "Dine In") {
       if (
@@ -303,7 +303,7 @@ $(document).ready(function () {
     }
   });
 
-  $(document).on("click", ".done_cooking", function () {
+  $(document).on("click", "button.done_cooking", function () {
     let sale_id = $(this).attr("id").substr(13);
     if ($("#single_order_" + sale_id).attr("data-order-type") == "Dine In") {
       if (
