@@ -53,6 +53,8 @@ class RestaurantProvisioner
             foreach (['default_customer', 'default_payment', 'default_waiter', 'last_activity_at'] as $k) {
                 $template[$k] = null;
             }
+            // The platform's own mail, SMS, WhatsApp and payment accounts never go into another business.
+            $template = array_merge($template, array_intersect_key(require resource_path('gk/private_settings.php'), $template));
             $now = now();
             $company = Company::forceCreate(array_merge($template, [
                 'business_name' => $d['business_name'],

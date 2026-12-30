@@ -99,7 +99,7 @@
                     <div class="col-sm-12 mb-2 col-md-3">
                         <div class="form-group">
                             <label>&nbsp;</label>
-                            <input type="text" onfocus="select();" name="field_2_key_2" class="form-control" placeholder="Secret Key" value="<?php echo isset($paymentSetting->field_2_key_2) && $paymentSetting->field_2_key_2?$paymentSetting->field_2_key_2:set_value('field_2_key_2')?>">
+                            <input <?php echo gk_secret_attrs($paymentSetting->field_2_key_2 ?? null); ?> name="field_2_key_2" class="form-control">
                             <?php if (form_error('field_2_key_2')) { ?>
                                 <div class="alert alert-error txt-uh-21 ir_p_5">
                                     <?php echo form_error('field_2_key_2'); ?>
@@ -143,7 +143,7 @@
                     <div class="col-sm-12 mb-2 col-md-3">
                         <div class="form-group">
                             <label>&nbsp;</label>
-                            <input type="text" onfocus="select();" name="field_3_key_1" class="form-control" placeholder="Stripe API Key" value="<?php echo isset($paymentSetting->field_3_key_1) && $paymentSetting->field_3_key_1?$paymentSetting->field_3_key_1:set_value('field_3_key_1')?>">
+                            <input <?php echo gk_secret_attrs($paymentSetting->field_3_key_1 ?? null); ?> name="field_3_key_1" class="form-control">
                             <?php if (form_error('field_3_key_1')) { ?>
                                 <div class="alert alert-error txt-uh-21 ir_p_5">
                                     <?php echo form_error('field_3_key_1'); ?>
@@ -208,7 +208,7 @@
                     <div class="col-sm-12 mb-2 col-md-3">
                         <div class="form-group">
                             <label>&nbsp;</label>
-                            <input type="text" onfocus="select();" name="field_4_key_2" class="form-control" placeholder="Key Secret" value="<?php echo isset($paymentSetting->field_4_key_2) && $paymentSetting->field_4_key_2?$paymentSetting->field_4_key_2:set_value('field_4_key_2')?>">
+                            <input <?php echo gk_secret_attrs($paymentSetting->field_4_key_2 ?? null); ?> name="field_4_key_2" class="form-control">
                             <?php if (form_error('field_4_key_2')) { ?>
                                 <div class="alert alert-error txt-uh-21 ir_p_5">
                                     <?php echo form_error('field_4_key_2'); ?>
@@ -254,7 +254,7 @@
                     <div class="col-sm-12 mb-2 col-md-3">
                         <div class="form-group">
                             <label>&nbsp;</label>
-                            <input type="text" onfocus="select();" name="field_yopayments_key_2" class="form-control" placeholder="API Password" value="<?php echo isset($paymentSetting->field_yopayments_key_2) && $paymentSetting->field_yopayments_key_2?$paymentSetting->field_yopayments_key_2:set_value('field_yopayments_key_2')?>">
+                            <input <?php echo gk_secret_attrs($paymentSetting->field_yopayments_key_2 ?? null); ?> name="field_yopayments_key_2" class="form-control">
                             <?php if (form_error('field_yopayments_key_2')) { ?>
                                 <div class="alert alert-error txt-uh-21 ir_p_5">
                                     <?php echo form_error('field_yopayments_key_2'); ?>

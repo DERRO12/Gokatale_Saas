@@ -42,7 +42,7 @@
                         <div class="col-md-4">
                             <div class="form-group">
                                 <label><?php echo lang('facebook_app_secret'); ?></label>
-                                <input type="text" onfocus="select();" name="facebook_app_secret" class="form-control facebook_app_secret" placeholder="<?php echo lang('facebook_app_secret'); ?>" value="<?php echo isset($company_info->facebook_app_secret) && $company_info->facebook_app_secret?$company_info->facebook_app_secret:set_value('facebook_app_secret')?>">
+                                <input <?php echo gk_secret_attrs($company_info->facebook_app_secret ?? null); ?> name="facebook_app_secret" class="form-control facebook_app_secret">
                                 <?php if (form_error('facebook_app_secret')) { ?>
                                     <div class="alert alert-error txt-uh-21">
                                         <p><?php echo form_error('facebook_app_secret'); ?></p>
@@ -66,7 +66,7 @@
                         <div class="col-md-4">
                             <div class="form-group">
                                 <label><?php echo lang('google_client_secret_key'); ?></label>
-                                <input type="text" onfocus="select();" name="google_client_secret_key" class="form-control google_client_secret_key" placeholder="<?php echo lang('google_client_secret_key'); ?>" value="<?php echo isset($company_info->google_client_secret_key) && $company_info->google_client_secret_key?$company_info->google_client_secret_key:set_value('google_client_secret_key')?>">
+                                <input <?php echo gk_secret_attrs($company_info->google_client_secret_key ?? null); ?> name="google_client_secret_key" class="form-control google_client_secret_key">
                                 <?php if (form_error('google_client_secret_key')) { ?>
                                     <div class="alert alert-error txt-uh-21">
                                         <p><?php echo form_error('google_client_secret_key'); ?></p>

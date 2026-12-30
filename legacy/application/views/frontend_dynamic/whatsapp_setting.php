@@ -33,7 +33,7 @@
             <!-- form start -->
             <?php
                 $company_id = $this->session->userdata('company_id');
-            $company = isset($company_info) ? $company_info : getMainCompany();
+            $company = isset($company_info) ? $company_info : getCompanyInfo($company_id);
             $whatsappSettings = isset($company->whatsapp_settings) && $company->whatsapp_settings?json_decode($company->whatsapp_settings):'';
             ?>
             <?php echo form_open(base_url() . 'Frontend/whatsappSetting/'.(isset($company_id) && $company_id?$company_id:''), $arrayName = array('id' => 'add_whatsapp_setting','enctype'=>'multipart/form-data')) ?>

@@ -33,8 +33,8 @@
             <!-- form start -->
             <?php
                 $company_id = $this->session->userdata('company_id');
-            $company = getMainCompany();
-            $smtEmail = isset($company->email_settings) && $company->email_settings?json_decode($company->email_settings):'';
+            $company = getCompanyInfo($company_id);
+            $smtEmail = json_decode((string) $company->email_settings) ?: (object) array('enable_status' => '0');
             ?>
             <?php echo form_open(base_url() . 'Frontend/emailSetting/'.(isset($company_id) && $company_id?$company_id:''), $arrayName = array('id' => 'add_whitelabel','enctype'=>'multipart/form-data')) ?>
             <div class="box-body">
@@ -105,7 +105,7 @@
                     <div class="col-sm-12 mb-2 col-md-3">
                         <div class="form-group">
                             <label><?php echo lang('Password'); ?></label>
-                            <input type="text" name="password" value="<?php echo !empty($smtEmail->password)?$smtEmail->password:set_value('password')?>" placeholder="<?php echo lang('Password'); ?>" id="password" class="form-control">
+                            <input <?php echo gk_secret_attrs($smtEmail->password ?? null); ?> name="password" id="password" class="form-control">
                         </div>
                         <?php if (form_error('password')) { ?>
                             <div class="callout callout-danger my-2">

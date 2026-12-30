@@ -51,4 +51,13 @@ class SecurityTest extends TestCase
     {
         $this->get('/signup', ['X-Forwarded-Host' => 'evil.example'])->assertDontSee('evil.example');
     }
+
+    public function test_a_new_business_never_gets_the_platforms_own_accounts(): void
+    {
+        DB::table('tbl_companies')->where('id', 1)->update(['email_settings' => '{"enable_status":"1","password":"HQSECRET"}', 'payment_settings' => '{"field_yopayments_key_2":"HQSECRET"}',
+            'sms_details' => '{"field_1_1":"HQSECRET"}', 'whatsapp_settings' => '{"auth_token":"HQSECRET"}', 'whatsapp_authkey' => 'HQSECRET', 'facebook_app_secret' => 'HQSECRET']);
+        $c = app(\App\Services\RestaurantProvisioner::class)->create(['business_name' => 'Private Shop', 'owner_name' => 'Own', 'email' => 'private-shop@example.test',
+            'phone' => '256772000009', 'password' => 'Pass-1234', 'plan_id' => \App\Models\Plan::live()->firstOrFail()->id])['company'];
+        $this->assertStringNotContainsString('HQSECRET', json_encode(DB::table('tbl_companies')->where('id', $c->id)->first()));
+    }
 }

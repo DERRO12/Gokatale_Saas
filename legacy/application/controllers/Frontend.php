@@ -834,6 +834,10 @@ class Frontend extends Cl_Controller {
     } 
     public function social_login_setting(){
         $company_id = 1;
+        // One set of keys for the whole platform, kept in business 1: no other business may see or change it.
+        if ((int) $this->session->userdata('company_id') !== $company_id) redirect('overview');
+        $this->load->helper('gk');
+        gk_keep_secrets($this->Common_model->getDataById($company_id, 'tbl_companies'), array('facebook_app_secret', 'google_client_secret_key'));
         if ($this->input->post('submit')) {
             $this->form_validation->set_rules('facebook_app_id', lang('facebook_app_id'), 'max_length[500]');
             $this->form_validation->set_rules('facebook_app_secret', lang('facebook_app_secret'), 'max_length[500]');
@@ -1320,6 +1324,10 @@ class Frontend extends Cl_Controller {
     }
   
     public function paymentSetting($id = '') {
+        $id = (int) $this->session->userdata('company_id');   // always the business that is signed in
+        $this->load->helper('gk');
+        $saved = json_decode((string) getCompanyInfo($id)->payment_settings);
+        gk_keep_secrets($saved, array('field_2_key_2', 'field_3_key_1', 'field_4_key_2', 'field_yopayments_key_2'));
         if (htmlspecialcharscustom($this->input->post('submit'))) {
             $field_2  = htmlspecialcharscustom($this->input->post('field_2'));
             $field_3  = htmlspecialcharscustom($this->input->post('field_3'));
@@ -1390,14 +1398,14 @@ class Frontend extends Cl_Controller {
                 redirect('Frontend/paymentSetting');
             }else{
                 $data = array();
-                $data['paymentSetting'] = paymentSetting();
+                $data['paymentSetting'] = $saved;
                 $data['main_content'] = $this->load->view('frontend/paymentSetting', $data, TRUE);
                 $this->load->view('userHome', $data);
             }
 
         } else {
             $data = array();
-            $data['paymentSetting'] = paymentSetting();
+            $data['paymentSetting'] = $saved;
             $data['main_content'] = $this->load->view('frontend/paymentSetting', $data, TRUE);
             $this->load->view('userHome', $data);
         }
@@ -1412,6 +1420,10 @@ class Frontend extends Cl_Controller {
         if (!$this->session->has_userdata('user_id')) {
             redirect('Authentication/index');
         }
+        $id = (int) $this->session->userdata('company_id');   // always the business that is signed in
+        $this->load->helper('gk');
+        $own = getCompanyInfo($id);
+        gk_keep_secrets(json_decode((string) $own->email_settings), array('password'));
         if (htmlspecialcharscustom($this->input->post('submit'))) {
             $enable_status  = htmlspecialcharscustom($this->input->post('enable_status'));
             if($enable_status==1){
@@ -1456,6 +1468,11 @@ class Frontend extends Cl_Controller {
         }
     }
     public function whatsappSetting($id = '') {
+        $id = (int) $this->session->userdata('company_id');   // always the business that is signed in
+        $this->load->helper('gk');
+        $own = getCompanyInfo($id);
+        gk_keep_secrets(json_decode((string) $own->whatsapp_settings), array('auth_token'));
+        gk_keep_secrets($own, array('whatsapp_authkey'));
         if (htmlspecialcharscustom($this->input->post('submit'))) {
             $this->form_validation->set_rules('whatsapp_service_provider', "WhatsApp Service Provider", "required");
             

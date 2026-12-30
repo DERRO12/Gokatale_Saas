@@ -72,7 +72,7 @@
                         <div class="col-md-4">
                             <div class="form-group">
                                 <label><?php echo lang('auth_token'); ?> <span class="required_star">*</span></label>
-                                <input type="text" name="auth_token" value="<?=(isset($whatsapp_settings->auth_token) && $whatsapp_settings->auth_token?escape_output($whatsapp_settings->auth_token):set_value('auth_token'))?>" placeholder="<?php echo lang('Auth Token'); ?>" class="form-control">
+                                <input <?php echo gk_secret_attrs($whatsapp_settings->auth_token ?? null); ?> name="auth_token" class="form-control">
                             </div>
                         </div>
                         <div class="col-md-4">
@@ -98,7 +98,7 @@
                         <div class="col-md-4">
                             <div class="form-group">
                                 <label><?php echo lang('Auth Key'); ?> <span class="required_star">*</span></label>
-                                <input type="text" name="whatsapp_authkey" value="<?=(isset($company->whatsapp_authkey) && $company->whatsapp_authkey?escape_output($company->whatsapp_authkey):set_value('whatsapp_authkey'))?>" placeholder="<?php echo lang('Auth Key'); ?>" class="form-control">
+                                <input <?php echo gk_secret_attrs($company->whatsapp_authkey ?? null); ?> name="whatsapp_authkey" class="form-control">
                             </div>
                         </div>
                     </div>

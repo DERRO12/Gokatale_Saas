@@ -60,7 +60,7 @@
                             <div class="col-md-4">
                                 <div class="form-group">
                                     <label><?php echo lang('Token'); ?> <span class="required_star">*</span></label>
-                                    <input type="text" name="field_1_1" value="<?=(isset($sms_info->field_1_1) && $sms_info->field_1_1?$sms_info->field_1_1:set_value('field_1_1'))?>" onfocus="select();" placeholder="<?php echo lang('Token'); ?>" id="field_1_1" class="form-control">
+                                    <input <?php echo gk_secret_attrs($sms_info->field_1_1 ?? null); ?> name="field_1_1" id="field_1_1" class="form-control">
                                 </div>
                                 <?php if (form_error('field_1_1')) { ?>
                                     <div class="callout callout-danger my-2">
@@ -95,7 +95,7 @@
                             <div class="col-md-3">
                                 <div class="form-group">
                                     <label><?php echo lang('password'); ?> <span class="required_star">*</span></label>
-                                    <input type="text" name="field_2_1" value="<?=(isset($sms_info->field_2_1) && $sms_info->field_2_1?$sms_info->field_2_1:set_value('field_2_1'))?>" onfocus="select();" placeholder="<?php echo lang('password'); ?>" id="field_2_1" class="form-control">
+                                    <input <?php echo gk_secret_attrs($sms_info->field_2_1 ?? null); ?> name="field_2_1" id="field_2_1" class="form-control">
                                 </div>
                                 <?php if (form_error('field_2_1')) { ?>
                                     <div class="callout callout-danger my-2">

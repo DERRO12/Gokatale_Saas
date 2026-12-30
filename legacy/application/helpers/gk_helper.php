@@ -40,6 +40,27 @@ if (!function_exists('gk_e')) {
     }
 }
 
+if (!function_exists('gk_keep_secrets')) {
+    /**
+     * Saved passwords and keys are never shown again on a settings page. A box left empty keeps the saved one:
+     * it is put back in the form before the page checks and stores it. $saved: the stored settings (object or null).
+     */
+    function gk_keep_secrets($saved, array $names) {
+        foreach ($names as $n) {
+            if (isset($_POST['submit']) && (!isset($_POST[$n]) || !is_string($_POST[$n]) || trim($_POST[$n]) === '') && !empty($saved->$n)) {
+                $_POST[$n] = htmlspecialchars_decode((string) $saved->$n);   // stored escaped, and the page escapes it again
+            }
+        }
+    }
+}
+
+if (!function_exists('gk_secret_attrs')) {
+    /** Attributes of the box for a password or key: empty, and it says whether one is saved. */
+    function gk_secret_attrs($saved) {
+        return 'type="password" autocomplete="new-password" value="" placeholder="' . (!empty($saved) ? 'Saved. Type a new one to replace it' : 'Not set yet') . '"';
+    }
+}
+
 if (!function_exists('gk_money')) {
     function gk_money($amount, $currency = null) {
         $currency = $currency ?: gk_setting('currency', 'UGX');
@@ -257,6 +278,8 @@ if (!function_exists('gk_provision_restaurant')) {
 
         // Company row: start from the platform company's settings so every Restora feature has sane defaults.
         unset($template['id']);
+        // The platform's own mail, SMS, WhatsApp and payment accounts never go into another business.
+        $template = array_merge($template, array_intersect_key(require FCPATH . '../resources/gk/private_settings.php', $template));
         $company = array_merge($template, array(
             'business_name' => $d['business_name'],
             'short_name' => substr($d['business_name'], 0, 30),

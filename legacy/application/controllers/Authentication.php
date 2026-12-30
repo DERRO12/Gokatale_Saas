@@ -1418,6 +1418,9 @@ class Authentication extends Cl_Controller {
             redirect('Authentication/index');
         }
         $company_id = $this->session->userdata('company_id');
+        $id = (int) $company_id;   // always the business that is signed in
+        $this->load->helper('gk');
+        gk_keep_secrets(json_decode((string) getCompanyInfo($id)->sms_details), array('field_1_1', 'field_2_1'));
 
         if (htmlspecialcharscustom($this->input->post('submit'))) {
 
