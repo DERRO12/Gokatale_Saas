@@ -107,6 +107,15 @@
                             </div>
                         <?php } ?>
                     </div>
+                    <?php if (gk_may_set_opening('customer')) { ?>
+                    <div class="col-sm-12 mb-2 col-md-4">
+                        <div class="form-group mb-2">
+                            <label>Opening balance</label>
+                            <input type="text" inputmode="decimal" name="opening_balance" class="form-control" placeholder="0" value="<?php echo set_value('opening_balance'); ?>">
+                            <small>What this customer already owed you before Gokatale, at this outlet. It is not counted as a sale.</small>
+                        </div>
+                    </div>
+                    <?php } ?>
                     <div class="clearfix"></div>
                     <?php if(collectGST()=="Yes"){?>
                         <div class="col-sm-12 mb-2 col-md-4">

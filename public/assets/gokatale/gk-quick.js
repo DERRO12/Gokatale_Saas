@@ -74,7 +74,7 @@
           var row = tpl.content.firstElementChild.cloneNode(true); fill(row, r); list.insertBefore(row, sec.querySelector('.gk-q-empty'));
           row.classList.add('fresh'); if (isArea) syncAreas('add', r.id, r.area_name);
         });
-        form.querySelectorAll('input[type="text"]').forEach(function (i) { i.value = ''; });
+        form.querySelectorAll('input[type="text"], input[name="opening"]').forEach(function (i) { i.value = ''; });
         var c = form.querySelector('[name="count"]'); if (c) c.value = 1;
         count(sec); toast(j.message); var f = form.querySelector('input'); if (f) f.focus();
       });

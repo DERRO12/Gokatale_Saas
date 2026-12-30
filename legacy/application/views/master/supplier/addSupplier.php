@@ -81,6 +81,15 @@
                         </div>
                         <?php } ?>
                     </div>
+                <?php if (gk_may_set_opening('supplier')) { ?>
+                    <div class="col-sm-12 mb-2 col-md-6">
+                        <div class="form-group mb-2">
+                            <label>Opening balance</label>
+                            <input type="text" inputmode="decimal" name="opening_balance" class="form-control" placeholder="0" value="<?php echo set_value('opening_balance'); ?>">
+                            <small>What you already owed this supplier before Gokatale, at this outlet. It is not counted as a purchase.</small>
+                        </div>
+                    </div>
+                    <?php } ?>
                 </div>
             </div>
             <!-- /.box-body -->

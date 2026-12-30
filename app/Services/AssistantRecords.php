@@ -52,14 +52,7 @@ class AssistantRecords
     /** @return Collection<int, float> customer id => what they owe (below 0: they paid ahead) */
     private function owing(): Collection
     {
-        require_once resource_path('gk/dues.php');
-        $in = implode(',', array_map('intval', $this->outlets));
-
-        return collect(DB::select("SELECT who, ROUND(SUM(amount),2) owed FROM (
-            SELECT customer_id who, SUM(due_amount) amount FROM tbl_sales WHERE outlet_id IN ($in) AND del_status='Live' AND order_status=3 GROUP BY customer_id
-            UNION ALL SELECT customer_id, SUM(total) FROM gk_docs WHERE outlet_id IN ($in) AND ".gk_invoiced_where()." GROUP BY customer_id
-            UNION ALL SELECT customer_id, -SUM(amount) FROM tbl_customer_due_receives WHERE outlet_id IN ($in) AND del_status='Live' GROUP BY customer_id) x WHERE who > 0 GROUP BY who"))
-            ->pluck('owed', 'who')->map(fn ($v) => (float) $v);
+        return Dues::balances('customer', $this->outlets);
     }
 
     public function customersOwing(): array
@@ -90,7 +83,7 @@ class AssistantRecords
         $this->need('customers');
         $c = DB::table('tbl_customers')->where('company_id', $this->t->company->id)->where('id', $id)->first();
         $sales = DB::table('tbl_sales')->where('customer_id', $id)->whereIn('outlet_id', $this->outlets)->where('del_status', 'Live')->where('order_status', 3);
-        $debts = (clone $sales)->where('due_amount', '>', 0)->orderBy('id')->get([DB::raw('NULL as doc'), 'customer_id as who', 'outlet_id', 'sale_date as day', 'due_amount as amount', 'sale_no as number'])
+        $debts = Dues::openingDebts('customer', [$id], $this->outlets)->concat((clone $sales)->where('due_amount', '>', 0)->orderBy('id')->get([DB::raw('NULL as doc'), 'customer_id as who', 'outlet_id', 'sale_date as day', 'due_amount as amount', 'sale_no as number']))
             ->concat(DB::table('gk_docs')->where('customer_id', $id)->whereIn('outlet_id', $this->outlets)->where('kind', 'invoice')->where('status', '!=', 'cancelled')->where('del_status', 'Live')
                 ->orderBy('id')->get(['id as doc', 'customer_id as who', 'outlet_id', 'doc_date as day', 'total as amount', 'number']));
         $paid = DB::table('tbl_customer_due_receives')->where('customer_id', $id)->whereIn('outlet_id', $this->outlets)->where('del_status', 'Live')->orderByDesc('only_date')->orderByDesc('id')
@@ -109,12 +102,7 @@ class AssistantRecords
 
     private function owedToSuppliers(): Collection
     {
-        $in = implode(',', array_map('intval', $this->outlets));
-
-        return collect(DB::select("SELECT who, ROUND(SUM(amount),2) owed FROM (
-            SELECT supplier_id who, SUM(due) amount FROM tbl_purchase WHERE outlet_id IN ($in) AND del_status='Live' GROUP BY supplier_id
-            UNION ALL SELECT supplier_id, -SUM(amount) FROM tbl_supplier_payments WHERE outlet_id IN ($in) AND del_status='Live' GROUP BY supplier_id) x WHERE who > 0 GROUP BY who"))
-            ->pluck('owed', 'who')->map(fn ($v) => (float) $v);
+        return Dues::balances('supplier', $this->outlets);
     }
 
     public function supplier(int $id): array
@@ -122,7 +110,7 @@ class AssistantRecords
         $this->need('suppliers');
         $s = DB::table('tbl_suppliers')->where('company_id', $this->t->company->id)->where('id', $id)->first();
         $in = DB::table('tbl_purchase')->where('supplier_id', $id)->whereIn('outlet_id', $this->outlets)->where('del_status', 'Live');
-        $debts = (clone $in)->where('due', '>', 0)->orderBy('id')->get(['gk_doc_id as doc', 'supplier_id as who', 'outlet_id', 'date as day', 'due as amount', 'reference_no as number', 'gk_supplier_invoice as theirs']);
+        $debts = Dues::openingDebts('supplier', [$id], $this->outlets)->concat((clone $in)->where('due', '>', 0)->orderBy('id')->get(['gk_doc_id as doc', 'supplier_id as who', 'outlet_id', 'date as day', 'due as amount', 'reference_no as number', 'gk_supplier_invoice as theirs']));
         $paid = DB::table('tbl_supplier_payments')->where('supplier_id', $id)->whereIn('outlet_id', $this->outlets)->where('del_status', 'Live')->orderByDesc('date')->orderByDesc('id')
             ->get(['gk_doc_id as doc', DB::raw('NULL as booking'), 'supplier_id as who', 'outlet_id', 'amount', 'date as day']);
         $goods = DB::table('tbl_purchase_ingredients as p')->join('tbl_ingredients as i', 'i.id', '=', 'p.ingredient_id')->whereIn('p.purchase_id', (clone $in)->select('id'))->where('p.del_status', 'Live')

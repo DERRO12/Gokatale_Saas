@@ -913,6 +913,35 @@
         return $main_row;
 
     }
+    /** Gokatale: what a customer owed, or the business owed a supplier, before it started with the system (this outlet). */
+    function gk_opening_balance($kind, $id) {
+        $CI = & get_instance();
+        require_once FCPATH . '../resources/gk/dues.php';
+        return (float) $CI->db->query("SELECT SUM(amount) a FROM gk_opening_balances WHERE " . gk_opening_where($kind, (int) $CI->session->userdata('outlet_id')) . " AND person_id=?", array((int) $id))->row()->a;
+    }
+    /** Changing a debt is for people who may see the balances, so a cashier cannot make one smaller. */
+    function gk_may_set_opening($kind) {
+        return checkAccess($kind === 'supplier' ? 183 : 185, 'view');
+    }
+    function gk_set_opening_balance($kind, $id, $amount) {
+        $CI = & get_instance();
+        $amount = max(0, round((float) str_replace(array(',', ' '), '', (string) $amount), 2));
+        $was = gk_opening_balance($kind, $id);
+        $company_id = (int) $CI->session->userdata('company_id');
+        $outlet_id = (int) $CI->session->userdata('outlet_id');
+        if (!$outlet_id || abs($was - $amount) < 0.005 || !gk_may_set_opening($kind)) return;
+        $person = $CI->db->query("SELECT name FROM " . ($kind === 'supplier' ? 'tbl_suppliers' : 'tbl_customers') . " WHERE id=? AND company_id=?", array((int) $id, $company_id))->row();
+        if (!$person || $person->name === 'Walk-in Customer') return;
+        $CI->db->query(gk_opening_save_sql(), array($company_id, $outlet_id, $kind, (int) $id, $amount, date('Y-m-d'), (int) $CI->session->userdata('user_id')));
+        putAuditLog($CI->session->userdata('user_id'), 'Opening balance of ' . $person->name . ': ' . number_format($was) . ' to ' . number_format($amount), 'Opening balance', date('Y-m-d H:i:s'));
+    }
+    /** Why this customer or supplier cannot be deleted yet, or ''. */
+    function gk_opening_stops_delete($kind, $id) {
+        $CI = & get_instance();
+        require_once FCPATH . '../resources/gk/dues.php';
+        $open = $CI->db->query("SELECT 1 FROM gk_opening_balances WHERE " . gk_opening_where($kind) . " AND person_id=? AND company_id=?", array((int) $id, (int) $CI->session->userdata('company_id')))->row();
+        return $open ? 'There is an opening balance for this ' . $kind . '. Set it to 0 first, then delete.' : '';
+    }
     function getCustomerDue($customer_id) {
         $CI = & get_instance();
         $outlet_id = $CI->session->userdata('outlet_id');
@@ -939,6 +968,9 @@
             require_once FCPATH . '../resources/gk/dues.php';   // Gokatale: invoices are owed too
             foreach ($CI->db->query("SELECT customer_id, SUM(total) as due FROM gk_docs WHERE " . gk_invoiced_where($outlet_id) . " GROUP BY customer_id")->result() as $row) {
                 $due_by_customer[$row->customer_id] = (isset($due_by_customer[$row->customer_id]) ? $due_by_customer[$row->customer_id] : 0) + (float)$row->due;
+            }
+            foreach ($CI->db->query("SELECT person_id, SUM(amount) as due FROM gk_opening_balances WHERE " . gk_opening_where('customer', $outlet_id) . " GROUP BY person_id")->result() as $row) {
+                $due_by_customer[$row->person_id] = (isset($due_by_customer[$row->person_id]) ? $due_by_customer[$row->person_id] : 0) + (float)$row->due;
             }
             $payment_by_customer = array();
             foreach ($payment_rows as $row) {

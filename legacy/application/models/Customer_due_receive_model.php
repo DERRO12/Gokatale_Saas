@@ -28,7 +28,7 @@ class Customer_due_receive_model extends CI_Model {
         $customer_payment = $this->db->query("SELECT SUM(amount) as amount FROM tbl_customer_due_receives WHERE customer_id=".(int) $customer_id." and outlet_id=".(int) $outlet_id." and del_status='Live'")->row();
         require_once FCPATH . '../resources/gk/dues.php';   // Gokatale: invoices are owed too
         $invoiced = $this->db->query("SELECT SUM(total) as due FROM gk_docs WHERE customer_id=" . (int) $customer_id . " AND " . gk_invoiced_where($outlet_id))->row();
-        $remaining_due = $customer_due->due + $invoiced->due - $customer_payment->amount;
+        $remaining_due = gk_opening_balance('customer', $customer_id) + $customer_due->due + $invoiced->due - $customer_payment->amount;
         return $remaining_due;
  
     }

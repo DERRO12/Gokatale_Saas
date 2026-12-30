@@ -120,7 +120,7 @@ class Paperwork
         return [$bytes, 'Receipt-'.$sale->sale_no.'.pdf'];
     }
 
-    /** What a customer owes an outlet: sales on credit and invoices less what they paid later. With $upTo, as it was right after that payment. */
+    /** What a customer owes an outlet: an opening balance, sales on credit and invoices less what they paid later. With $upTo, as it was right after that payment. */
     public static function balance(int $customer, int $outlet, ?object $upTo = null): float
     {
         $when = $upTo ? ($upTo->date ?: $upTo->only_date.' 23:59:59') : null;
@@ -128,6 +128,7 @@ class Paperwork
             ->when($when, fn ($q) => $q->whereRaw('COALESCE(date_time, sale_date) <= ?', [$when]))->sum('due_amount');
         require_once resource_path('gk/dues.php');
         $sales += DB::table('gk_docs')->whereRaw(gk_invoiced_where($outlet))->where('customer_id', $customer)->when($when, fn ($q) => $q->where('created_at', '<=', $when))->sum('total');
+        $sales += DB::table('gk_opening_balances')->whereRaw(gk_opening_where('customer', $outlet))->where('person_id', $customer)->when($when, fn ($q) => $q->where('created_at', '<=', $when))->sum('amount');
         $paid = DB::table('tbl_customer_due_receives')->where('customer_id', $customer)->where('outlet_id', $outlet)->where('del_status', 'Live')
             ->when($upTo, fn ($q) => $q->where(fn ($w) => $w->whereRaw("COALESCE(NULLIF(date, ''), only_date) < ?", [$upTo->date ?: $upTo->only_date])->orWhere(fn ($x) => $x->whereRaw("COALESCE(NULLIF(date, ''), only_date) = ?", [$upTo->date ?: $upTo->only_date])->where('id', '<=', $upTo->id))))->sum('amount');
 

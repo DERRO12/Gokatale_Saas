@@ -2,13 +2,31 @@
 
 /**
  * What customers owe on invoices. Used by the Laravel pages and the older ones, so that every screen shows the same
- * balance: credit sales + invoices - what the customer paid (tbl_customer_due_receives, invoice payments included).
+ * balance: opening balance + credit sales + invoices - what the customer paid (tbl_customer_due_receives, invoice payments included).
  */
 if (! function_exists('gk_invoiced_where')) {
     /** The invoices a customer has to pay, for "FROM gk_docs WHERE ...". */
     function gk_invoiced_where($outlet = null): string
     {
         return "kind='invoice' AND status<>'cancelled' AND del_status='Live' AND customer_id IS NOT NULL".($outlet ? ' AND outlet_id='.(int) $outlet : '');
+    }
+}
+
+if (! function_exists('gk_opening_where')) {
+    /**
+     * What a customer owed ($kind 'customer') or the business owed a supplier ('supplier') before it started with Gokatale, for
+     * "FROM gk_opening_balances WHERE ...". One row for a person and an outlet. It is the oldest debt, and never a sale or a purchase.
+     */
+    function gk_opening_where(string $kind, $outlet = null): string
+    {
+        return "kind='".($kind === 'supplier' ? 'supplier' : 'customer')."' AND amount>0".($outlet ? ' AND outlet_id='.(int) $outlet : '');
+    }
+
+    /** Values: company, outlet, kind, person, amount, day, user. The day stays the one it was first typed. */
+    function gk_opening_save_sql(): string
+    {
+        return 'INSERT INTO gk_opening_balances (company_id, outlet_id, kind, person_id, amount, as_of, user_id, created_at, updated_at) VALUES (?,?,?,?,?,?,?,NOW(),NOW())
+            ON DUPLICATE KEY UPDATE amount=VALUES(amount), user_id=VALUES(user_id), updated_at=NOW()';
     }
 }
 

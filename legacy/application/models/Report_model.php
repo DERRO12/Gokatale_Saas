@@ -2186,8 +2186,12 @@ FROM tbl_food_menus_ingredients i  LEFT JOIN (select * from tbl_ingredients wher
 
         // Gokatale: what is still owed, so without what was paid to the supplier later.
         $outlet_id = (int) $outlet_id;
-        return $this->db->query("SELECT SUM(p.due) - COALESCE((SELECT SUM(sp.amount) FROM tbl_supplier_payments sp WHERE sp.supplier_id=p.supplier_id AND sp.outlet_id=".(int) $outlet_id." AND sp.del_status='Live'), 0) as totalDue, p.supplier_id, MAX(p.date) as date, s.name
-            FROM tbl_purchase p LEFT JOIN tbl_suppliers s ON s.id=p.supplier_id WHERE p.outlet_id=".(int) $outlet_id." AND p.del_status='Live' GROUP BY p.supplier_id, s.name ORDER BY totalDue DESC")->result();
+        require_once FCPATH . '../resources/gk/dues.php';
+        return $this->db->query("SELECT x.supplier_id, s.name, MAX(x.day) as date, SUM(x.amount) as totalDue FROM (
+                SELECT supplier_id, date as day, due as amount FROM tbl_purchase WHERE outlet_id=$outlet_id AND del_status='Live'
+                UNION ALL SELECT person_id, as_of, amount FROM gk_opening_balances WHERE " . gk_opening_where('supplier', $outlet_id) . "
+                UNION ALL SELECT supplier_id, NULL, -amount FROM tbl_supplier_payments WHERE outlet_id=$outlet_id AND del_status='Live'
+            ) x LEFT JOIN tbl_suppliers s ON s.id=x.supplier_id GROUP BY x.supplier_id, s.name ORDER BY totalDue DESC")->result();
     }
     /**
      * customer Due Report
@@ -2216,9 +2220,9 @@ FROM tbl_food_menus_ingredients i  LEFT JOIN (select * from tbl_ingredients wher
         $this->db->where('tbl_sales.order_status', 3);
         $this->db->group_by('tbl_sales.customer_id');
         $data =  $this->db->get()->result();
-        require_once FCPATH . '../resources/gk/dues.php';   // Gokatale: customers who only have invoices
+        require_once FCPATH . '../resources/gk/dues.php';   // Gokatale: customers who only have invoices or an opening balance
         $known = array_map(function ($c) { return $c->customer_id; }, $data);
-        foreach ($this->db->query("SELECT DISTINCT c.id as customer_id, c.name FROM tbl_customers c JOIN gk_docs d ON d.customer_id=c.id WHERE c.id IN (SELECT customer_id FROM gk_docs WHERE " . gk_invoiced_where($outlet_id) . ")")->result() as $c) {
+        foreach ($this->db->query("SELECT DISTINCT c.id as customer_id, c.name FROM tbl_customers c WHERE c.id IN (SELECT customer_id FROM gk_docs WHERE " . gk_invoiced_where($outlet_id) . " UNION SELECT person_id FROM gk_opening_balances WHERE " . gk_opening_where('customer', $outlet_id) . ")")->result() as $c) {
             if (!in_array($c->customer_id, $known)) $data[] = $c;
         }
         return $data;
@@ -2548,8 +2552,13 @@ FROM tbl_food_menus_ingredients i  LEFT JOIN (select * from tbl_ingredients wher
     public function getCustomerOpeningDueByDate($customer_id,$date,$outlet_id='') {
         $customer_due = $this->db->query("SELECT SUM(due_amount) as due FROM tbl_sales WHERE customer_id=".(int) $customer_id." and outlet_id=".(int) $outlet_id." and del_status='Live' and sale_date<'".gk_sql($date)."' ")->row();
         $customer_payment = $this->db->query("SELECT SUM(amount) as amount FROM tbl_customer_due_receives WHERE customer_id=".(int) $customer_id." and outlet_id=".(int) $outlet_id." and del_status='Live' and only_date<'".gk_sql($date)."'")->row();
-        $remaining_due = $customer_due->due + $this->invoicedTo($customer_id, $outlet_id, 'doc_date<', $date) - $customer_payment->amount;
+        $remaining_due = $this->openingOf('customer', $customer_id, $outlet_id) + $customer_due->due + $this->invoicedTo($customer_id, $outlet_id, 'doc_date<', $date) - $customer_payment->amount;
         return $remaining_due;
+    }
+    /** Gokatale: what was owed before the business started with the system; every statement starts with it. */
+    private function openingOf($kind, $id, $outlet_id) {
+        require_once FCPATH . '../resources/gk/dues.php';
+        return (float) $this->db->query("SELECT SUM(amount) as due FROM gk_opening_balances WHERE " . gk_opening_where($kind, $outlet_id) . " AND person_id=?", array((int) $id))->row()->due;
     }
     /** Gokatale: invoices are owed too, so they are in the customer's statement and balance. */
     private function invoicedTo($customer_id, $outlet_id, $when, $date) {
@@ -2581,7 +2590,7 @@ FROM tbl_food_menus_ingredients i  LEFT JOIN (select * from tbl_ingredients wher
     public function getSupplierOpeningDueByDate($supplier_id,$date,$outlet_id='') {
         $supplier_due = $this->db->query("SELECT SUM(due) as due FROM tbl_purchase WHERE supplier_id=".(int) $supplier_id." and outlet_id=".(int) $outlet_id." and del_status='Live' and date<'".gk_sql($date)."' ")->row();
         $supplier_payment = $this->db->query("SELECT SUM(amount) as amount FROM tbl_supplier_payments WHERE supplier_id=".(int) $supplier_id." and outlet_id=".(int) $outlet_id." and del_status='Live' and date<'".gk_sql($date)."'")->row();
-        $remaining_due = $supplier_due->due - $supplier_payment->amount;
+        $remaining_due = $this->openingOf('supplier', $supplier_id, $outlet_id) + $supplier_due->due - $supplier_payment->amount;
         return $remaining_due;
     }
     public function transferReport($startMonth = '', $endMonth = '',$from_outlet_id='',$to_outlet_id='') {

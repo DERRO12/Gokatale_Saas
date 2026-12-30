@@ -1268,6 +1268,13 @@ class Gk_migrator {
         $this->db->query("ALTER TABLE tbl_waste_ingredients MODIFY waste_amount FLOAT NULL");
     }
 
+    /** What customers and suppliers were owed or owed before the business started with Gokatale. */
+    public function m20261230_5_opening_balances() {
+        $this->db->query("CREATE TABLE IF NOT EXISTS gk_opening_balances (id INT AUTO_INCREMENT PRIMARY KEY, company_id INT NOT NULL, outlet_id INT NOT NULL, kind VARCHAR(10) NOT NULL, person_id INT NOT NULL,
+            amount DECIMAL(16,2) NOT NULL DEFAULT 0, as_of DATE NOT NULL, user_id INT NULL, created_at DATETIME NULL, updated_at DATETIME NULL,
+            UNIQUE KEY one_each (outlet_id, kind, person_id), KEY by_company (company_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
+
     /** Download the parts into one temporary file; it only takes its place when the fingerprint is right. */
     private function fetchParts($urls, $to, $sha) {
         $tmp = $to . '.part';

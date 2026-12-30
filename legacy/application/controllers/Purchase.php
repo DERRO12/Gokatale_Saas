@@ -92,6 +92,7 @@ class Purchase extends Cl_Controller {
         if (!$purchases) return;
         require_once FCPATH . '../resources/gk/dues.php';
         $debts = $this->db->query("SELECT id, gk_doc_id as doc, supplier_id as who, outlet_id, date as day, due as amount FROM tbl_purchase WHERE outlet_id=? AND del_status='Live' AND due>0 ORDER BY id", array($outlet_id))->result();
+        foreach ($this->db->query("SELECT 0 as id, NULL as doc, person_id as who, outlet_id, '' as day, amount FROM gk_opening_balances WHERE " . gk_opening_where('supplier', $outlet_id))->result() as $o) $debts[] = $o;
         gk_dues_share($debts, $this->db->query("SELECT gk_doc_id as doc, supplier_id as who, outlet_id, amount FROM tbl_supplier_payments WHERE outlet_id=? AND del_status='Live'", array($outlet_id))->result());
         $left = array();
         foreach ($debts as $d) $left[$d->id] = $d->left;

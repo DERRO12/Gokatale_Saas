@@ -79,6 +79,11 @@ class Supplier extends Cl_Controller {
     public function deleteSupplier($id) {
         $id = $this->custom->encrypt_decrypt($id, 'decrypt');
 
+        $stop = gk_opening_stops_delete('supplier', $id);
+        if ($stop) {
+            $this->session->set_flashdata('exception_err', $stop);
+            redirect('supplier/suppliers');
+        }
         $this->Common_model->deleteStatusChange($id, "tbl_suppliers");
 
         $this->session->set_flashdata('exception', lang('delete_success'));
@@ -108,12 +113,13 @@ class Supplier extends Cl_Controller {
                 $fmc_info['user_id'] = $this->session->userdata('user_id');
                 $fmc_info['company_id'] = $this->session->userdata('company_id');
                 if ($id == "") {
-                    $this->Common_model->insertInformation($fmc_info, "tbl_suppliers");
+                    $id = $this->Common_model->insertInformation($fmc_info, "tbl_suppliers");
                     $this->session->set_flashdata('exception', lang('insertion_success'));
                 } else {
                     $this->Common_model->updateInformation($fmc_info, $id, "tbl_suppliers");
                     $this->session->set_flashdata('exception',lang('update_success'));
                 }
+                if ($this->input->post('opening_balance') !== NULL) gk_set_opening_balance('supplier', $id, $this->input->post('opening_balance'));
                 redirect('supplier/suppliers');
             } else {
                 if ($id == "") {

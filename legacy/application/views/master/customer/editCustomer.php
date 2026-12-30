@@ -51,6 +51,15 @@
                                 value="<?php echo escape_output($customer_information->email) ?>">
                         </div>
                     </div>
+                    <?php if ($customer_information->name !== 'Walk-in Customer') { ?><?php if (gk_may_set_opening('customer')) { ?>
+                    <div class="col-sm-12 mb-2 col-md-4">
+                        <div class="form-group mb-2">
+                            <label>Opening balance</label>
+                            <input type="text" inputmode="decimal" name="opening_balance" class="form-control" placeholder="0" value="<?php echo 0 + gk_opening_balance('customer', $customer_information->id); ?>">
+                            <small>What this customer already owed you before Gokatale, at this outlet. It is not counted as a sale.</small>
+                        </div>
+                    </div>
+                    <?php } ?><?php } ?>
                     <div class="clearfix"></div>
                     <div class="col-md-4">
                         <div class="form-group">

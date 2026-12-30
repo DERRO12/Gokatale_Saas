@@ -10,6 +10,12 @@
             echo escape_output($this->session->flashdata('exception'));unset($_SESSION['exception']);
             echo '</p></div></div></section>';
         }
+        if ($this->session->flashdata('exception_err')) {
+            echo '<section class="alert-wrapper"><div class="alert alert-danger alert-dismissible fade show"><button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <div class="alert-body"><p><i class="m-right fa fa-times"></i>';
+            echo escape_output($this->session->flashdata('exception_err'));unset($_SESSION['exception_err']);
+            echo '</p></div></div></section>';
+        }
         ?>
 
         <section class="content-header">

@@ -256,6 +256,7 @@ class Dashboard_model extends CI_Model {
         return $this->db->query("SELECT x.customer_id, c.name, c.phone, SUM(x.amount) as due_amount FROM (
                 SELECT customer_id, due_amount as amount FROM tbl_sales WHERE outlet_id=".(int) $outlet_id." AND del_status='Live' AND order_status=3 AND due_amount<>0
                 UNION ALL SELECT customer_id, total FROM gk_docs WHERE " . gk_invoiced_where($outlet_id) . "
+                UNION ALL SELECT person_id, amount FROM gk_opening_balances WHERE " . gk_opening_where('customer', $outlet_id) . "
                 UNION ALL SELECT customer_id, -amount FROM tbl_customer_due_receives WHERE outlet_id=".(int) $outlet_id." AND del_status='Live'
             ) x LEFT JOIN tbl_customers c ON c.id=x.customer_id GROUP BY x.customer_id, c.name, c.phone HAVING due_amount>0.01 ORDER BY due_amount DESC")->result();
     }
@@ -267,8 +268,10 @@ class Dashboard_model extends CI_Model {
      */
     public function supplier_payable($outlet_id) {
         $outlet_id = (int) $outlet_id;
+        require_once FCPATH . '../resources/gk/dues.php';
         return $this->db->query("SELECT x.supplier_id, s.name, s.phone, SUM(x.amount) as due FROM (
                 SELECT supplier_id, due as amount FROM tbl_purchase WHERE outlet_id=".(int) $outlet_id." AND del_status='Live'
+                UNION ALL SELECT person_id, amount FROM gk_opening_balances WHERE " . gk_opening_where('supplier', $outlet_id) . "
                 UNION ALL SELECT supplier_id, -amount FROM tbl_supplier_payments WHERE outlet_id=".(int) $outlet_id." AND del_status='Live'
             ) x LEFT JOIN tbl_suppliers s ON s.id=x.supplier_id GROUP BY x.supplier_id, s.name, s.phone HAVING due>0.01 ORDER BY due DESC")->result();
     }

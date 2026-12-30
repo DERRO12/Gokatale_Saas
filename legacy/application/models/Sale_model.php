@@ -2072,7 +2072,8 @@ class Sale_model extends CI_Model {
         if ($who) {   // a customer's payments clear the oldest debt first, so all their debts are needed
             $in = implode(',', $who);
             $debts = $this->db->query("SELECT NULL AS doc, customer_id AS who, outlet_id, sale_date AS day, due_amount AS amount FROM tbl_sales WHERE customer_id IN ($in) AND del_status='Live' AND order_status=3 AND due_amount>0
-                UNION ALL SELECT id, customer_id, outlet_id, doc_date, total FROM gk_docs WHERE ".gk_invoiced_where()." AND customer_id IN ($in)")->result();
+                UNION ALL SELECT id, customer_id, outlet_id, doc_date, total FROM gk_docs WHERE ".gk_invoiced_where()." AND customer_id IN ($in)
+                UNION ALL SELECT NULL, person_id, outlet_id, '', amount FROM gk_opening_balances WHERE ".gk_opening_where('customer')." AND person_id IN ($in)")->result();
             $paid = $this->db->query("SELECT gk_doc_id AS doc, gk_booking_id AS booking, customer_id AS who, outlet_id, amount FROM tbl_customer_due_receives WHERE customer_id IN ($in) AND del_status='Live'")->result();
             gk_dues_share($debts, $paid);
             foreach ($debts as $d) {

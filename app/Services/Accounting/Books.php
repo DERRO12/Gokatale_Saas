@@ -187,6 +187,13 @@ class Books
             ->when($from, fn ($q) => $q->where('p.pay_date', '>=', $from))->where('p.pay_date', '<=', $to);
     }
 
+    /** What customers and suppliers owed or were owed at the start: it is part of what the owner put into the business. */
+    private function openings(?string $from, string $to)
+    {
+        return DB::table('gk_opening_balances as o')->where('o.company_id', $this->company->id)->where('o.amount', '>', 0)->whereIn('o.outlet_id', $this->outletIds)
+            ->when($from, fn ($q) => $q->where('o.as_of', '>=', $from))->where('o.as_of', '<=', $to);
+    }
+
     private function manual(?string $from, string $to)
     {
         return DB::table('gk_acc_entries as m')->where('m.company_id', $this->company->id)->where('m.del_status', 'Live')
@@ -257,6 +264,11 @@ class Books
         foreach ($this->roomPayments($from, $to)->groupBy('p.payment_method_id')->selectRaw('p.payment_method_id pid, SUM(p.amount) amt')->get() as $r) {
             $put($this->moneyFor($r->pid), (float) $r->amt, 0);
             $put($this->key('ar'), 0, (float) $r->amt);
+        }
+        foreach ($this->openings($from, $to)->groupBy('o.kind')->selectRaw('o.kind, SUM(o.amount) amt')->get() as $r) {
+            $customers = $r->kind === 'customer';
+            $put($this->key($customers ? 'ar' : 'capital'), (float) $r->amt, 0);
+            $put($this->key($customers ? 'capital' : 'ap'), 0, (float) $r->amt);
         }
         foreach ($this->manual($from, $to)->join('gk_acc_lines as l', 'l.entry_id', '=', 'm.id')->groupBy('l.account_id')
             ->selectRaw('l.account_id acc, SUM(l.debit) dr, SUM(l.credit) cr')->get() as $r) {
@@ -346,6 +358,14 @@ class Books
             $in = (float) $p->amount >= 0;
             $out[] = ['date' => $p->pay_date, 'ref' => $p->ref, 'source' => $in ? 'Room payment' : 'Room refund', 'description' => $p->note ?: 'Payment for a room', 'party' => $p->guest_name, 'manual_id' => null,
                 'lines' => [[$this->moneyFor($p->payment_method_id), $in ? $v : 0, $in ? 0 : $v], [$this->key('ar'), $in ? 0 : $v, $in ? $v : 0]]];
+        }
+        $open = $this->openings($from, $to)->orderBy('o.id')->get(['o.id', 'o.kind', 'o.person_id', 'o.amount', 'o.as_of']);
+        $names = ['customer' => $cust($open->where('kind', 'customer')->pluck('person_id')->all()), 'supplier' => $sup($open->where('kind', 'supplier')->pluck('person_id')->all())];
+        foreach ($open as $o) {
+            $customers = $o->kind === 'customer';
+            $out[] = ['date' => $o->as_of, 'ref' => 'OB-'.$o->id, 'source' => 'Opening balance', 'description' => $customers ? 'Owed by a customer before Gokatale' : 'Owed to a supplier before Gokatale',
+                'party' => $names[$o->kind][$o->person_id] ?? '', 'manual_id' => null,
+                'lines' => [[$this->key($customers ? 'ar' : 'capital'), (float) $o->amount, 0], [$this->key($customers ? 'capital' : 'ap'), 0, (float) $o->amount]]];
         }
         $man = $this->manual($from, $to)->orderBy('m.id')->get(['m.id', 'm.entry_date', 'm.kind', 'm.reference', 'm.party', 'm.description']);
         $lines = DB::table('gk_acc_lines')->whereIn('entry_id', $man->pluck('id'))->orderBy('id')->get()->groupBy('entry_id');

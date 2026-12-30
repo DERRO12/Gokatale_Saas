@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Restaurant;
 
 use App\Http\Controllers\Controller;
+use App\Services\Dues;
 use App\Services\RestaurantSetup;
 use App\Support\QuickLists;
 use App\Support\Tenant;
@@ -13,6 +14,9 @@ use Illuminate\Support\Facades\DB;
 /** Gokatale: add, rename and delete simple lists (tables, tills, categories...) on one page. */
 class QuickListController extends Controller
 {
+    /** Lists of people with a balance. */
+    private const OWING = ['customers' => 'customer', 'suppliers' => 'supplier'];
+
     public function index(string $list)
     {
         [$cfg, $t] = $this->load($list, 'view');
@@ -37,6 +41,7 @@ class QuickListController extends Controller
     {
         [$cfg, $t] = $this->load($list, 'add');
         $data = $this->clean($r, $cfg, $t, true);
+        $opening = $this->takeOpening($data);
         $this->uniqueCode($list, $t, $data, 0);
         $count = ! empty($cfg['many']) ? max(1, min(50, (int) $r->input('count', 1))) : 1;
         $base = $data;
@@ -66,6 +71,9 @@ class QuickListController extends Controller
             if (! $id) {
                 return response()->json(['ok' => false, 'message' => 'There is already an item with that name.'], 422);
             }
+            if ($opening) {
+                Dues::setOpening($t, self::OWING[$list], $id, $opening, $this->outlet($t));
+            }
             $made[] = DB::table($cfg['table'])->where('id', $id)->first();
         }
 
@@ -80,8 +88,12 @@ class QuickListController extends Controller
         $item = $this->query($cfg, $t)->where('id', $id)->first();
         abort_unless($item, 404);
         $data = $this->clean($r, $cfg, $t, false);
+        $opening = $this->takeOpening($data);
         $this->uniqueCode($list, $t, $data, $id);
         DB::table($cfg['table'])->where('id', $id)->update($data + $this->derived($list, $data));
+        if ($opening !== null) {
+            Dues::setOpening($t, self::OWING[$list], $id, $opening, $this->outlet($t));
+        }
         if ($list === 'menu-items' && isset($data['sale_price'])) {
             $this->syncPrice($t, $item, (float) $data['sale_price']);
         }
@@ -99,6 +111,9 @@ class QuickListController extends Controller
             if (DB::selectOne($cfg['guard'][0], $bind)) {
                 return response()->json(['ok' => false, 'message' => $cfg['guard'][1]], 422);
             }
+        }
+        if (isset(self::OWING[$list]) && DB::table('gk_opening_balances')->where(['company_id' => $t->company->id, 'kind' => self::OWING[$list], 'person_id' => $id])->where('amount', '>', 0)->exists()) {
+            return response()->json(['ok' => false, 'message' => 'There is an opening balance for this '.$cfg['one'].'. Set it to 0 first, then delete.'], 422);
         }
         if (! empty($cfg['keep_one']) && $this->query($cfg, $t)->count() <= 1) {
             return response()->json(['ok' => false, 'message' => 'Keep at least one '.$cfg['one'].'.'], 422);
@@ -128,12 +143,43 @@ class QuickListController extends Controller
             }
         }
 
+        if (isset(self::OWING[$list]) && Dues::maySetOpening($t, self::OWING[$list])) {
+            $cfg['fields'] += ['opening' => ['Opening balance', 'money', false, ''], 'owes' => [$list === 'customers' ? 'Owes now' : 'We owe now', 'info', false, '']];
+            $cfg['help'] .= ' Opening balance: what '.($list === 'customers' ? 'they already owed you' : 'you already owed them').' before Gokatale.';
+        }
+
         return [$cfg, $t];
     }
 
-    /** Adds what is left of each item, for a shop's item list. */
+    /** Takes the opening balance out of what was typed: it is not a column of the list. */
+    private function takeOpening(array &$data): ?float
+    {
+        $v = $data['opening'] ?? null;
+        unset($data['opening']);
+
+        abort_if((float) $v < 0, response()->json(['ok' => false, 'message' => 'The opening balance cannot be below 0.'], 422));
+
+        return $v === null ? null : (float) $v;
+    }
+
+    private function withOwing(string $list, Tenant $t, $rows)
+    {
+        $outlet = $this->outlet($t);
+        $open = DB::table('gk_opening_balances')->where('kind', self::OWING[$list])->where('outlet_id', $outlet)->when($rows->count() === 1, fn ($q) => $q->where('person_id', $rows->first()->id))->pluck('amount', 'person_id');
+        $owed = Dues::balances(self::OWING[$list], [$outlet]);
+
+        return $rows->each(function ($row) use ($open, $owed) {
+            $row->opening = (float) ($open[$row->id] ?? 0) ?: '';
+            $row->owes = abs($owed[$row->id] ?? 0) < 0.5 ? '' : number_format($owed[$row->id]);
+        });
+    }
+
+    /** Adds what is left of each item, for a shop's item list, and what people owe. */
     private function withStock(string $list, Tenant $t, $rows)
     {
+        if (isset(self::OWING[$list]) && $rows->isNotEmpty() && Dues::maySetOpening($t, self::OWING[$list])) {
+            return $this->withOwing($list, $t, $rows);
+        }
         if ($list !== 'menu-items' || ! $t->isRetail() || $rows->isEmpty()) {
             return $rows;
         }

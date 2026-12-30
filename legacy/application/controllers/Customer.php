@@ -87,6 +87,11 @@ class Customer extends Cl_Controller {
     public function deleteCustomer($id) {
         $id = $this->custom->encrypt_decrypt($id, 'decrypt');
 
+        $stop = gk_opening_stops_delete('customer', $id);
+        if ($stop) {
+            $this->session->set_flashdata('exception_err', $stop);
+            redirect('customer/customers');
+        }
         $this->Common_model->deleteStatusChange($id, "tbl_customers");
 
         $this->session->set_flashdata('exception',lang('delete_success'));
@@ -174,8 +179,7 @@ class Customer extends Cl_Controller {
 
                     $this->session->set_flashdata('exception',lang('update_success'));
                 }
-
-
+                if ($this->input->post('opening_balance') !== NULL) gk_set_opening_balance('customer', $id, $this->input->post('opening_balance'));
 
                 redirect('customer/customers');
             } else {
@@ -306,7 +310,9 @@ class Customer extends Cl_Controller {
                                 $customer_info['default_discount'] = $default_discount;
                                 $customer_info['user_id'] = $this->session->userdata('user_id');
                                 $customer_info['company_id'] = $this->session->userdata('company_id');
-                                $this->Common_model->insertInformation($customer_info, "tbl_customers");
+                                $new_id = $this->Common_model->insertInformation($customer_info, "tbl_customers");
+                                $opening = trim_checker($objWorksheet->getCellByColumnAndRow(7, $i)->getValue());
+                                if ($opening !== '' && $opening !== null) gk_set_opening_balance('customer', $new_id, $opening);
                             }
                             unlink(APPPATH . 'cache/' . $file_name); //File Deleted After uploading in database .
                             $this->session->set_flashdata('exception', 'Imported successfully!');
