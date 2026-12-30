@@ -76,7 +76,6 @@ class SeoController extends Controller
 
     public function sitemap(): Response
     {
-        $today = now()->toDateString();
         // Each page lists its screenshots, so they can show in Google Images.
         $home = array_values(array_filter(array_merge([asset('assets/gokatale/og-image.png')],
             \App\Models\SiteSlide::query()->where('is_active', 1)->get()->map(fn ($s) => $s->imageUrl())->all())));
@@ -88,11 +87,16 @@ class SeoController extends Controller
         foreach (\App\Models\BlogPost::live()->orderByDesc('published_at')->get() as $post) {
             $urls[] = [route('blog.show', $post->slug), '0.6', 'monthly', null, ($post->updated_at ?? $post->published_at)?->toDateString(), array_filter([$post->coverUrl()])];
         }
+        $lessons = \App\Services\Tutorials::live();
+        $urls[] = [route('tutorials.index'), '0.8', 'weekly', null];
+        foreach ($lessons as $l) {
+            $urls[] = [$l['url'], '0.8', 'monthly', null, $l['published'] ? substr($l['published'], 0, 10) : null, [], \App\Services\Tutorials::sitemapVideo($l)];
+        }
         // Each business taking online orders has its own page (gokatale.tech/<business>): menu, photos, hours, address.
         foreach (self::shopPages() as $slug => $day) {
             $urls[] = [url($slug), '0.5', 'weekly', null, $day, self::shopImages($slug)];
         }
-        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n";
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">'."\n";
         foreach ($urls as $u) {
             [$loc, $prio, $freq, $shots] = $u;
             $img = '';
@@ -100,7 +104,7 @@ class SeoController extends Controller
             foreach (array_slice(array_unique($pics), 0, 1000) as $p) {
                 $img .= '<image:image><image:loc>'.e($p).'</image:loc></image:image>';
             }
-            $xml .= '  <url><loc>'.e($loc).'</loc><lastmod>'.($u[4] ?? $today).'</lastmod><changefreq>'.$freq.'</changefreq><priority>'.$prio.'</priority>'.$img.'</url>'."\n";
+            $xml .= '  <url><loc>'.e($loc).'</loc>'.(($u[4] ?? null) ? '<lastmod>'.$u[4].'</lastmod>' : '').'<changefreq>'.$freq.'</changefreq><priority>'.$prio.'</priority>'.$img.($u[6] ?? '').'</url>'."\n";
         }
 
         return response($xml."</urlset>\n", 200, ['Content-Type' => 'application/xml; charset=UTF-8', 'Cache-Control' => 'public, max-age=3600']);
@@ -171,6 +175,8 @@ class SeoController extends Controller
             $t .= "\n## Articles\n\n";
             foreach ($posts as $a) $t .= '- ['.$a->title.']('.route('blog.show', $a->slug).')'.($a->excerpt ? ': '.$a->excerpt : '')."\n";
         }
+        $t .= "\n## Video tutorials\n\n- [All lessons](".route('tutorials.index')."): short free videos, step by step\n";
+        foreach (\App\Services\Tutorials::live() as $l) $t .= '- ['.$l['title'].']('.$l['url'].'): '.$l['about']."\n";
         $t .= "\n## Contact\n\n- Website: ".url('/')."\n";
         if ($p['support_phone']) $t .= '- Phone: '.$p['support_phone']."\n";
         if ($p['whatsapp']) $t .= '- WhatsApp: https://wa.me/'.$p['whatsapp']."\n";

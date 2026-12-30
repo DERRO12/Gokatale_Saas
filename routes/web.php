@@ -28,6 +28,10 @@ Route::controller(SiteController::class)->group(function () {
     Route::get('/download/{platform}/{id}', 'downloadVersion')->whereIn('platform', ['windows', 'android'])->whereNumber('id')->name('download.version');
 });
 
+// Lesson videos: a list and one page per video (config/gokatale_tutorials.php).
+Route::get('tutorials', [\App\Http\Controllers\Site\TutorialController::class, 'index'])->name('tutorials.index');
+Route::get('tutorials/{slug}', [\App\Http\Controllers\Site\TutorialController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('tutorials.show');
+
 // Search engines: a landing page per kind of business (config/gokatale_seo.php), the sitemap and robots.txt.
 Route::controller(\App\Http\Controllers\Site\SeoController::class)->group(function () {
     Route::get('sitemap.xml', 'sitemap')->name('sitemap');

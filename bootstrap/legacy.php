@@ -43,6 +43,7 @@ return new class
         'download',
         'assistant',
         'blog',
+        'tutorials',
         'sitemap.xml',
         'robots.txt',
         'indexnow.txt',

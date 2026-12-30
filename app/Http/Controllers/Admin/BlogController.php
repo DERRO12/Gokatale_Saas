@@ -68,6 +68,7 @@ class BlogController extends Controller
         foreach (array_keys(config('gokatale_seo.pages')) as $s) $urls[] = url($s);
         foreach (BlogPost::live()->pluck('slug') as $s) $urls[] = route('blog.show', $s);
         foreach (array_keys(\App\Http\Controllers\Site\SeoController::shopPages()) as $s) $urls[] = url($s);
+        array_push($urls, route('tutorials.index'), ...array_column(\App\Services\Tutorials::live(), 'url'));
         $err = \App\Services\IndexNow::ping($urls);
 
         return back()->with($err === null ? 'ok' : 'error', $err ?? 'Sent '.count($urls).' pages to Bing and the other IndexNow search engines.');
