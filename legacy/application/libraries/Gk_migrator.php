@@ -41,7 +41,7 @@ class Gk_migrator {
         foreach ($methods as $m) {
             if (isset($done[$m])) continue;
             $log("Migrating: $m");
-            $this->$m();
+            if ($this->$m() === false) { $log("Not finished, it is tried again at the next update: $m"); continue; }
             $this->db->insert('gk_migrations', array('migration' => $m, 'applied_at' => date('Y-m-d H:i:s')));
             $n++;
         }
@@ -1227,5 +1227,62 @@ class Gk_migrator {
             if ((int) $c->default_customer === 1 && preg_match('/^(UGX|USh|RWF|FRw|BIF|TZS|TSh)/i', trim((string) $c->currency))) $set['precision'] = 0;
             $this->db->where('id', $c->id)->update('tbl_companies', $set);
         }
+    }
+
+    /**
+     * denis, Dec 30: Windows 3.0.0 is the only Windows version anyone sees, Android 1.4.0 the only Android one; every
+     * other version and its file goes. (Windows "2.9.0" was really 1.3.2, so tills installed it again and again.)
+     * The installer (too big for one file in git) is fetched once, in parts, from the branch release-files-300 into this
+     * server's storage and must match its fingerprint. Without it the old versions still go, and the next update tries again.
+     */
+    public function m20261230_3_only_windows_300() {
+        if (!$this->tableExists('gk_app_releases')) return;
+        $dir = FCPATH . '../storage/app/public/releases/';
+        if (!is_dir($dir)) @mkdir($dir, 0775, true);
+        $sha = '88b8397b81df629d9876bf0cb33e50b8d5ef3afc25ebc5a6cae9b36f278b42fb';
+        $from = 'https://raw.githubusercontent.com/DERRO12/Gokatale_Saas/c340d728f94b51921233efb7721263e677536036/';
+        $name = 'Gokatale-POS-Setup-3.0.0.exe';
+        $here = is_file($dir . $name) && hash_file('sha256', $dir . $name) === $sha;
+        if (!$here) $here = $this->fetchParts(array($from . 'setup.part00', $from . 'setup.part01', $from . 'setup.part02'), $dir . $name, $sha);
+        $apk = FCPATH . '../public/downloads/Gokatale-POS-1.4.0.apk';
+        $rows = array(array('windows', '3.0.0', 3000000, '/storage/releases/' . $name, 'upload', $sha, 121653668,
+            "Sell on credit button for a chosen customer.\nThe open sale is still there after a power cut.\nScanning always adds the scanned item.\nStaff PINs are kept encrypted.\nSales after midnight count on the right day."));
+        if (is_file($apk)) $rows[] = array('android', '1.4.0', 1040000, '/downloads/Gokatale-POS-1.4.0.apk', 'link', hash_file('sha256', $apk), filesize($apk),
+            "Receipts, bills and kitchen tickets go straight to a Wi-Fi or Bluetooth printer.\nA clear message when a printer does not print.");
+        foreach ($rows as $r) {
+            $old = $this->db->where('platform', $r[0])->get('gk_app_releases')->result();
+            $this->db->where('platform', $r[0])->delete('gk_app_releases');
+            if ($r[0] !== 'windows' || $here) $this->db->insert('gk_app_releases', array('platform' => $r[0], 'channel' => 'stable', 'version' => $r[1], 'version_code' => $r[2], 'download_url' => $r[3], 'source' => $r[4],
+                'sha256' => $r[5], 'file_size' => $r[6], 'notes' => $r[7], 'is_mandatory' => 0, 'rollout_percent' => 100, 'is_published' => 1, 'created_at' => date('Y-m-d H:i:s')));
+            foreach ($old as $o) {
+                $file = basename((string) parse_url((string) $o->download_url, PHP_URL_PATH));
+                if ($o->source === 'upload' && $file !== '' && $file !== $name && is_file($dir . $file)) @unlink($dir . $file);
+            }
+        }
+        return $here;
+    }
+
+    /** Download the parts into one temporary file; it only takes its place when the fingerprint is right. */
+    private function fetchParts($urls, $to, $sha) {
+        $tmp = $to . '.part';
+        $fh = @fopen($tmp, 'w+b');
+        if (!$fh) return false;
+        foreach ($urls as $url) {
+            $start = ftell($fh);
+            for ($try = 1, $ok = false; $try <= 3 && !$ok; $try++) {
+                ftruncate($fh, $start);
+                fseek($fh, $start);
+                $ch = curl_init($url);
+                curl_setopt_array($ch, array(CURLOPT_WRITEFUNCTION => function ($c, $bytes) use ($fh) { return fwrite($fh, $bytes); },   // CURLOPT_FILE loses the position between parts
+                    CURLOPT_FOLLOWLOCATION => true, CURLOPT_FAILONERROR => true, CURLOPT_CONNECTTIMEOUT => 15, CURLOPT_TIMEOUT => 240, CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4, CURLOPT_USERAGENT => 'GokatalePOS'));
+                $ok = curl_exec($ch);
+                curl_close($ch);
+            }
+            if (!$ok) break;
+        }
+        fclose($fh);
+        if (!empty($ok) && hash_file('sha256', $tmp) === $sha) return rename($tmp, $to);
+        @unlink($tmp);
+        return false;
     }
 }
