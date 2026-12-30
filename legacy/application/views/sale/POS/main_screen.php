@@ -4880,6 +4880,10 @@ document.addEventListener('beforeinput', function (e) {
 <script src="<?php echo base_url('assets/gokatale/gk-pos-shop.js'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-pos-shop.js'); ?>"></script>
 <script src="<?php echo base_url('assets/gokatale/gk-retail.js'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-retail.js'); ?>"></script><?php endif; ?>
 <script src="<?php echo base_url('assets/gokatale/gk-wa-pos.js'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-wa-pos.js'); ?>"></script>
+<?php $this->load->helper('gk'); $gk_open = $this->session->userdata('designation') != 'Waiter' && !isFoodCourt() ? gk_opening_register() : null; if ($gk_open): ?>
+<script>window.GK_OPENING = <?php echo json_encode(array('id' => (int) $gk_open->id, 'url' => base_url('Register/setOpeningCash'), 'currency' => (string) $this->session->userdata('currency'))); ?>;</script>
+<script src="<?php echo base_url('assets/gokatale/gk-opening.js'); ?>?v=<?php echo @filemtime(FCPATH.'../public/assets/gokatale/gk-opening.js'); ?>"></script>
+<?php endif; ?>
 <?php $this->load->helper('gk'); echo gk_ai_tag('edge'); ?>
 </body>
 

@@ -732,6 +732,16 @@ if (!function_exists('gk_auto_open_register')) {
     }
 }
 
+if (!function_exists('gk_opening_register')) {
+    /** The till this user opened in the last 16 hours that has no opening cash yet, or null. */
+    function gk_opening_register() {
+        $CI =& get_instance();
+        return $CI->db->query("SELECT id, opening_details FROM tbl_register WHERE user_id=? AND outlet_id=? AND company_id=? AND counter_id=? AND register_status=1
+            AND COALESCE(opening_balance,0)=0 AND opening_balance_date_time>=? ORDER BY id DESC LIMIT 1", array((int) $CI->session->userdata('user_id'), (int) $CI->session->userdata('outlet_id'),
+            (int) $CI->session->userdata('company_id'), (int) $CI->session->userdata('counter_id'), date('Y-m-d H:i:s', time() - 57600)))->row();
+    }
+}
+
 if (!function_exists('gk_seed_role_templates')) {
     /** Gokatale: give a restaurant the template roles (Admin, Manager, Cashier, Accountant) it doesn't have yet. */
     function gk_seed_role_templates($company_id) {

@@ -45,6 +45,37 @@ class Register extends Cl_Controller {
     }
 
      /**
+     * Gokatale: the cash in the drawer when the till opened, asked once on the POS. It can be set only while it is still 0.
+     */
+    public function setOpeningCash(){
+        $this->load->helper('gk');
+        $amount = str_replace(array(',', ' '), '', (string) $this->input->post('amount'));
+        $row = gk_opening_register();
+        $error = '';
+        if ($this->input->method() !== 'post' || !preg_match('/^\d{1,12}(\.\d{1,4})?$/', $amount) || (float) $amount <= 0) {
+            $error = 'Type the amount as a number, such as 50000.';
+        } elseif (!$row) {
+            $error = 'The opening cash of this till is already set.';
+        }
+        if (!$error) {
+            $details = (array) json_decode((string) $row->opening_details, true);
+            $at = 0;
+            foreach ($details as $k => $d) {
+                $d = explode('||', $d);
+                if (isset($d[1]) && strtolower(trim($d[1])) === 'cash') { $at = $k; break; }
+            }
+            if (isset($details[$at])) {
+                $d = explode('||', $details[$at]);
+                $d[2] = (float) $amount;
+                $details[$at] = implode('||', $d);
+                $this->db->where('id', (int) $row->id)->update('tbl_register', array('opening_balance' => (float) $amount, 'opening_details' => json_encode($details)));
+            } else {
+                $error = 'Add a Cash payment method first.';
+            }
+        }
+        $this->output->set_content_type('application/json')->set_output(json_encode(array('ok' => $error === '', 'message' => $error)));
+    }
+     /**
      * open Register
      * @access public
      * @return void
