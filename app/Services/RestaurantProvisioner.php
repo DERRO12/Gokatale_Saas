@@ -22,6 +22,9 @@ use Illuminate\Support\Str;
  */
 class RestaurantProvisioner
 {
+    /** An expense needs a type, so a new business starts with the usual ones. The owner can change them. */
+    public const EXPENSE_TYPES = ['Rent', 'Salaries', 'Electricity and water', 'Transport', 'Airtime and internet', 'Repairs', 'Other'];
+
     public function __construct(private SubscriptionService $subscriptions, private RestaurantSetup $setup) {}
 
     /**
@@ -133,6 +136,9 @@ class RestaurantProvisioner
                 $m = PaymentMethod::forceCreate(['name' => $name, 'description' => '', 'user_id' => $user->id,
                     'company_id' => $company->id, 'order_by' => $i + 1, 'del_status' => 'Live']);
                 $cashId ??= $m->id;
+            }
+            foreach (self::EXPENSE_TYPES as $name) {
+                DB::table('tbl_expense_items')->insert(['name' => $name, 'description' => '', 'user_id' => $user->id, 'company_id' => $company->id, 'del_status' => 'Live']);
             }
             foreach ($money['notes'] as $amount) {
                 Denomination::forceCreate(['amount' => $amount, 'description' => '', 'company_id' => $company->id, 'del_status' => 'Live']);

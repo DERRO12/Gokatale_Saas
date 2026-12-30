@@ -36,7 +36,7 @@
     var icons = pay.querySelector('h1'); if (icons) head.appendChild(icons);   // sale date and details
     var may = $('pos_4');
     if (may && !Number(may.value)) box.querySelector('[data-r="disc"] button').outerHTML = '<span>Discount</span>';
-    else box.querySelector('[data-r="disc"] button').addEventListener('click', function () { var b = $('open_discount_modal'); if (b) b.click(); });
+    else box.querySelector('[data-r="disc"] button').addEventListener('click', function () { var b = $('open_discount_modal'); if (b) { window.gkNoCartOptions = true; b.click(); } });
   }
   function put(k, v) { var e = box.querySelector('[data-k="' + k + '"]'); if (e.textContent !== v) e.textContent = v; }
   function row(k, on) { var e = box.querySelector('[data-r="' + k + '"]'), d = on ? '' : 'none'; if (e.style.display !== d) e.style.display = d; }

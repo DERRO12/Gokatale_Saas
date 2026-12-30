@@ -16711,6 +16711,7 @@
      * Click to Open Modal
      */
     body_el.on("click", "#cart_item_option_open", function () {
+        window.gkNoCartOptions = false;
       $("#cart_item_option_modal").addClass("active");
       $(".pos__modal__overlay2").fadeIn(300);
     });
@@ -16741,6 +16742,8 @@
       $(".pos__modal__overlay").fadeIn(300);
     });
     body_el.on("click", ".submit_to_return_modal", function () {
+        // Gokatale: the shop's Discount button does not come from the cart options, so it does not go back there
+        if (window.gkNoCartOptions) { window.gkNoCartOptions = false; return; }
         setTimeout(function () {
             $("#cart_item_option_open").click();
         }, 500);

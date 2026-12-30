@@ -190,9 +190,9 @@ class DashboardStats
             ->leftJoin('tbl_customers as c', 'c.id', '=', 's.customer_id')
             ->where('s.sale_date', '>=', $this->today->subDay()->toDateString())
             ->orderByDesc('s.id')->limit($limit)
-            ->get(['s.sale_no', 's.total_payable', 's.order_status', 's.order_type', 's.date_time', 't.name as table_name', 'c.name as customer'])
+            ->get(['s.sale_no', 's.total_payable', 's.due_amount', 's.order_status', 's.order_type', 's.date_time', 't.name as table_name', 'c.name as customer'])
             ->concat(self::invoices($this->companyId, $this->outletIds)->where('d.doc_date', '>=', $this->today->subDay()->toDateString())->orderByDesc('d.id')->limit($limit)
-                ->get(['d.number as sale_no', 'd.total as total_payable', DB::raw('0 as order_status'), DB::raw("'invoice' as order_type"), DB::raw("CONCAT(d.doc_date,' ',TIME(d.created_at)) as date_time"), DB::raw('NULL as table_name'), 'd.customer_name as customer']))
+                ->get(['d.number as sale_no', 'd.total as total_payable', DB::raw('0 as due_amount'), DB::raw('0 as order_status'), DB::raw("'invoice' as order_type"), DB::raw("CONCAT(d.doc_date,' ',TIME(d.created_at)) as date_time"), DB::raw('NULL as table_name'), 'd.customer_name as customer']))
             ->sortByDesc('date_time')->take($limit)->values()->all();
     }
 

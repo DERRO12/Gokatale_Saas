@@ -176,3 +176,4 @@ body.gk-db-wait .place_order_operation, body.gk-db-wait #finalize_order_button, 
 
 /* Hotels: put the bill on the guest's room. */
 .btn__box #gk_put_on_room#gk_put_on_room { background: #1d4ed8 !important; color: #fff !important; border: 0; }
+.btn__box #gk_sell_credit#gk_sell_credit { background: #b45309 !important; color: #fff !important; border: 0; }

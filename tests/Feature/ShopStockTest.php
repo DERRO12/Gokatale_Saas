@@ -465,4 +465,16 @@ class ShopStockTest extends TestCase
         $this->as();
         $this->get('/support')->assertOk()->assertSee('Help');
     }
+
+    public function test_a_new_business_has_expense_types_and_shop_words_on_its_papers(): void
+    {
+        $this->assertSame(RestaurantProvisioner::EXPENSE_TYPES, DB::table('tbl_expense_items')->where('company_id', $this->shop->id)->where('del_status', 'Live')->orderBy('id')->pluck('name')->all());
+        $footer = new \ReflectionMethod(Paperwork::class, 'footer');
+        $this->shop->invoice_footer = 'Thank you for dining with us!';
+        $this->assertSame('Thank you for shopping with us!', $footer->invoke(null, $this->shop, 'x'));
+        $this->shop->gk_business_type = 'restaurant';
+        $this->assertSame('Thank you for dining with us!', $footer->invoke(null, $this->shop, 'x'));
+        $this->shop->invoice_footer = '';
+        $this->assertSame('x', $footer->invoke(null, $this->shop, 'x'));
+    }
 }

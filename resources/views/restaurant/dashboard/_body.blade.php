@@ -59,10 +59,11 @@
   </section>
   <section class="gk-panel">
     <header><h3>Latest orders</h3></header>
-    @php $st = [1 => ['New', 'pending'], 2 => ['Cooking', 'pending'], 3 => ['Paid', 'active'], 0 => ['Invoice', 'pending']]; $ot = app(\App\Support\Tenant::class)->isRetail() ? [1 => 'Counter sale', 2 => 'Counter sale', 3 => 'Delivery'] : [1 => 'Dine in', 2 => 'Take away', 3 => 'Delivery', 'invoice' => '']; if (app(\App\Support\Tenant::class)->isRetail()) $st[2][0] = 'Open'; @endphp
+    @php $st = [1 => ['New', 'pending'], 2 => ['Cooking', 'pending'], 3 => ['Paid', 'active'], 0 => ['Invoice', 'pending'], 'credit' => ['On credit', 'pending']]; $ot = app(\App\Support\Tenant::class)->isRetail() ? [1 => 'Counter sale', 2 => 'Counter sale', 3 => 'Delivery'] : [1 => 'Dine in', 2 => 'Take away', 3 => 'Delivery', 'invoice' => '']; if (app(\App\Support\Tenant::class)->isRetail()) $st[2][0] = 'Open'; @endphp
     @forelse ($recent as $r)
+      @php $rs = (int) $r->order_status === 3 && (float) $r->due_amount > 0.005 ? 'credit' : $r->order_status; @endphp
       <div class="gk-row-line"><b>#{{ $r->sale_no }}</b><span class="gk-help">{{ $r->table_name ?: ($ot[$r->order_type] ?? '') }}{{ $r->customer && $r->customer !== 'Walk-in Customer' ? ' · '.$r->customer : '' }}</span>
-        <span>{{ $money($r->total_payable) }} <span class="gk-badge {{ $st[$r->order_status][1] ?? '' }}">{{ $st[$r->order_status][0] ?? '' }}</span></span></div>
+        <span>{{ $money($r->total_payable) }} <span class="gk-badge {{ $st[$rs][1] ?? '' }}">{{ $st[$rs][0] ?? '' }}</span></span></div>
     @empty
       <p class="gk-empty">No orders yet today. <a href="{{ url('POSChecker/posAndWaiterMiddleman') }}">Open the POS</a> to make the first sale.</p>
     @endforelse

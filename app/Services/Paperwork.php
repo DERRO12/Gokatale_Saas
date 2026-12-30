@@ -71,7 +71,7 @@ class Paperwork
             'to' => [$d->customer_name, $d->customer_phone, $d->customer_email ?? '', $d->customer_address],
             'items' => $items, 'totals' => $totals, 'notes' => $d->notes,
             'sign' => $d->kind === 'lpo' ? ['Authorised by (name, signature and stamp)', 'Received by supplier (name and signature)'] : null,
-            'footer' => $d->kind === 'lpo' ? 'Please quote '.$d->number.' on your delivery note and invoice.' : ($company->invoice_footer ?: 'Thank you for your business.'),
+            'footer' => $d->kind === 'lpo' ? 'Please quote '.$d->number.' on your delivery note and invoice.' : self::footer($company, 'Thank you for your business.'),
         ];
         $bytes = Pdf::make('pdf.document', ['p' => $p, 'biz' => self::biz($company, $outlet), 'logo' => Pdf::logo($company->invoice_logo), 'cur' => $cur, 'color' => self::COLOR[$d->kind]]);
 
@@ -112,7 +112,7 @@ class Paperwork
             'meta' => ['Customer' => $customer && $customer->name !== 'Walk-in Customer' ? $customer->name : null, 'Table' => $table, 'Served by' => $waiter,
                 'Type' => (($company->gk_business_type ?? '') === 'retail' ? [3 => 'Delivery'] : [1 => 'Dine in', 2 => 'Take away', 3 => 'Delivery'])[(int) $sale->order_type] ?? null],
             'items' => $items, 'totals' => $totals,
-            'footer' => $company->invoice_footer ?: 'Thank you. Please come again!',
+            'footer' => self::footer($company, 'Thank you. Please come again!'),
         ];
         $bytes = Pdf::make('pdf.receipt', ['s' => $s, 'biz' => self::biz($company, $outlet), 'logo' => Pdf::logo($company->invoice_logo), 'platform' => PlatformSetting::read('platform_name')], 'receipt',
             ($credit ? 92 : 75) + 9 * count($items) + 5 * count($totals) + 4 * count(array_filter($s['meta'])) + ($company->invoice_logo ? 18 : 0));
@@ -193,5 +193,13 @@ class Paperwork
         $body = '<p>'.nl2br(e($message)).'</p><p style="color:#667">'.e($company->business_name).($company->phone ? ' · '.e($company->phone) : '').'</p>';
 
         return app(PlatformMailer::class)->send($to, $subject, $body, [[$bytes, $name]], $reply ?: null, $company->business_name);
+    }
+
+    /** The business's own closing words; a shop that still has the restaurant ones thanks for shopping, like its till. */
+    private static function footer(object $company, string $else): string
+    {
+        $own = (string) $company->invoice_footer;
+
+        return ($company->gk_business_type === 'retail' ? str_replace('dining with us', 'shopping with us', $own) : $own) ?: $else;
     }
 }

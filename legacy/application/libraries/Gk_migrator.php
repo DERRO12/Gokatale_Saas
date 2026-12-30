@@ -1199,4 +1199,14 @@ class Gk_migrator {
             KEY idx_deleted_purge (erased_at, purge_at)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     }
+
+    /** Businesses without a single expense type could not record an expense: they get the ones new businesses start with. */
+    public function m20261230_1_expense_types() {
+        $names = array('Rent', 'Salaries', 'Electricity and water', 'Transport', 'Airtime and internet', 'Repairs', 'Other');
+        $none = $this->db->query("SELECT c.id, (SELECT MIN(u.id) FROM tbl_users u WHERE u.company_id=c.id AND u.role='Admin') AS user_id FROM tbl_companies c
+            WHERE c.del_status='Live' AND NOT EXISTS (SELECT 1 FROM tbl_expense_items e WHERE e.company_id=c.id AND e.del_status='Live')")->result();
+        foreach ($none as $c) {
+            foreach ($names as $n) $this->db->insert('tbl_expense_items', array('name' => $n, 'description' => '', 'user_id' => (int) $c->user_id, 'company_id' => $c->id, 'del_status' => 'Live'));
+        }
+    }
 }

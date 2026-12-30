@@ -841,6 +841,9 @@ FROM tbl_food_menus_ingredients i  LEFT JOIN (select * from tbl_ingredients wher
      * @param int
      */
     public function profitLossReport($start_date, $end_date,$outlet_id='') {
+        // Gokatale: one date alone means that day, for the costs as well as the sales
+        $start_date = $start_date ?: $end_date;
+        $end_date = $end_date ?: $start_date;
         if ($start_date || $end_date):
             //purchase report
             $this->db->select('sum(total_cost) as total_cost,sum(total_sale_amount) as total_sale_amount,sum(total_tax) as total_tax,date');
