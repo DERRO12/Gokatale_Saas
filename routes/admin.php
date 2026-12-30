@@ -78,6 +78,8 @@ Route::middleware(['auth', 'super-admin'])->group(function () {
     Route::post('releases/github', [ReleaseController::class, 'importFromGithub'])->name('releases.github');
     Route::patch('releases/{release}/rollout', [ReleaseController::class, 'rollout'])->name('releases.rollout');
     Route::delete('releases/{release}', [ReleaseController::class, 'unpublish'])->name('releases.unpublish');
+    Route::delete('releases/{release}/delete', [ReleaseController::class, 'delete'])->name('releases.delete');
+    Route::delete('releases', [ReleaseController::class, 'deleteOld'])->name('releases.delete-old');
 
     Route::controller(\App\Http\Controllers\Admin\BlogController::class)->prefix('blog')->name('blog.')->group(function () {
         Route::get('/', 'index')->name('index');

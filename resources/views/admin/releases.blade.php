@@ -5,6 +5,11 @@
 <div class="gk-card" style="margin-bottom:18px">
   <p class="gk-help" style="margin:0">The Windows till checks for updates every 10 minutes and the mobile apps check on start. A new version downloads in the background, is checked against its fingerprint (SHA-256), and installs when the till is idle, keeping all data. "Force" makes it install right away. Use rollout to send a version to a share of devices first.</p>
 </div>
+@if ($rows->count() > 1)
+<form method="post" action="{{ route('admin.releases.delete-old') }}" onsubmit="return confirm('Delete every version except the newest live one of each app, with their files? This cannot be undone.')" style="margin-bottom:18px">@csrf @method('DELETE')
+  <button class="gk-btn gk-btn-ghost gk-btn-sm" style="color:#b42318">Delete old versions, keep the newest</button>
+</form>
+@endif
 <div class="gk-grid-3">
   <div class="gk-table-wrap">
     <table class="gk-table">
@@ -25,7 +30,8 @@
           </td>
           <td>@if ($r->is_published)<span class="gk-badge active">Live</span>@else<span class="gk-badge">Hidden</span>@endif</td>
           <td>{{ substr((string) $r->created_at, 0, 16) }}</td>
-          <td>@if ($r->is_published)<form method="post" action="{{ route('admin.releases.unpublish', $r) }}">@csrf @method('DELETE')<button class="gk-btn gk-btn-ghost gk-btn-sm">Unpublish</button></form>@endif</td>
+          <td>@if ($r->is_published)<form method="post" action="{{ route('admin.releases.unpublish', $r) }}">@csrf @method('DELETE')<button class="gk-btn gk-btn-ghost gk-btn-sm">Unpublish</button></form>@endif
+            <form method="post" action="{{ route('admin.releases.delete', $r) }}" onsubmit="return confirm('Delete {{ ucfirst($r->platform) }} {{ $r->version }} and its file from this server? This cannot be undone.')" style="margin-top:6px">@csrf @method('DELETE')<button class="gk-btn gk-btn-ghost gk-btn-sm" style="color:#b42318">Delete</button></form></td>
         </tr>
       @empty
         <tr><td colspan="8" class="gk-help">No releases yet. Publish one to update every till and phone.</td></tr>

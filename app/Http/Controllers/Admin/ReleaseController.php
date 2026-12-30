@@ -113,6 +113,38 @@ class ReleaseController extends Controller
         return back()->with('ok', 'Release unpublished. Apps stop offering it on their next check.');
     }
 
+    /** Remove a version from the list, and its file from this server. Devices that have it installed keep working. */
+    public function delete(AppRelease $release): RedirectResponse
+    {
+        $this->erase($release);
+
+        return back()->with('ok', 'Version '.$release->version.' for '.ucfirst($release->platform).' deleted.');
+    }
+
+    /** Keep only the newest live version of each app and channel. An app with no live version is left alone. */
+    public function deleteOld(): RedirectResponse
+    {
+        $gone = [];
+        foreach (AppRelease::orderByDesc('version_code')->orderByDesc('id')->get()->groupBy(fn ($r) => $r->platform.' '.$r->channel) as $rows) {
+            $keep = $rows->firstWhere('is_published', true);
+            foreach ($keep ? $rows->where('id', '!=', $keep->id) : [] as $r) {
+                $this->erase($r);
+                $gone[] = ucfirst($r->platform).' '.$r->version;
+            }
+        }
+
+        return back()->with('ok', $gone ? 'Deleted: '.implode(', ', $gone).'.' : 'There are no old versions to delete.');
+    }
+
+    private function erase(AppRelease $release): void
+    {
+        $release->delete();
+        $file = basename((string) parse_url((string) $release->download_url, PHP_URL_PATH));
+        if ($release->source === 'upload' && $file !== '' && ! AppRelease::where('download_url', $release->download_url)->exists()) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete('releases/'.$file);
+        }
+    }
+
     private function publish(string $platform, string $channel, string $version, string $url, string $source, ?string $sha, ?int $size,
         string $notes, bool $mandatory, int $rollout, ?string $minVersion): void
     {
