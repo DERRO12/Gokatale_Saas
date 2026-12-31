@@ -44,12 +44,22 @@ class Tutorials
         return json_decode((string) PlatformSetting::read('tutorial_videos', ''), true) ?: [];
     }
 
-    /** Reads the channel's newest public videos (the feed holds 15). Returns the lesson numbers that are new or changed. */
+    /** Reads the channel's newest public videos. Returns the lesson numbers that are new or changed. */
     public static function sync(): array
     {
-        $r = Http::timeout(20)->retry(2, 2000)->get('https://www.youtube.com/feeds/videos.xml', ['channel_id' => config('gokatale_tutorials.channel')]);
         $before = self::found();
-        $found = self::pick($r->body()) + $before;
+        $channel = config('gokatale_tutorials.channel');
+        try {
+            $seen = self::pick(Http::timeout(20)->retry(2, 2000)->get('https://www.youtube.com/feeds/videos.xml', ['channel_id' => $channel])->body());
+        } catch (\Throwable) {
+            // The feed is down at times (503 or 404 for hours); the channel's own page lists the same videos, without exact dates.
+            $seen = self::pickPage(Http::timeout(30)->withHeaders(['Accept-Language' => 'en'])->get("https://www.youtube.com/channel/$channel/videos")->throw()->body());
+            foreach ($seen as $n => $v) {
+                $known = $before[$n] ?? ['id' => config("gokatale_tutorials.lessons.$n.youtube"), 'published' => config("gokatale_tutorials.lessons.$n.published")];
+                $seen[$n]['published'] = $known['id'] === $v['id'] ? $known['published'] : date('c');
+            }
+        }
+        $found = $seen + $before;
         ksort($found);
         $new = array_keys(array_filter($found, fn ($v, $n) => $v !== ($before[$n] ?? null), ARRAY_FILTER_USE_BOTH));
         if ($new) {
@@ -57,6 +67,32 @@ class Tutorials
         }
 
         return $new;
+    }
+
+    /** The lessons on the channel's "Videos" page, by number, newest first. */
+    public static function pickPage(string $html): array
+    {
+        $data = preg_match('/var ytInitialData = (\{.*?\});<\/script>/s', $html, $m) ? json_decode($m[1], true) : null;
+        if (! $data) {
+            throw new \RuntimeException('YouTube did not send a list of videos.');
+        }
+        $out = [];
+        $walk = function (array $node) use (&$walk, &$out) {
+            $id = $node['contentId'] ?? null;
+            $title = $node['metadata']['lockupMetadataViewModel']['title']['content'] ?? null;
+            if (is_string($id) && is_string($title) && preg_match('/lesson (\d+)\)\s*$/i', $title, $m) && preg_match('/^[\w-]{11}$/', $id)) {
+                $out[(int) $m[1]] ??= ['id' => $id];
+            }
+            foreach ($node as $v) {
+                if (is_array($v)) $walk($v);
+            }
+        };
+        $walk($data);
+        if (! $out) {
+            throw new \RuntimeException('No lessons were found on the channel page.');
+        }
+
+        return $out;
     }
 
     /** The lessons in a channel feed, by number. The feed starts with the newest, so a lesson recorded again wins. */

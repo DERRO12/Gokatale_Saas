@@ -74,6 +74,18 @@ class TutorialsTest extends TestCase
         $this->artisan('gk:tutorials')->expectsOutput('No new lessons.');
     }
 
+    public function test_the_channel_page_is_used_when_the_feed_is_down(): void
+    {
+        $video = fn ($id, $title) => ['lockupViewModel' => ['contentId' => $id, 'metadata' => ['lockupMetadataViewModel' => ['title' => ['content' => $title]]]]];
+        $known = config('gokatale_tutorials.lessons')[1];
+        $page = '<script>var ytInitialData = '.json_encode(['a' => ['b' => [$video('NEWCOPY_-29', 'Many branches (Gokatale lesson 29)'), $video($known['youtube'], 'Account (Gokatale lesson 1)'), $video('OTHER_-_001', 'My app')]]]).';</script>';
+        Http::fake(['www.youtube.com/feeds/*' => Http::response('Error', 503), 'www.youtube.com/channel/*' => Http::response($page), '*' => Http::response('', 200)]);
+        $this->artisan('gk:tutorials')->expectsOutput('New or changed lessons: 1, 29')->assertSuccessful();
+        $this->assertSame('NEWCOPY_-29', Tutorials::live()[29]['youtube']);
+        $this->assertSame($known['published'], Tutorials::live()[1]['published']);
+        $this->artisan('gk:tutorials')->expectsOutput('No new lessons.');
+    }
+
     public function test_a_failing_youtube_changes_nothing(): void
     {
         $before = Tutorials::live();
