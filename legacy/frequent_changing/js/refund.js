@@ -30,6 +30,7 @@ $(function() {
             if(!this_row_qty){
                 inline_total = 0;
             }
+            inline_total *= Number($("#bill_share").val() || 1);
             $("#row_total_"+i).html(inline_total.toFixed(ir_precision));
             total_refund+=inline_total;
             i++;

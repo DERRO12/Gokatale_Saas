@@ -34,7 +34,7 @@ class RestaurantSetup
     public function apply(int $companyId, int $outletId, int $userId, string $type, string $country, bool $withMenu = true): array
     {
         $kit = config("gokatale.business_types.$type") ?? config('gokatale.business_types.restaurant');
-        $this->roles($companyId);
+        $this->roles($companyId, BusinessKind::isRetail($type));
         $money = self::country($country);
         $items = 0;
         $foodCats = [];
@@ -120,11 +120,14 @@ class RestaurantSetup
     }
 
     /** The outlet's receipt printer: prints through the browser, 80mm, so any till printer works. */
-    /** The template roles every restaurant starts with: Admin, Manager, Cashier, Accountant. */
-    public function roles(int $companyId): void
+    /** The template roles every business starts with: Admin, Manager, Cashier, Accountant, and Waiter and Kitchen for restaurants. */
+    public function roles(int $companyId, bool $retail = false): void
     {
         require_once resource_path('gk/role_templates.php');
         foreach (gk_role_template_rows(DB::table('tbl_access')->get(['id', 'parent_id', 'function_name'])) as $role => $rows) {
+            if ($retail && in_array($role, gk_role_restaurant_only(), true)) {
+                continue;
+            }
             if (DB::table('tbl_roles')->where('company_id', $companyId)->where('role_name', $role)->where('del_status', 'Live')->exists()) {
                 continue;
             }

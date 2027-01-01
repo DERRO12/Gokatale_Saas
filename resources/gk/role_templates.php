@@ -38,7 +38,20 @@ if (!function_exists('gk_role_templates')) {
                 142 => true, 255 => true, 147 => true, 151 => true,
                 244 => ['view'], 249 => ['view'], 129 => true, 260 => ['view'], 900 => ['view'],
             ],
+            // Takes orders at the tables and prints the bill; the cashier takes the money.
+            'Waiter' => $self + [
+                73 => ['pos_1', 'pos_3', 'pos_8', 'pos_10', 'pos_12', 'pos_17', 'pos_18', 'pos_20'],
+                104 => true,
+            ],
+            // Opens the kitchen and bar screens only.
+            'Kitchen' => $self + [98 => ['view', 'enter']],
         ];
+    }
+
+    /** Roles for places with tables and a kitchen; a shop does not get them. */
+    function gk_role_restaurant_only(): array
+    {
+        return ['Waiter', 'Kitchen'];
     }
 
     /**

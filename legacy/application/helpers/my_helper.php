@@ -2272,7 +2272,7 @@
         $counter_filter = '';
         if($designation=="Cashier" && $CI->session->userdata('counter_id')){
             $counter_id = (int)$CI->session->userdata('counter_id');
-            $counter_filter = "AND counter_id='".gk_sql($counter_id)."'";
+            $counter_filter = "AND (counter_id='".gk_sql($counter_id)."' OR COALESCE(counter_id,0)=0)";   // waiters have no till
         }
 
         if($designation=="Cashier"){
@@ -2331,7 +2331,7 @@
         $counter_filter = '';
         if($designation=="Cashier" && $CI->session->userdata('counter_id')){
             $counter_id = (int)$CI->session->userdata('counter_id');
-            $counter_filter = "AND counter_id='".gk_sql($counter_id)."'";
+            $counter_filter = "AND (counter_id='".gk_sql($counter_id)."' OR COALESCE(counter_id,0)=0)";   // waiters have no till
         }
         if($designation=="Cashier"){
             $total_users = $CI->db->query("

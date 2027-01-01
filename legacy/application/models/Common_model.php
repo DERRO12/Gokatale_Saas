@@ -1555,7 +1555,8 @@ class Common_model extends CI_Model {
             return '';
         }
         $prefix = $alias ? $alias.'.' : '';
-        return " AND ".$prefix."counter_id='".gk_sql($counter_id)."'";
+        // A waiter has no till of their own: an order without one belongs to every cashier of the outlet.
+        return " AND (".$prefix."counter_id='".gk_sql($counter_id)."' OR COALESCE(".$prefix."counter_id,0)=0)";
     }
 
     public function getWaiterOrders() {
@@ -1640,7 +1641,7 @@ class Common_model extends CI_Model {
                         ->where('del_status', 'Live')
                     ;
                     if($designation=="Cashier" && $counter_id){
-                        $this->db->where('counter_id', $counter_id);
+                        $this->db->where('(counter_id='.$counter_id.' OR COALESCE(counter_id,0)=0)', null, false);
                     }
                     $data_sale = $this->db->get()
                         ->row();

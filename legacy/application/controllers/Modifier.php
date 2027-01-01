@@ -180,6 +180,7 @@ class Modifier extends Cl_Controller {
      * @param string
      */
     public function saveModifierIngredients($modifier_ingredients, $modifier_id_id, $table_name) {
+        if (!is_array($modifier_ingredients)) return;   // an extra without ingredients
         foreach ($modifier_ingredients as $row => $ingredient_id):
             $fmi = array();
             $fmi['ingredient_id'] = $ingredient_id;

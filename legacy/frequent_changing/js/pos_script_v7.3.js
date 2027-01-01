@@ -1470,202 +1470,56 @@
               let total_items_in_cart = Number(rowData.total_items_in_cart) - Number(rowData2.total_items_in_cart);
               let sub_total_discount_type = "fixed";
   
-              let order_info = "{";
-              order_info += '"sale_no":"' + rowData.sale_no + '",';
-              order_info += '"customer_id":"' + rowData.customer_id + '",';
-              order_info += '"user_name":"' + rowData.user_name + '",';
-              order_info += '"user_id":"' + rowData.user_id+ '",';
-              order_info += '"customer_name":"' + rowData.customer_name+ '",';
-              order_info += '"delivery_partner_id":"' + rowData.delivery_partner_id+ '",';
-              order_info += '"rounding_amount_hidden":"' + rowData.rounding_amount_hidden+ '",';
-              order_info += '"previous_due_tmp":"' + rowData.previous_due_tmp+ '",';
-              order_info += '"waiter_id":"' + rowData.waiter_id+ '",';
-              order_info += '"waiter_name":"' + rowData.waiter_name+ '",';
-              order_info += '"open_invoice_date_hidden":"' + rowData.open_invoice_date_hidden+ '",';
-              order_info += '"total_items_in_cart":"' + total_items_in_cart+ '",';
-              order_info += '"sub_total":"' + sub_total + '",';
-              order_info +='"sale_date":"' + rowData.sale_date+ '",';
-              order_info +='"date_time":"' + rowData.date_time+ '",';
-              order_info +='"order_time":"' + rowData.order_time+ '",';
-              order_info += '"charge_type":"' + rowData.charge_type+ '",';
-              order_info += '"total_vat":"' + total_vat + '",';
-              order_info += '"total_payable":"' + total_payable + '",';
-              order_info +=
-                  '"total_item_discount_amount":"' + total_item_discount_amount + '",';
-              order_info +=
-                  '"sub_total_with_discount":"' + sub_total_with_discount + '",';
-              order_info +=
-                  '"sub_total_discount_amount":"' + sub_total_discount_amount + '",';
-              order_info +=
-                  '"total_discount_amount":"' + total_discount_amount + '",';
-              order_info += '"delivery_charge":"' + delivery_charge + '",';
-              order_info += '"tips_amount":"' + tips_amount + '",';
-              order_info += '"delivery_charge_actual_charge":"' + delivery_charge_actual_charge + '",';
-              order_info += '"tips_amount_actual_charge":"' + tips_amount_actual_charge + '",';
-              order_info +=
-                  '"sub_total_discount_value":"' + sub_total_discount_value + '",';
-              order_info +=
-                  '"sub_total_discount_type":"' + sub_total_discount_type + '",';
-              order_info += '"order_type":"' + rowData.order_type+ '",';
-              order_info += '"order_status":"' + rowData.order_status+ '",';
-              order_info +=
-                  '"sale_vat_objects":' + JSON.stringify(rowData.sale_vat_objects);
-              order_info +=",";
-  
-              let orders_table = "";
-              orders_table += '"orders_table":';
-              orders_table += "[";
-              let x = 1;
-              let table_id = rowData.orders_table.length; 
-              let orders_table_text = '';
-              if(rowData.orders_table_text && rowData.orders_table_text!=undefined){
-                  let orders_table_text_tmp = (rowData.orders_table_text).split(",");
-                  for(let key_table in rowData.orders_table){
-                      let table_details = (rowData.orders_table)[key_table];
-                      if(x!=1){
-                          let table_id = table_details.table_id;
-                          let person = table_details.persons;
-                          let name = orders_table_text_tmp[key_table];
-                          if (x == table_id) {
-                              orders_table_text+=name;
-                              orders_table +=
-                                  '{"table_id":"' + table_id + '", "persons":"' + person + '"}';
-                          } else {
-                              orders_table_text+=name;
-                              orders_table_text+=", ";
-                              orders_table +=
-                                  '{"table_id":"' + table_id + '", "persons":"' + person + '"},';
-                          }
-                      }
-                      x++;
+              // What this guest took leaves the open order, so that a split stopped half way asks only for the rest.
+              // The split window has its own rows, so they are matched by dish, price and extras.
+              let splitKey = function (item) {
+                  return [Number(item.food_menu_id || 0), Number(item.menu_unit_price || 0), String(item.modifiers_id || "").replace(/[,\s]/g, "")].join("|");
+              };
+              let paid_qty = {};
+              (rowData2.items || []).forEach(function (item) {
+                  paid_qty[splitKey(item)] = (paid_qty[splitKey(item)] || 0) + Number(item.qty || 0);
+              });
+              let items_left = [];
+              (rowData.items || []).forEach(function (item) {
+                  let qty = Number(item.qty || 0);
+                  let taken = Math.min(qty, paid_qty[splitKey(item)] || 0);
+                  if (taken > 0) {
+                      paid_qty[splitKey(item)] -= taken;
+                      let left = Number((qty - taken).toFixed(6));
+                      if (left <= 0) return;
+                      ["menu_price_without_discount", "menu_price_with_discount", "item_discount_amount"].forEach(function (f) {
+                          item[f] = (Number(item[f] || 0) * left / qty).toFixed(ir_precision);
+                      });
+                      item.menu_discount_value = item.item_discount_amount;
+                      item.discount_type = "fixed";
+                      item.qty = left;
+                      item.tmp_qty = left;
                   }
-              }
-  
-              if(!Number(table_id-1)){
-                table_id = 1;
-              }else{
-                table_id--;
-              }
-              orders_table += "],";
-              order_info += orders_table;
-              order_info += '"table_id":"' + (table_id) + '",';
-              order_info += '"orders_table_text":"' + orders_table_text + '",';
-  
-  
-              let items_info = "";
-              items_info += '"items":';
-              items_info += "[";
-              let previousPrintedItems = buildPrintedKotItemMap(rowData2.items || []);
-              let currentOccurrenceTracker = {};
-              let k = 1;
-              for (let key in rowData.items) {
-                  //construct div
-                  let this_item = rowData.items[key];
-                  console.log(this_item)
-  
-                  let item_id = this_item.food_menu_id;
-                  let is_free = this_item.is_free;
-                  let item_name = this_item.menu_name;
-  
-                  let item_vat = JSON.stringify(this_item.item_vat);
-                  let discount_type = "fixed";
-                  let item_previous_id = this_item.item_previous_id;
-                  let item_cooking_done_time = this_item.item_cooking_done_time;
-                  let item_cooking_start_time = this_item.item_cooking_start_time;
-                  let item_cooking_status = this_item.item_cooking_status;
-                  let item_type = this_item.item_type;
-                  let menu_unit_price = this_item.menu_unit_price;
-                  let rounding_amount_hidden1 = this_item.rounding_amount_hidden;
-                  let p_qty = this_item.p_qty;
-                  let cart_row_key = ((this_item.cart_row_key || "") + "").trim();
+                  items_left.push(item);
+              });
+              let vat_share = Number(rowData.total_vat) ? total_vat / Number(rowData.total_vat) : 1;
+              (Array.isArray(rowData.sale_vat_objects) ? rowData.sale_vat_objects : []).forEach(function (tax) {
+                  tax.tax_field_amount = (Number(tax.tax_field_amount || 0) * vat_share).toFixed(ir_precision);
+              });
+              // The guests who still have to pay are at the same table, so the tables stay as they are.
+              let order_info = JSON.stringify($.extend(rowData, {
+                  total_items_in_cart: total_items_in_cart,
+                  sub_total: sub_total,
+                  total_vat: total_vat,
+                  total_payable: total_payable,
+                  total_item_discount_amount: total_item_discount_amount,
+                  sub_total_with_discount: sub_total_with_discount,
+                  sub_total_discount_amount: sub_total_discount_amount,
+                  total_discount_amount: total_discount_amount,
+                  delivery_charge: delivery_charge,
+                  tips_amount: tips_amount,
+                  delivery_charge_actual_charge: delivery_charge_actual_charge,
+                  tips_amount_actual_charge: tips_amount_actual_charge,
+                  sub_total_discount_value: sub_total_discount_value,
+                  sub_total_discount_type: sub_total_discount_type,
+                  items: items_left
+              }));
 
-                  let item_discount =  Number(this_item.item_discount_amount);
-                  let item_price_without_discount = Number(this_item.menu_price_without_discount);
-                  let item_quantity = Number(this_item.qty);
-                  let tmp_qty =  Number(this_item.qty);
-                  let item_price_with_discount = Number(this_item.menu_price_with_discount);
-                  let item_discount_amount = Number(this_item.item_discount_amount);
-                  let matchKey = getKotItemMatchKey(this_item, currentOccurrenceTracker);
-                  let previous_item = previousPrintedItems[matchKey];
-                  if (previous_item) {
-                      item_discount =  Number(this_item.item_discount_amount) - Number(previous_item.menu_discount_value || 0);
-                      item_price_without_discount = Number(this_item.menu_price_without_discount) - Number(previous_item.menu_price_without_discount || 0);
-                      item_quantity = Number(this_item.qty) - Number(previous_item.qty || 0);
-                      tmp_qty =  Number(this_item.qty) - Number(previous_item.qty || 0);
-                      item_price_with_discount = Number(this_item.menu_price_with_discount) - Number(previous_item.menu_price_with_discount || 0);
-                      item_discount_amount = Number(this_item.item_discount_amount) - Number(previous_item.menu_discount_value || 0);
-                  }
-                  if ((rowData.items).length > 0) {
-                      items_info +=
-                          '{"food_menu_id":"' +
-                          item_id +
-                          '", "cart_row_key":"' + cart_row_key +
-                          '", "menu_name":"' + item_name +
-                          '", "is_print":"' + 1 +
-                          '", "is_free":"'+is_free+'", "rounding_amount_hidden":"'+rounding_amount_hidden1+'", "item_vat":' +
-                          item_vat +
-                          ",";
-                      items_info +=
-                          '"menu_discount_value":"' +
-                          item_discount +
-                          '","discount_type":"' +
-                          discount_type +
-                          '","menu_price_without_discount":"' +
-                          item_price_without_discount +
-                          '",';
-                      items_info +=
-                          '"menu_unit_price":"' +
-                          menu_unit_price +
-                          '","qty":"' +
-                          item_quantity +
-                          '","tmp_qty":"' +
-                          tmp_qty +
-                          '","p_qty":"' +
-                          p_qty +
-                          '",';
-                      items_info +=
-                          '"item_previous_id":"' +
-                          item_previous_id +
-                          '","item_cooking_done_time":"' +
-                          item_cooking_done_time +
-                          '",';
-                      items_info +=
-                          '"item_cooking_start_time":"' +
-                          item_cooking_start_time +
-                          '","item_cooking_status":"' +
-                          item_cooking_status +
-                          '","item_type":"' +
-                          item_type +
-                          '",';
-                      items_info +=
-                          '"menu_price_with_discount":"' +
-                          item_price_with_discount +
-                          '","item_discount_amount":"' +
-                          item_discount_amount +
-                          '"';
-  
-                      let modifiers_tax_custom = "";
-                      let ji = 1;
-                      let modifier_vat = this_item.modifier_vat;
-  
-                      items_info +=
-                          ',"modifiers_id":"' +
-                          this_item.modifiers_id  +
-                          '", "modifiers_name":"' + this_item.modifiers_name+'", "modifiers_price":"' +
-                          this_item.modifiers_price +
-                          '", "modifier_vat":' +
-                          JSON.stringify(modifier_vat);
-                      items_info += ',"item_note":"' + this_item.item_note + '"';
-                      items_info += ',"menu_combo_items":"' + this_item.menu_combo_items + '"';
-                      items_info +=
-                          k == (rowData.items).length ? "}" : "},";
-                      k++;
-                  }
-  
-              }
-              items_info += "]";
-              order_info += items_info + "}";
-  
               let objectStore = db.transaction(['sales'], "readwrite").objectStore("sales");
               objectStore.openCursor().onsuccess = function(event) {
                   let cursor = event.target.result;
@@ -10845,7 +10699,7 @@
                 let delivery_charge = Number(selected_action.parent().find('.charge_right_box').html());
                 let tips_amount = Number(selected_action.parent().find('.tips_right_box').html());
                 let total_discount_amount = discount_subtotal + discount_item;
-                let sub_total_with_discount = sub_total + discount_subtotal;
+                let sub_total_with_discount = Number(sub_total) - discount_subtotal;
                 let is_last_split_tmp = $(".split_tbl_width").length;
   
   
@@ -11697,6 +11551,10 @@
       });
   
     
+      // Small screens show the running orders over the till; left open, it swallowed the next tap on the menu.
+      function closeRunningOrdersList() {
+          if ($(".main_left").hasClass("active")) $(".overlayForCalculator").trigger("click");
+      }
       $(document).on("click", "#modify_order", function (e) {
           let pos_3 = Number($("#pos_3").val());
           if(pos_3){
@@ -11726,6 +11584,7 @@
                               setTimeout(function () {
                                   update_kitchen_status(sale_no);
                               }, 1000);
+                              closeRunningOrdersList();
                           }
                       );
                   } else {
@@ -11735,6 +11594,7 @@
                       setTimeout(function () {
                           update_kitchen_status(sale_no);
                       }, 1000);
+                      closeRunningOrdersList();
   
                   }
               } else {

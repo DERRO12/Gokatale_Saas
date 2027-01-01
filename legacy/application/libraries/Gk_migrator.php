@@ -1275,6 +1275,16 @@ class Gk_migrator {
             UNIQUE KEY one_each (outlet_id, kind, person_id), KEY by_company (company_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     }
 
+    /** Restaurants had no ready role for waiters and cooks, so owners gave them a cashier's rights. Shops are left alone. */
+    public function m20270101_1_waiter_and_kitchen_roles() {
+        $CI =& get_instance();
+        $CI->load->helper('gk');
+        require_once FCPATH . '../resources/gk/role_templates.php';
+        foreach ($this->db->query("SELECT id FROM tbl_companies WHERE id>1 AND del_status='Live' AND COALESCE(gk_business_type,'restaurant')<>'retail'")->result() as $c) {
+            gk_seed_role_templates($c->id, gk_role_restaurant_only());
+        }
+    }
+
     /** Download the parts into one temporary file; it only takes its place when the fingerprint is right. */
     private function fetchParts($urls, $to, $sha) {
         $tmp = $to . '.part';

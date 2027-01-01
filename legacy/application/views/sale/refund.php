@@ -6,6 +6,8 @@
 <input type="hidden" id="are_you_sure" value="<?php echo lang('are_you_sure'); ?>">
 <input type="hidden" id="base_url" value="<?php echo base_url(); ?>">
 <input type="hidden" id="alert" value="<?php echo lang('alert'); ?>">
+<?php /* A discount on the whole bill lowers what each item gives back. */ ?>
+<input type="hidden" id="bill_share" value="<?php echo $sale->sub_total > 0 ? max(0, 1 - (float) $sale->sub_total_discount_amount / (float) $sale->sub_total) : 1; ?>">
 <input type="hidden" id="tax_type" value="<?php echo $this->session->userdata("tax_type")?>">
 <link rel="stylesheet" href="<?php echo base_url(); ?>frequent_changing/css/add_purchase.css">
 

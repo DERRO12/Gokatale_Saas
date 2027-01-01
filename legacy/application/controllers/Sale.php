@@ -125,7 +125,9 @@ class Sale extends Cl_Controller {
                 $purchase_info['counter_id'] = $this->session->userdata('counter_id');
                 $purchase_info['refund_date_time'] = date('Y-m-d H:i:s');
                 $purchase_info['refund_payment_id'] = htmlspecialcharscustom($this->input->post($this->security->xss_clean('payment_id')));
-                $purchase_info['total_refund'] = htmlspecialcharscustom($this->input->post($this->security->xss_clean('total_refund')));
+                // Never more than the customer was charged, whatever the page sent.
+                $charged = $this->Common_model->getDataById($id, "tbl_sales");
+                $purchase_info['total_refund'] = max(0, min((float) $this->input->post('total_refund'), (float) $charged->total_payable));
                 $this->Common_model->updateInformation($purchase_info, $id, "tbl_sales");
                 /*This variable could not be escaped because this is an array field*/
                 $this->saveRefundItems($_POST['qty'], $id, 'tbl_sales_details');
@@ -198,8 +200,9 @@ class Sale extends Cl_Controller {
         $g_total = 0;
         $sale_json = (Object)json_decode($sale->refund_content);
         if ($sale_json && !empty($sale_json)) {
+            $share = $sale->sub_total > 0 ? max(0, 1 - (float) $sale->sub_total_discount_amount / (float) $sale->sub_total) : 1;   // a discount on the whole bill
             foreach ($sale_json as $pi) {
-                $total = ((float)$pi->price*(float)$pi->refund_qty) - ($pi->discount?$pi->discount:0) + ((float)$pi->vat*(float)$pi->refund_qty);
+                $total = $share * ( ((float)$pi->price*(float)$pi->refund_qty) - ($pi->discount?$pi->discount:0) + ((float)$pi->vat*(float)$pi->refund_qty));
                 $html .= '<tr class="rowCount">
                                             <td>'.$pi->name.'</td>
                                             <td>'.$pi->qty.'</td>
@@ -1393,7 +1396,7 @@ class Sale extends Cl_Controller {
             $data['order_status'] = trim_checker($order_details->order_status);
             $data['table_id'] = trim_checker($order_details->table_id);
             $data['is_merge'] = isset($order_details->is_merge) && $order_details->is_merge?$order_details->is_merge:'';
-            $data['zatca_value'] = trim_checker($order_details->zatca_invoice_value);
+            $data['zatca_value'] = trim_checker($order_details->zatca_invoice_value ?? "");
             $data['sale_no'] = $sale_no;
             $today_ = date('Y-m-d');
             if($today_<$data['sale_date']){
@@ -2016,7 +2019,7 @@ class Sale extends Cl_Controller {
         $data = array();
         $data['split_sale_id'] = $sale_id_old_sale_id;
         $data['customer_id'] = trim_checker($order_details->customer_id);
-        $data['counter_id'] = trim_checker($order_details->counter_id);
+        $data['counter_id'] = (int) trim_checker($order_details->counter_id) ?: (int) $this->session->userdata('counter_id');
         $data['delivery_partner_id'] = trim_checker($order_details->delivery_partner_id);
         $data['rounding_amount_hidden'] = trim_checker($order_details->rounding_amount_hidden);
         $data['previous_due_tmp'] = trim_checker($order_details->previous_due_tmp);
@@ -2335,7 +2338,7 @@ class Sale extends Cl_Controller {
         $data = array();
         $data['self_order_content'] = $this->input->post('orders');
         $data['customer_id'] = trim_checker($order_details->customer_id);
-        $data['counter_id'] = trim_checker($order_details->counter_id);
+        $data['counter_id'] = (int) trim_checker($order_details->counter_id) ?: (int) $this->session->userdata('counter_id');
         $data['delivery_partner_id'] = trim_checker($order_details->delivery_partner_id);
         $data['total_items'] = trim_checker($order_details->total_items_in_cart);
         $data['sub_total'] = trim_checker($order_details->sub_total);
@@ -2373,7 +2376,7 @@ class Sale extends Cl_Controller {
         $data['payment_method_id'] = trim_checker($order_details->payment_method_type);
         $data['paid_amount'] = trim_checker($order_details->paid_amount);
         $data['due_amount'] = trim_checker($order_details->due_amount);
-        $data['zatca_value'] = trim_checker($order_details->zatca_invoice_value);
+        $data['zatca_value'] = trim_checker($order_details->zatca_invoice_value ?? "");
         $total_tax = 0;
         if(isset($order_details->sale_vat_objects) && $order_details->sale_vat_objects){
             foreach ($order_details->sale_vat_objects as $keys=>$val){
